@@ -75,9 +75,10 @@ the tutorials and build the docs.
 
 ## Tutorials
 
-- [Regression](./docs/notebooks/arfs_regression.ipynb) and [classification](./docs/notebooks/arfs_classification.ipynb)
-- [Basic feature selection](./docs/notebooks/basic_feature_selection.ipynb) and [association](./docs/notebooks/association_and_feature_selection.ipynb)
-- [Preprocessing](./docs/notebooks/preprocessing.ipynb), [Lasso](./docs/notebooks/lasso_feature_selection.ipynb) and [MRMR](./docs/notebooks/mrmr_feature_selection.ipynb)
+- Apply explicit rules or a quick LightGBM importance screen with [basic feature selection](./docs/notebooks/basic_feature_selection.ipynb). See how the rules measure [mixed-type associations](./docs/notebooks/association_and_feature_selection.ipynb).
+- Compare signals with shuffled predictors using GrootCV for [regression](./docs/notebooks/arfs_regression.ipynb) or [classification](./docs/notebooks/arfs_classification.ipynb).
+- Keep a fixed number of features with [MRMR](./docs/notebooks/mrmr_feature_selection.ipynb), or select individual terms in an encoded GLM with [Lasso](./docs/notebooks/lasso_feature_selection.ipynb).
+- Learn numeric bins and categorical groups with [tree preprocessing](./docs/notebooks/preprocessing.ipynb).
 
 ### Advanced tutorials
 

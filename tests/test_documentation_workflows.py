@@ -135,6 +135,7 @@ def test_readme_and_documentation_local_links_exist():
 def run_tagged(notebook, tags, namespace=None):
     """Run the named computational cells without executing figures or a kernel."""
     namespace = {} if namespace is None else namespace
+    namespace.setdefault("display", lambda *_: None)
     data = json.loads((DOCS / "notebooks" / (notebook + ".ipynb")).read_text())
     for tag in tags:
         matches = [
@@ -154,6 +155,7 @@ def test_crafted_partition_tutorial_recovers_stated_truth_and_deployment_contrac
                 "setup",
                 "crafted-data",
                 "split",
+                "first-fit",
                 "partition-checks",
                 "renaming-check",
                 "composition-checks",
@@ -170,7 +172,7 @@ def test_crafted_partition_tutorial_recovers_stated_truth_and_deployment_contrac
 @pytest.mark.parametrize(
     "notebook,setup_tags",
     [
-        ("preprocessing", ["setup", "crafted-data", "split"]),
+        ("preprocessing", ["setup", "crafted-data", "split", "composition-checks"]),
         ("lasso_feature_selection", ["comparison-setup", "comparison-data"]),
         ("mrmr_feature_selection", ["setup", "classification-data"]),
     ],
@@ -215,7 +217,9 @@ def test_tutorial_comparisons_fit_only_training_rows_and_reuse_factor_design(
     result = run_tagged(notebook, ["comparison"], namespace)
     assert {"TreeGrouper", "TreeDiscretizer", "ColumnTransformer"}.issubset(fitted)
     for name, pipeline in result["models"].items():
-        if hasattr(pipeline, "named_steps") and "bin" in pipeline.named_steps:
+        if hasattr(pipeline, "named_steps") and {"group", "bin"}.issubset(
+            pipeline.named_steps
+        ):
             grouped = pipeline.named_steps["group"].transform(X_train)
             factors = pipeline.named_steps["bin"].transform(grouped)
             assert all(
@@ -266,7 +270,17 @@ def test_poisson_illustration_generates_counts_from_exposure_times_rate():
 
 
 @pytest.mark.parametrize(
-    "notebook", ["preprocessing", "lasso_feature_selection", "mrmr_feature_selection"]
+    "notebook",
+    [
+        "arfs_classification",
+        "arfs_regression",
+        "arfs_non_normal_loss_and_sample_weight",
+        "basic_feature_selection",
+        "issue_collinearity",
+        "preprocessing",
+        "lasso_feature_selection",
+        "mrmr_feature_selection",
+    ],
 )
 def test_refreshed_tutorial_sources_compile_and_use_local_inputs(notebook):
     data = json.loads((DOCS / "notebooks" / (notebook + ".ipynb")).read_text())
