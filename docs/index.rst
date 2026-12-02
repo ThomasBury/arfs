@@ -10,16 +10,23 @@ for migration steps.
 Choose a method
 ---------------
 
-* **Basic filters** remove columns that fail rules for missingness, number of
-  distinct values, cardinality or redundancy. Use them to screen a raw table.
-* **All-relevant selectors** (GrootCV, Leshy and BoostAGroota) look for predictors
-  that a tree model can use, including potentially redundant signals. They judge
-  fitted importances against shuffled copies of predictors.
-* **MRMR** ranks candidates by their relevance to the target and redundancy
-  with features already selected. Use it when you need a feature budget.
-* **Lasso** selects individual numeric or encoded columns in a generalized
-  linear model (GLM) design and refits the surviving columns without a penalty.
-  Use it when that design and model family match the intended analysis.
+* **Apply explicit screening rules.** Remove columns by missingness, distinct
+  values, cardinality or association. See :doc:`notebooks/basic_feature_selection`.
+* **Quickly screen by model importance.** Fit ``VariableImportance`` to rank
+  predictors from a single LightGBM fit. See :doc:`notebooks/basic_feature_selection`.
+* **Look for signals against shuffled controls.** Start with GrootCV for
+  :doc:`regression <notebooks/arfs_regression>` or
+  :doc:`classification <notebooks/arfs_classification>`. Both tutorials compare
+  a downstream model with all features and show Leshy and BoostAGroota.
+  Download the :download:`regression notebook <notebooks/arfs_regression.ipynb>`
+  or :download:`classification notebook <notebooks/arfs_classification.ipynb>`
+  from this build.
+* **Keep a fixed feature budget.** MRMR balances relevance to the target and
+  redundancy with selected predictors. See :doc:`notebooks/mrmr_feature_selection`.
+* **Select terms in an encoded GLM.** Lasso selects individual terms and
+  refits the surviving terms without a penalty. See :doc:`notebooks/lasso_feature_selection`.
+* **Change the feature representation.** Use ``TreeDiscretizer`` for numeric
+  bins and ``TreeGrouper`` for categorical groups. See :doc:`notebooks/preprocessing`.
 
 Selections depend on the training rows, predictor dtypes and encodings, and
 any model, importance method or observation weights used. Fit learned steps

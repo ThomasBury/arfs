@@ -23,14 +23,34 @@ outputs in ``docs/notebooks``.
 .. code-block:: sh
 
    uv run --no-sync python -m ipykernel install --prefix docs/_build/kernels --name arfs-docs
-   JUPYTER_PATH="$PWD/docs/_build/kernels/share/jupyter" \
+   JUPYTER_PATH="$PWD/docs/_build/kernels/share/jupyter" ARFS_RUN_TITANIC=0 \
      OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
      uv run --no-sync python -m nbconvert --to notebook --execute \
      --ExecutePreprocessor.kernel_name=arfs-docs --ExecutePreprocessor.timeout=120 \
      --output-dir docs/_build/notebooks docs/notebooks/*.ipynb
 
-The walkthroughs use local fixtures. The association notebook ends with the
-optional PPS reference and explains its released dependency requirement.
+The default run uses local fixtures and skips the optional Titanic example.
+The association notebook ends with a reference for trying PPS separately.
+
+Run classification again with OpenML enabled to refresh its saved Titanic
+table and noise-retention figure. The first run needs access to OpenML.
+Scikit-learn can reuse its local cache on later runs.
+
+.. code-block:: sh
+
+   JUPYTER_PATH="$PWD/docs/_build/kernels/share/jupyter" ARFS_RUN_TITANIC=1 \
+     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+     uv run --no-sync python -m nbconvert --to notebook --execute \
+     --ExecutePreprocessor.kernel_name=arfs-docs --ExecutePreprocessor.timeout=120 \
+     --output-dir docs/_build/notebooks docs/notebooks/arfs_classification.ipynb
+
+Check that the review copy shows five Titanic splits before updating the
+classification notebook. Use that enabled run for the saved outputs.
+For a first-fit smoke test outside the checkout, install the
+`ARFS 5.0.1 release wheel <https://github.com/ThomasBury/arfs/releases/tag/5.0.1>`_
+in a fresh Python 3.12 environment and run the tutorial through its first fit.
+The regression and classification notebooks print the ARFS and Python versions
+used for their saved runs.
 
 Build and check HTML
 --------------------

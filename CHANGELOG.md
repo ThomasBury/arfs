@@ -2,6 +2,11 @@
 
 # Unreleased
 
+# 5.0.2
+
+- Refresh the feature-selection and preprocessing tutorials with small controlled examples, held-out comparisons, and saved figures and tables.
+- Add repeated Boston and optional Titanic benchmarks with injected noise, a collinearity importance experiment, and an exposure-weighted motor claims example.
+
 # 5.0.1 — 2026-11-19
 
 - Fix column type detection on pandas 3.1.1, including numeric interval columns.
