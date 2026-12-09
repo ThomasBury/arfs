@@ -182,7 +182,8 @@ class Leshy(SelectorMixin, BaseEstimator):
         has not improved for this many rounds, and compute importance with the
         best iteration. The tree count above is then a cap. The validation loss
         is the estimator's own metric, weighted by the sample and class weights;
-        LightGBM's ``metric="None"`` leaves nothing to stop on and fails. With
+        LightGBM's ``metric="None"`` leaves nothing to stop on and fails, and
+        LightGBM DART models are rejected because DART cannot stop early. With
         ``importance='native'`` the model is fitted on the training part of the
         split instead of all rows. Shadow and real features share the
         validation rows, so the comparison between them stays fair.
@@ -335,7 +336,8 @@ class Leshy(SelectorMixin, BaseEstimator):
         if self.early_stopping_rounds is not None:
             self._importance_getter = partial(
                 self._importance_getter,
-                early_stopping_rounds=self.early_stopping_rounds,
+                # LightGBM's callback accepts only a builtin int.
+                early_stopping_rounds=int(self.early_stopping_rounds),
             )
         self.random_state_ = check_random_state(self.random_state)
         self.is_cat = is_catboost(self.estimator)
@@ -620,6 +622,11 @@ class Leshy(SelectorMixin, BaseEstimator):
                 raise ValueError(
                     "early_stopping_rounds supports LightGBM and CatBoost estimators."
                 )
+            if is_lightgbm(self.estimator):
+                params = self.estimator.get_params()
+                if any(params.get(k) == "dart" for k in ("boosting_type", "boosting", "boost")):
+                    # LightGBM ignores early stopping for DART with a warning.
+                    raise ValueError("early_stopping_rounds does not support DART boosting.")
         for name, maximum in (("perc", 100), ("alpha", 1)):
             value = getattr(self, name)
             if (

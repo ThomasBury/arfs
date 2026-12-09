@@ -295,6 +295,25 @@ def test_early_stopping_rejects_other_estimators_before_fitting():
         a._split_fit_estimator(RandomForestRegressor(), X, y, early_stopping_rounds=5)
 
 
+@pytest.mark.parametrize("key", ["boosting_type", "boosting", "boost"])
+def test_early_stopping_rejects_dart_before_fitting(key):
+    X, y, _ = data()
+    dart = lgb.LGBMRegressor(verbose=-1, **{key: "dart"})
+    with pytest.raises(ValueError, match="DART"):
+        a.Leshy(dart, early_stopping_rounds=5, max_iter=2).fit(X, y)
+    a.Leshy(dart, max_iter=2).fit(X, y)
+
+
+def test_early_stopping_accepts_numpy_integers():
+    X, y, _ = data()
+    selector = a.Leshy(
+        lgb.LGBMRegressor(verbose=-1, n_estimators=50),
+        early_stopping_rounds=np.int64(5),
+        max_iter=2,
+    )
+    selector.fit(X, y)
+
+
 @pytest.mark.parametrize("importance", ["shap", "native", "pimp"])
 def test_early_stopping_stops_on_the_weighted_test_part(monkeypatch, importance):
     X, y, w = data()
