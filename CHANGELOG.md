@@ -2,6 +2,12 @@
 
 # Unreleased
 
+# 6.0.1
+
+- **Faster association statistics.** Built-in Theil's U, correlation ratio and Pearson/Spearman now run in one NumPy process. Each categorical pair's joint weights come from one `bincount` over its level codes, with a sort for pairs that have more than four level combinations per row. Each categorical column's group sums for every numeric column come from one sparse product. Numeric columns are centered in place before one matrix product. On 50,000 rows, with BLAS on one thread, `association_matrix` takes 0.5 s instead of 2.4 s for 50 ten-level columns, 2.2 s instead of 17 s for 100 fifty-level columns, 1.2 s instead of 4.9 s for 50 numeric plus 50 ten-level columns, 2.4 s instead of 11.7 s for 200 numeric plus 50 ten-level columns, and 1.0 s instead of 2.2 s for 200 numeric columns. Peak memory with 200 numeric columns drops from 311 MiB to 192 MiB.
+- `n_jobs` is still validated for the built-in measures, but it no longer starts joblib workers for them: starting workers and copying data cost more than the computation. It still sets the worker count for custom callables, and for `cramer_v_matrix`, which keeps the callable path.
+- Values agree with 6.0.0 to a few units in the last place. Rows whose values are equal up to rounding can therefore sort in a different order. Duplicate columns now tie exactly, and so do opposite columns for the correlation ratio and Pearson correlation, so they sort in column order.
+
 # 6.0.0
 
 ## Upgrading to 6.0
