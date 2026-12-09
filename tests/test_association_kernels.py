@@ -453,3 +453,86 @@ def test_exact_duplicates_keep_unit_correlation_at_realistic_sizes(method, weigh
     if method == "pearson" or not weighted:
         assert series["negative"] == -1.0
     assert a.weighted_correlation_1cpu(X, weights).loc["x", "copy"] == 1.0
+
+
+def high_cardinality_frame(n=600, seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        {
+            "lo": pd.Categorical(rng.integers(0, 3, n).astype(str)),
+            "mid": pd.Categorical(rng.integers(0, 40, n).astype(str)),
+            # 300 x 250 level pairs exceed four cells per row: the sorted path.
+            "hi": pd.Categorical(rng.integers(0, 300, n).astype(str)),
+            "hi2": pd.Categorical(rng.integers(0, 250, n).astype(str)),
+        }
+    ), np.where(np.arange(n) % 7 == 0, 0.0, rng.uniform(0.1, 3, n))
+
+
+def test_dense_and_sorted_joint_tables_agree_exactly(monkeypatch):
+    X, w = high_cardinality_frame()
+    default = a.theils_u_matrix(X, w)
+    monkeypatch.setattr(a, "_DENSE_CELLS_PER_ROW", 0)
+    assert_frame_equal(a.theils_u_matrix(X, w), default, check_exact=True)
+    monkeypatch.setattr(a, "_DENSE_CELLS_PER_ROW", 10**9)
+    assert_frame_equal(a.theils_u_matrix(X, w), default, check_exact=True)
+    for left, right, value in default.itertuples(index=False, name=None):
+        expected = contingency_reference(X[left].to_numpy(), X[right].to_numpy(), w)[1]
+        assert_allclose(value, expected, atol=1e-13)
+
+
+def test_duplicate_and_opposite_columns_tie_exactly():
+    rng = np.random.default_rng(1)
+    n = 500
+    X = pd.DataFrame(
+        {
+            "g": pd.Categorical(rng.integers(0, 5, n).astype(str)),
+            "x": rng.normal(size=n) + 1e9,
+            "y": rng.normal(size=n),
+        }
+    )
+    X["dup"], X["opp"] = X.x, -X.y
+    w = rng.uniform(0, 2, n)
+    ratio = {
+        (r, c): v
+        for r, c, v in a.correlation_ratio_matrix(X, w).itertuples(index=False)
+    }
+    assert ratio["g", "x"] == ratio["g", "dup"]
+    assert ratio["g", "y"] == ratio["g", "opp"]
+    for method in ["spearman", "pearson"]:
+        corr = {
+            (r, c): v
+            for r, c, v in a.wcorr_matrix(X, w, method=method).itertuples(index=False)
+        }
+        assert corr["x", "y"] == corr["dup", "y"]
+        assert corr["x", "dup"] == 1.0
+    # Weighted ranks of -y are not an affine map of those of y: Pearson only.
+    assert corr["x", "y"] == -corr["x", "opp"]
+
+
+def test_builtin_measures_do_not_start_workers(monkeypatch):
+    def no_workers(*args, **kwargs):
+        raise AssertionError("built-in measures must run in-process")
+
+    X = mixed_frame()
+    w = np.array([0.5, 0, 1.25, 0.75, 2, 1, 3, 0])
+    expected = a.association_matrix(X, w)
+    monkeypatch.setattr(a, "parallel_matrix_entries", no_workers)
+    monkeypatch.setattr(a, "parallel_df", no_workers)
+    assert_frame_equal(a.association_matrix(X, w, n_jobs=4), expected)
+    for target in X.columns:
+        a.association_series(X, target, sample_weight=w, n_jobs=4)
+    for fn in [a.theils_u_matrix, a.correlation_ratio_matrix, a.wcorr_matrix]:
+        fn(X, w, n_jobs=-1)
+
+
+def test_zero_weight_rows_with_huge_values_do_not_count():
+    X = mixed_frame()
+    w = np.array([0.5, 0, 1.25, 0.75, 2, 1, 3, 0])
+    huge = X.copy()
+    # The index repeats labels: set the zero-weight row by position.
+    huge.iloc[int(np.flatnonzero(w == 0)[0]), huge.columns.get_loc("x")] = 1e200
+    kept = w > 0
+    for fn in [a.correlation_ratio_matrix, a.wcorr_matrix]:
+        result = fn(huge, w)
+        assert np.isfinite(result.val).all()
+        assert_frame_equal(result, fn(X[kept], w[kept]), check_exact=False, atol=1e-14)

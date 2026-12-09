@@ -28,10 +28,13 @@ supported by association coefficients, not given scale-invariant relevance.
 The categorical classification U-to-F transform is a ranking heuristic, not an
 ANOVA test. Mixed score normalization and ranking policy remain separate.
 
-Built-in Pearson/Spearman use native NumPy products; NumPy/BLAS controls their
-threading, independently of n_jobs. Built-in Theil's U and correlation ratio
-prepare columns once and optionally dispatch joblib batches. Custom callables
-keep the existing joblib path and active backend.
+Built-in Pearson/Spearman, Theil's U and correlation ratio run in one process:
+columns are prepared once, numeric pairs share one matrix product, each
+categorical pair is one weighted bincount and each categorical column one
+sparse product with the numeric block. NumPy/BLAS controls their threading;
+n_jobs is validated but does not start workers, whose start-up and data copies
+cost more than this work. Custom callables keep the joblib path and active
+backend, where n_jobs sets the worker count.
 
 Parallel association helpers preserve original column labels. n_jobs must be a
 nonzero integer: joblib resolves negative counts using the active backend and
@@ -43,7 +46,7 @@ RangeIndex; no-pair matrices have row/col/val columns with float values.
 import gc
 import warnings
 from functools import partial
-from itertools import combinations, permutations, product
+from itertools import chain, combinations, permutations, product
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -52,6 +55,7 @@ import pandas as pd
 import scipy.cluster.hierarchy as sch
 import scipy.stats as ss
 from mpl_toolkits.axes_grid1 import make_axes_locatable
+from scipy import sparse
 from scipy.spatial.distance import pdist
 from sklearn.utils import safe_mask
 
@@ -169,14 +173,29 @@ def _category_data(values, weights):
     return codes, mass, entropy
 
 
+# A dense joint table holds one float per pair of levels. It is used while that
+# stays within this many floats per row, at most four times the memory of the
+# weights; sparser tables sort the observed cell keys instead.
+_DENSE_CELLS_PER_ROW = 4
+
+
 def _conditional_entropies(x, y, weights):
     """Accumulate only observed combinations, sharing work for both directions."""
     xc, xm, _ = x
     yc, ym, _ = y
-    keys, inverse = np.unique(xc * len(ym) + yc, return_inverse=True)
-    joint = np.bincount(inverse, weights=weights)
-    positive = joint > 0
-    joint, keys = joint[positive], keys[positive]
+    keys = xc * len(ym) + yc
+    cells = len(xm) * len(ym)
+    if cells <= _DENSE_CELLS_PER_ROW * len(keys):
+        # The level codes index the table directly, so no sort is needed. Each
+        # cell sums its rows in row order, exactly as the sorted path does.
+        joint = np.bincount(keys, weights=weights, minlength=cells)
+        keys = np.flatnonzero(joint > 0)
+        joint = joint[keys]
+    else:
+        keys, inverse = np.unique(keys, return_inverse=True)
+        joint = np.bincount(inverse, weights=weights)
+        positive = joint > 0
+        joint, keys = joint[positive], keys[positive]
     probability = joint / weights.sum()
     return (
         np.dot(probability, np.log(ym[keys % len(ym)] / joint)),
@@ -205,130 +224,150 @@ def _prepare_categories(X, columns, weights):
 
 
 def _prepare_continuous(X, columns, weights):
-    if not columns:
-        return {}
-    values = X[columns].to_numpy(dtype=float)
+    """Weighted block of the numeric columns for correlation ratios.
+
+    Each column is shifted to an observed origin, which keeps large offsets out
+    of the sums, then centered on its weighted mean. Returns the block times
+    the weights, so zero-weight rows add nothing, and each column's weighted
+    sum of squares.
+    """
+    values = np.array(X[columns].to_numpy(dtype=float), dtype=float, order="F")
     if not np.isfinite(values).all():
         raise ValueError("y must contain finite, nonmissing responses.")
-    values = values - values[np.flatnonzero(weights > 0)[0]]
-    return dict(zip(columns, values.T))
+    return _ratio_parts(values, weights)
+
+
+def _ratio_parts(values, weights):
+    """Center a column-major float block we own, in place; return it times the
+    weights, and each column's weighted sum of squares.
+
+    Every column takes the same contiguous reductions, so duplicate and
+    opposite columns score exactly alike. The result is row-major: SciPy's
+    sparse product would otherwise copy it for every categorical column.
+    """
+    values -= values[np.flatnonzero(weights > 0)[0]].copy()
+    squares = np.empty(values.shape[1])
+    total = weights.sum()
+    for start in range(0, values.shape[1], _COLUMN_BLOCK):
+        block = values[:, start : start + _COLUMN_BLOCK]
+        block -= np.sum(weights[:, None] * block, axis=0) / total
+        squares[start : start + _COLUMN_BLOCK] = np.sum(
+            weights[:, None] * block * block, axis=0
+        )
+        block *= weights[:, None]
+    return np.ascontiguousarray(values), squares
+
+
+def _ratio_values(category, weighted, squares):
+    """Correlation ratio of one nominal variable with each prepared column.
+
+    One sparse product of the level indicators and the weighted block gives
+    every column's group sums: eta squared is the between-group sum of squares
+    over the total. Constant columns score zero.
+    """
+    codes, mass, _ = category
+    indicators = sparse.csr_matrix(
+        (np.ones(len(codes)), (codes, np.arange(len(codes)))),
+        shape=(len(mass), len(codes)),
+    )
+    sums = indicators @ weighted
+    # In place: a level without weight has a zero sum and stays zero.
+    sums **= 2
+    np.divide(sums, mass[:, None], out=sums, where=mass[:, None] > 0)
+    between = sums.sum(axis=0)
+    ratio = np.divide(between, squares, out=np.zeros_like(squares), where=squares != 0)
+    # Rounding can push the between-group share of a perfect split past one.
+    return np.sqrt(np.clip(ratio, 0.0, 1.0))
 
 
 def _ratio_value(category, values, weights):
-    codes, mass, _ = category
-    positive = weights > 0
-    codes, values, weights = codes[positive], values[positive], weights[positive]
-    means = np.divide(
-        np.bincount(codes, weights=weights * values, minlength=len(mass)),
-        mass,
-        out=np.zeros_like(mass),
-        where=mass > 0,
+    """Correlation ratio of a nominal variable and one finite numeric vector."""
+    weighted, squares = _ratio_parts(np.array(values, dtype=float)[:, None], weights)
+    return _ratio_values(category, weighted, squares)[0]
+
+
+def _pair_frame(pairs, values):
+    """Long table of both directions of each pair, sorted by value (stable)."""
+    left = [pair[0] for pair in pairs]
+    right = [pair[1] for pair in pairs]
+    rows, cols = [None] * (2 * len(pairs)), [None] * (2 * len(pairs))
+    rows[0::2], rows[1::2] = left, right
+    cols[0::2], cols[1::2] = right, left
+    # Lists, not object arrays, so pandas infers label dtypes as before.
+    frame = pd.DataFrame({"row": rows, "col": cols, "val": np.repeat(values, 2)})
+    return frame.sort_values("val", ascending=False, kind="stable").reset_index(
+        drop=True
     )
-    mean = np.dot(weights, values) / weights.sum()
-    between = np.dot(mass, (means - mean) ** 2)
-    within = np.dot(weights, (values - means[codes]) ** 2)
-    total = between + within
-    return np.sqrt(between / total) if total != 0 else 0.0
-
-
-def _categorical_matrix_batch(
-    X, comb_list, sample_weight, categories, continuous, kind
-):
-    rows = []
-    for left, right in comb_list:
-        if kind == "nom-nom":
-            hx_y, hy_x = _conditional_entropies(
-                categories[left], categories[right], sample_weight
-            )
-            rows.extend(
-                [
-                    (left, right, _theil_value(categories[left][2], hx_y)),
-                    (right, left, _theil_value(categories[right][2], hy_x)),
-                ]
-            )
-        else:
-            value = _ratio_value(categories[left], continuous[right], sample_weight)
-            # Column labels index the result as-is; 0 and "" are valid labels.
-            rows.extend([(left, right, value), (right, left, value)])
-    return [pd.DataFrame(rows, columns=["row", "col", "val"])]
 
 
 def _categorical_matrix(X, pairs, weights, n_jobs, kind):
+    # Built-in statistics run in this process: worker start-up and copies of
+    # the prepared data cost more than the vectorized work. n_jobs is validated.
+    _effective_n_jobs(n_jobs, len(pairs))
+    if not pairs:
+        return pd.DataFrame(columns=["row", "col", "val"]).astype({"val": float})
     if kind == "nom-nom":
-        columns = list(dict.fromkeys(label for pair in pairs for label in pair))
+        columns = list(dict.fromkeys(chain.from_iterable(pairs)))
         categories = _prepare_categories(X, columns, weights)
-        continuous = {}
-        # Each joint is evaluated once; restore historical permutation order below.
-        work, seen = [], set()
-        for pair in pairs:
-            key = frozenset(pair)
-            if key not in seen:
-                work.append(pair)
-                seen.add(key)
-    else:
-        categories = _prepare_categories(
-            X, list(dict.fromkeys(p[0] for p in pairs)), weights
-        )
-        continuous = _prepare_continuous(
-            X, list(dict.fromkeys(p[1] for p in pairs)), weights
-        )
-        work = pairs
-    batch = partial(
-        _categorical_matrix_batch,
-        categories=categories,
-        continuous=continuous,
-        kind=kind,
-    )
-    result = parallel_matrix_entries(batch, None, work, weights, n_jobs)
-    if kind == "nom-nom" and pairs:
-        values = {
-            (row, col): val
-            for row, col, val in result.itertuples(index=False, name=None)
-        }
-        result = pd.DataFrame(
+        # Each joint is evaluated once, for both directions.
+        values = {}
+        for left, right in pairs:
+            if (left, right) not in values:
+                hx_y, hy_x = _conditional_entropies(
+                    categories[left], categories[right], weights
+                )
+                values[left, right] = _theil_value(categories[left][2], hx_y)
+                values[right, left] = _theil_value(categories[right][2], hy_x)
+        frame = pd.DataFrame(
             [(left, right, values[left, right]) for left, right in pairs],
             columns=["row", "col", "val"],
         )
-        result = result.sort_values("val", ascending=False, kind="stable").reset_index(
+        return frame.sort_values("val", ascending=False, kind="stable").reset_index(
             drop=True
         )
-    return result
-
-
-def _categorical_series_batch(X, y, sample_weight, categories, continuous, kind):
-    values = []
-    for label in X.columns:
-        if kind == "nom-nom":
-            conditional = _conditional_entropies(
-                categories[label], categories[y.name], sample_weight
-            )[0]
-            value = _theil_value(categories[label][2], conditional)
-        elif label in categories:
-            value = _ratio_value(categories[label], continuous[y.name], sample_weight)
-        else:
-            value = _ratio_value(categories[y.name], continuous[label], sample_weight)
-        values.append(value)
-    return pd.Series(values, index=X.columns, dtype=float).fillna(0.0)
+    nominal = list(dict.fromkeys(pair[0] for pair in pairs))
+    numeric = list(dict.fromkeys(pair[1] for pair in pairs))
+    categories = _prepare_categories(X, nominal, weights)
+    weighted, squares = _prepare_continuous(X, numeric, weights)
+    table = np.vstack(
+        [_ratio_values(categories[label], weighted, squares) for label in nominal]
+    )
+    row = {label: i for i, label in enumerate(nominal)}
+    col = {label: j for j, label in enumerate(numeric)}
+    values = table[[row[p[0]] for p in pairs], [col[p[1]] for p in pairs]]
+    # Column labels index the result as-is; 0 and "" are valid labels.
+    return _pair_frame(pairs, values)
 
 
 def _categorical_series(X, target, columns, weights, n_jobs, kind):
+    _effective_n_jobs(n_jobs, len(columns))
     selected = list(dict.fromkeys([*columns, target]))
     dtypes = create_dtype_dict(X[selected], dic_keys="dtypes")
-    categories = _prepare_categories(
-        X, selected if kind == "nom-nom" else dtypes["cat"], weights
+    labels = X[columns].columns
+    if kind == "nom-nom":
+        categories = _prepare_categories(X, selected, weights)
+        values = []
+        for label in columns:
+            conditional = _conditional_entropies(
+                categories[label], categories[target], weights
+            )[0]
+            values.append(_theil_value(categories[label][2], conditional))
+    elif target in dtypes["cat"]:
+        # One nominal target against every numeric predictor at once.
+        categories = _prepare_categories(X, [target], weights)
+        weighted, squares = _prepare_continuous(X, list(columns), weights)
+        values = _ratio_values(categories[target], weighted, squares)
+    else:
+        categories = _prepare_categories(X, list(columns), weights)
+        weighted, squares = _prepare_continuous(X, [target], weights)
+        values = [
+            _ratio_values(categories[label], weighted, squares)[0] for label in columns
+        ]
+    return (
+        pd.Series(values, index=labels, dtype=float)
+        .fillna(0.0)
+        .sort_values(ascending=False, kind="stable")
     )
-    continuous = (
-        {} if kind == "nom-nom" else _prepare_continuous(X, dtypes["num"], weights)
-    )
-    batch = partial(
-        _categorical_series_batch,
-        categories=categories,
-        continuous=continuous,
-        kind=kind,
-    )
-    # Only labels and prepared arrays need to cross the worker boundary.
-    labels = pd.DataFrame(columns=X[columns].columns)
-    return parallel_df(batch, labels, pd.Series(name=target, dtype=float), weights, n_jobs)
 
 
 @asymmetric_function
@@ -377,9 +416,10 @@ def theils_u_matrix(X, sample_weight=None, n_jobs=1, handle_na="drop"):
     U(x, y) means the uncertainty of x given y: value is on the range of [0,1] -
     where 0 means y provides no information about x, and 1 means y provides full information about x
 
-    Category codes and marginal weights are prepared once, then evaluated in
-    optional joblib batches. Theil's U shares observed joint weights between
-    directions; no full category Cartesian product is allocated.
+    Category codes and marginal weights are prepared once, in one process. Each
+    pair's joint weights are one bincount over its level codes, shared between
+    directions; a pair with more level combinations than four per row sorts its
+    observed combinations instead of allocating the full table.
 
     Parameters
     ----------
@@ -388,7 +428,7 @@ def theils_u_matrix(X, sample_weight=None, n_jobs=1, handle_na="drop"):
     sample_weight : array-like of shape (n_samples,), optional
         The weight vector, by default None
     n_jobs : int, optional
-        the number of cores to use for the computation, by default -1
+        Validated nonzero integer; the statistic runs in one process.
     handle_na : str, optional
         "drop" deletes rows listwise; "fill" uses zero for numeric values and a
         distinct missing category for nominal values; None leaves rows unchanged.
@@ -421,9 +461,10 @@ def theils_u_series(X, target, sample_weight=None, n_jobs=1, handle_na="drop"):
     U(x, y) means the uncertainty of x given y: value is on the range of [0,1] -
     where 0 means y provides no information about x, and 1 means y provides full information about x
 
-    Category codes and marginal weights are prepared once, then evaluated in
-    optional joblib batches. Theil's U shares observed joint weights between
-    directions; no full category Cartesian product is allocated.
+    Category codes and marginal weights are prepared once, in one process. Each
+    pair's joint weights are one bincount over its level codes, shared between
+    directions; a pair with more level combinations than four per row sorts its
+    observed combinations instead of allocating the full table.
 
     Parameters
     ----------
@@ -434,7 +475,7 @@ def theils_u_series(X, target, sample_weight=None, n_jobs=1, handle_na="drop"):
     sample_weight : array-like of shape (n_samples,), optional
         The weight vector, by default None
     n_jobs : int, optional
-        the number of cores to use for the computation, by default -1
+        Validated nonzero integer; the statistic runs in one process.
     handle_na : str, optional
         "drop" deletes rows listwise; "fill" uses zero for numeric values and a
         distinct missing category for nominal values; None leaves rows unchanged.
@@ -688,9 +729,7 @@ def correlation_ratio(x, y, sample_weight=None, as_frame=False):
         )
 
     categories = _category_data(categorical, sample_weight)
-    values = continuous.to_numpy(dtype=float)
-    values = values - values[np.flatnonzero(sample_weight > 0)[0]]
-    v = _ratio_value(categories, values, sample_weight)
+    v = _ratio_value(categories, continuous.to_numpy(dtype=float), sample_weight)
 
     # Format the result
     if as_frame:
@@ -707,8 +746,10 @@ def correlation_ratio_matrix(X, sample_weight=None, n_jobs=1, handle_na="drop"):
     """correlation_ratio_matrix computes the weighted Correlation Ratio for
     categorical-numerical association. This is a symmetric coefficient: CR(x,y) = CR(y,x)
 
-    Category codes and marginal weights are prepared once, then evaluated in
-    optional joblib batches using group means and directly accumulated residuals.
+    Category codes and marginal weights are prepared once, in one process. Each
+    categorical column's weighted group sums for every numeric column come from
+    one sparse product; eta squared is their between-group sum of squares over
+    the total.
 
     Parameters
     ----------
@@ -717,7 +758,7 @@ def correlation_ratio_matrix(X, sample_weight=None, n_jobs=1, handle_na="drop"):
     sample_weight : array-like of shape (n_samples,), optional
         The weight vector, by default None
     n_jobs : int, optional
-        the number of cores to use for the computation, by default 1
+        Validated nonzero integer; the statistic runs in one process.
     handle_na : str, optional
         "drop" deletes rows listwise; "fill" uses zero for numeric values and a
         distinct missing category for nominal values; None leaves rows unchanged.
@@ -748,8 +789,10 @@ def correlation_ratio_series(X, target, sample_weight=None, n_jobs=1, handle_na=
     """correlation_ratio_series computes the weighted correlation ration for
     categorical-numerical association. This is a symmetric coefficient: CR(x,y) = CR(y,x)
 
-    Category codes and marginal weights are prepared once, then evaluated in
-    optional joblib batches using group means and directly accumulated residuals.
+    Category codes and marginal weights are prepared once, in one process. Each
+    categorical column's weighted group sums for every numeric column come from
+    one sparse product; eta squared is their between-group sum of squares over
+    the total.
 
     Parameters
     ----------
@@ -760,7 +803,7 @@ def correlation_ratio_series(X, target, sample_weight=None, n_jobs=1, handle_na=
     sample_weight : array-like of shape (n_samples,), optional
         The weight vector, by default None
     n_jobs : int, optional
-        the number of cores to use for the computation, by default -1
+        Validated nonzero integer; the statistic runs in one process.
     handle_na : str, optional
         "drop" deletes rows listwise; "fill" uses zero for numeric values and a
         distinct missing category for nominal values; None leaves rows unchanged.
@@ -892,35 +935,64 @@ def _weighted_rank(x, w):
     return ranks[inverse]
 
 
+def _has_infinity(values):
+    if values.dtype.kind in "fc":
+        return bool(np.isinf(values).any())
+    if values.dtype.kind == "O":
+        return bool(pd.Series(values).isin([np.inf, -np.inf]).any())
+    return False
+
+
 def _center_numeric(X, weights, method):
-    """Convert once, rank once per column, and center before products."""
+    """Convert once, rank once per column, and center in place before products.
+
+    Returns a new column-major float block, so each column is contiguous.
+    """
     if method == "pearson":
-        data = X.to_numpy(dtype=float)
+        # One copy that this function owns, centered in place below.
+        data = np.array(X.to_numpy(dtype=float), dtype=float, order="F")
         if not np.isfinite(data).all():
             raise ValueError("y must contain finite, nonmissing responses.")
     else:
-        if X.isna().to_numpy().any() or X.isin([np.inf, -np.inf]).to_numpy().any():
+        if X.isna().to_numpy().any():
             raise ValueError("y must contain finite, nonmissing responses.")
-        # Rank original values to preserve large integers and comparable labels.
-        data = np.column_stack(
-            [_weighted_rank(X.iloc[:, i].to_numpy(), weights) for i in range(X.shape[1])]
-        )
+        data = np.empty(X.shape, order="F")
+        for i in range(X.shape[1]):
+            values = X.iloc[:, i].to_numpy()
+            if _has_infinity(values):
+                raise ValueError("y must contain finite, nonmissing responses.")
+            # Rank original values to preserve large integers and comparable labels.
+            data[:, i] = _weighted_rank(values, weights)
     return _center_columns(data, weights)
 
 
+# Columns per block when weighting a block for its column sums: the temporary
+# stays a small slice of the data.
+_COLUMN_BLOCK = 64
+
+
 def _center_columns(data, weights):
-    """Center each column on its weighted mean after an observed origin."""
+    """Center each column of a float block we own, in place, on its weighted mean."""
     # Subtract an observed origin before the mean to protect large offsets.
-    data = data - data[np.flatnonzero(weights > 0)[0]]
-    # Use the same reduction for every column, including exact opposites.
-    return data - np.sum(weights[:, None] * data, axis=0) / weights.sum()
+    data -= data[np.flatnonzero(weights > 0)[0]].copy()
+    # Every column gets the same contiguous reduction, so exact duplicates and
+    # opposites stay exact; blocks bound the weighted temporary.
+    total = weights.sum()
+    for start in range(0, data.shape[1], _COLUMN_BLOCK):
+        block = data[:, start : start + _COLUMN_BLOCK]
+        block -= np.sum(weights[:, None] * block, axis=0) / total
+    return data
 
 
 def _numeric_correlation(centered, weights, target=None):
-    """A matrix product for matrices; a matrix-vector product for series."""
+    """A matrix product for matrices; a matrix-vector product for series.
+
+    Without a target, ``centered`` is scaled in place by the root weights.
+    """
     with np.errstate(divide="ignore", invalid="ignore"):
         if target is None:
-            products = (centered.T * weights) @ centered
+            centered *= np.sqrt(weights)[:, None]
+            products = centered.T @ centered
             squares = np.diag(products)
             values = products / np.sqrt(squares[:, None] * squares)
         else:
@@ -955,19 +1027,15 @@ def _numeric_matrix(X, pairs, weights, n_jobs, method):
     _effective_n_jobs(n_jobs, len(pairs))
     if not pairs:
         return pd.DataFrame(columns=["row", "col", "val"]).astype({"val": float})
-    columns = list(dict.fromkeys(label for pair in pairs for label in pair))
+    columns = list(dict.fromkeys(chain.from_iterable(pairs)))
     centered = _center_numeric(X[columns], weights, method)
     values = _numeric_correlation(centered, weights)
     positions = {label: i for i, label in enumerate(columns)}
-    rows = []
-    for left, right in pairs:
-        value = values[positions[left], positions[right]]
-        rows.extend([(left, right, value), (right, left, value)])
-    return (
-        pd.DataFrame(rows, columns=["row", "col", "val"])
-        .sort_values("val", ascending=False, kind="stable")
-        .reset_index(drop=True)
-    )
+    # Both directions take the (left, right) entry of the product.
+    values = values[
+        [positions[pair[0]] for pair in pairs], [positions[pair[1]] for pair in pairs]
+    ]
+    return _pair_frame(pairs, values)
 
 
 def wspearman(x, y, w):
@@ -1206,7 +1274,8 @@ def association_series(
     normalize : bool, optional
         Whether to normalize the scores or not. If True, scores are normalized to the range [0, 1].
     n_jobs : int, optional
-        The number of cores to use for the computation. The default, -1, uses all available cores.
+        Worker count for custom callables, by default 1. Built-in measures
+        validate it and run in one process.
     handle_na : str, optional
         "drop" deletes rows listwise; "fill" uses zero for numeric values and a
         distinct missing category for nominal values; None leaves rows unchanged.
@@ -1305,7 +1374,8 @@ def association_matrix(
     nom_num_assoc : callable
         Function to compute the categorical-numerical association.
     n_jobs : int, optional
-        The number of cores to use for the computation, by default 1.
+        Worker count for custom callables, by default 1. Built-in measures
+        validate it and run in one process.
     handle_na : str, optional
         "drop" deletes rows listwise; "fill" uses zero for numeric values and a
         distinct missing category for nominal values; None leaves rows unchanged.
