@@ -2,6 +2,17 @@
 
 # Unreleased
 
+# 7.0.0
+
+## Upgrading to 7.0
+
+- **Leshy keeps the estimator's own number of trees.** `n_estimators` now defaults to `None` instead of 1000, so the tree count stays paired with the estimator's learning rate: library defaults give 100 trees for LightGBM and scikit-learn forests. Robust importance needs enough boosting, not the most accurate model. On the known-truth Friedman design (5 informative and 15 noise columns, 15 seeds), LightGBM's own 100 trees found all informative features in every seed and kept 0.93 noise columns on average, against 0.87 with 1000 trees, in 81 s instead of 880 s. Selections can still change: pass `n_estimators=1000` to restore the previous fits. If you lowered the estimator's learning rate, raise its tree count or use early stopping. Leshy now also runs with estimators that reject an `n_estimators` override, such as CatBoost configured with `iterations` and `HistGradientBoostingRegressor`, which failed in 6.0.
+
+## Release details
+
+- **Early stopping for Leshy.** `early_stopping_rounds` (LightGBM and CatBoost) stops each fit when the validation part of the 75/25 split, which also supplies the SHAP or permutation rows, has not improved for that many rounds, and computes importance with the best iteration; `n_estimators` is then a cap. The validation loss uses the estimator's metric and its sample and class weights. With `importance="native"`, the model is fitted on the training part of the split instead of all rows. Shadow and real features share the validation rows: on null targets, early stopping kept 0.80 columns on average against 1.27 with 100 fixed trees. At a learning rate of 0.01, 100 fixed trees detected a weak signal in 7% of iterations; early stopping, with about 960 trees, in 93%.
+- Permutation importance in Leshy and BoostAGroota scores in one process instead of starting workers on every iteration: tree models already predict on several threads. Values are unchanged; an iteration took 28 s instead of 42 s on four cores.
+
 # 6.0.1
 
 - **Faster association statistics.** Built-in Theil's U, correlation ratio and Pearson/Spearman now run in one NumPy process. Each categorical pair's joint weights come from one `bincount` over its level codes, with a sort for pairs that have more than four level combinations per row. Each categorical column's group sums for every numeric column come from one sparse product. Numeric columns are centered in place before one matrix product. On 50,000 rows, with BLAS on one thread, `association_matrix` takes 0.5 s instead of 2.4 s for 50 ten-level columns, 2.2 s instead of 17 s for 100 fifty-level columns, 1.2 s instead of 4.9 s for 50 numeric plus 50 ten-level columns, 2.4 s instead of 11.7 s for 200 numeric plus 50 ten-level columns, and 1.0 s instead of 2.2 s for 200 numeric columns. Peak memory with 200 numeric columns drops from 311 MiB to 192 MiB.
