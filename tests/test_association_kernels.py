@@ -400,8 +400,12 @@ def test_selector_relevance_agrees_with_independent_pearson():
     for label in X:
         r2 = pearson_reference(X[label], y, weights) ** 2
         assert_allclose(scores[label], r2 / (1 - r2) * (weights.sum() - 2))
+    # MRMR needs 10 residual degrees of freedom; tiling keeps each correlation.
+    rows = np.tile(np.arange(len(X)), 3)
     assert MinRedundancyMaxRelevance(1, show_progress=False).fit(
-        X, y, sample_weight=weights
+        X.iloc[rows].reset_index(drop=True),
+        y.iloc[rows].reset_index(drop=True),
+        sample_weight=np.tile(weights, 3),
     ).selected_features_ == [scores.idxmax()]
     selector = CollinearityThreshold(threshold=0.8).fit(X, sample_weight=weights)
     assert selector.n_features_in_ == X.shape[1]

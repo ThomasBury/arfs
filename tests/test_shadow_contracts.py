@@ -223,7 +223,7 @@ def test_real_groot_folds_and_plot_use_original_feature_identity(monkeypatch):
     before = X.copy(deep=True)
     encoded_cat = np.tile([0, 1, -1, 2], 20)
     encoded_category = np.tile([0, 1, 0, 2], 20)
-    recorded = []
+    recorded, batches = [], []
     train = ar._train_lgb_model
 
     def checked_train(
@@ -237,10 +237,7 @@ def test_real_groot_folds_and_plot_use_original_feature_identity(monkeypatch):
             positions = (batch.index.to_numpy() - 20) // 3
             assert_array_equal(batch.iloc[:, 0], encoded_cat[positions])
             assert_array_equal(batch.iloc[:, 2], encoded_category[positions])
-            for original, shadow in [(0, 3), (2, 5)]:
-                assert_array_equal(
-                    np.sort(batch.iloc[:, original]), np.sort(batch.iloc[:, shadow])
-                )
+        batches.append(pd.concat([frame, validation]).sort_index())
         result = train(
             frame,
             target,
@@ -265,6 +262,12 @@ def test_real_groot_folds_and_plot_use_original_feature_identity(monkeypatch):
         lgbm_params={"num_iterations": 5, "min_data_in_leaf": 5},
     ).fit(X, y)
     assert len(recorded) == 2 and recorded[0] == recorded[1]
+    # One permutation of all rows per fit: every fold slices the same shadows.
+    assert_frame_equal(batches[0], batches[1])
+    for original, shadow in [(0, 3), (2, 5)]:
+        assert_array_equal(
+            np.sort(batches[0].iloc[:, original]), np.sort(batches[0].iloc[:, shadow])
+        )
     assert set(selector.ranking_absolutes_) == set(X.columns)
     assert_frame_equal(X, before)
     fig = selector.plot_importance()

@@ -202,7 +202,11 @@ def test_mrmr_feature_named_target_remains_eligible():
     X = mixed_data().drop(columns=["group", "constant"])
     X["third"] = [0.0, 4.0, 2.0, 1.0, 3.0, 5.0]
     y = pd.Series([0.0, 2.0, 1.0, 3.0, 6.0, 4.0])
-    result = MinRedundancyMaxRelevance(3, show_progress=False).fit(X, y)
+    # MRMR needs 10 residual degrees of freedom; tiling keeps each correlation.
+    rows = np.tile(np.arange(len(X)), 3)
+    result = MinRedundancyMaxRelevance(3, show_progress=False).fit(
+        X.iloc[rows].reset_index(drop=True), y.iloc[rows].reset_index(drop=True)
+    )
     assert set(result.selected_features_) == set(X.columns)
 
 

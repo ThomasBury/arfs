@@ -56,6 +56,117 @@ def _positive_weight_rows(X, y, sample_weight):
     return X, y, sample_weight
 
 
+def _with_intercept(X, fit_intercept):
+    """Return the design and the name of a generated intercept, or None."""
+    if not fit_intercept:
+        return X, None
+    design = sm.add_constant(X, has_constant="skip")
+    if design.shape[1] == X.shape[1]:
+        return design, None
+    added_intercept = "Intercept"
+    suffix = 1
+    while added_intercept in X.columns:
+        added_intercept = f"Intercept_{suffix}"
+        suffix += 1
+    design.columns = [added_intercept, *X.columns]
+    return design, added_intercept
+
+
+def _standardize(design, sample_weight=None):
+    """Standardize varying columns for the penalized step.
+
+    Returns the standardized values and the position of the intercept: the
+    first nonzero constant column, or None. With an intercept, varying columns
+    are centered and scaled to unit weighted standard deviation; without one
+    they are only scaled to unit weighted root mean square, so the model keeps
+    no intercept. Constant columns are left as they are.
+    """
+    values = design.to_numpy(dtype=float)
+    constant = np.ptp(values, axis=0) == 0
+    nonzero_constant = np.flatnonzero(constant & (values[0] != 0))
+    intercept = int(nonzero_constant[0]) if len(nonzero_constant) else None
+    center = (
+        np.average(values, weights=sample_weight, axis=0)
+        if intercept is not None
+        else np.zeros(values.shape[1])
+    )
+    center = np.where(constant, 0.0, center)
+    spread = np.sqrt(np.average((values - center) ** 2, weights=sample_weight, axis=0))
+    spread = np.where(constant, 1.0, spread)
+    return (values - center) / spread, intercept
+
+
+def _refit_support(model, support, converged):
+    """Unpenalized refit of ``support``, embedded as statsmodels' refit=True does.
+
+    Mirrors ``statsmodels.base.elastic_net.fit_elasticnet`` (0.14 and 0.15):
+    full-length parameters with zeros for dropped columns, the reduced
+    covariance embedded, degrees of freedom from the refit size, and the
+    ``mu`` and ``scale`` side effects of ``GLM.fit_regularized``. The iteration
+    count is the refit's: the penalized step does not report its own.
+    """
+    k_exog = model.exog.shape[1]
+    columns = np.flatnonzero(support)
+    params = np.zeros(k_exog)
+    cov = np.zeros((k_exog, k_exog))
+    init_args = {key: getattr(model, key, None) for key in model._init_keys}
+    if len(columns):
+        reduced = model.__class__(
+            model.endog, model.exog[:, columns], **init_args
+        ).fit()
+        params[columns] = reduced.params
+        cov[np.ix_(columns, columns)] = reduced.normalized_cov_params
+    else:
+        # As statsmodels does, fit one column without iterating to get the results class.
+        reduced = model.__class__(model.endog, model.exog[:, 0], **init_args).fit(
+            maxiter=0
+        )
+    results_class = type(getattr(reduced, "_results", reduced))
+    df_model, df_resid = model.df_model, model.df_resid
+    model.df_model = len(columns)
+    model.df_resid = model.nobs - model.df_model
+    try:
+        result = results_class(
+            model, params, cov, scale=getattr(reduced, "scale", 1.0)
+        )
+    finally:
+        model.df_model, model.df_resid = df_model, df_resid
+    result.regularized = True
+    result.converged = converged
+    result.method = "elastic_net"
+    result.fit_history = {"iteration": reduced.fit_history["iteration"]}
+    model.mu = model.predict(params)
+    model.scale = model.estimate_scale(model.mu)
+    return result
+
+
+def _alpha_grid(X, y, sample_weight, family, link, fit_intercept, n_iterations):
+    """Lasso penalties from alpha_max / 1000 to alpha_max, ascending.
+
+    alpha_max is the smallest penalty that keeps every standardized coefficient
+    at zero, from the score of the intercept-only model; it needs an intercept.
+    Without one, or if it is not finite and positive, use logspace(-3, 3).
+    """
+    design, _ = _with_intercept(X, fit_intercept)
+    standardized, intercept = _standardize(design, sample_weight)
+    if intercept is not None:
+        objective = _map_family_link(family=family, link=link)
+        model = sm.GLM(y, standardized, var_weights=sample_weight, family=objective)
+        null = np.zeros(standardized.shape[1])
+        # Any link: the intercept-only MLE has mean equal to the weighted mean of y.
+        null[intercept] = (
+            objective.link(np.average(y, weights=sample_weight))
+            / standardized[0, intercept]
+        )
+        with np.errstate(all="ignore"):
+            score = np.abs(model.score(null, scale=1.0))
+        score[intercept] = 0.0
+        alpha_max = score.max() / model.nobs
+        if np.isfinite(alpha_max) and alpha_max > 0:
+            return alpha_max * np.logspace(-3, 0, n_iterations)
+    return np.logspace(-3, 3, n_iterations)
+
+
 def _map_family_link(family: str = "gaussian", link: Optional[str] = None):
     family_mapping = {
         "gaussian": sm.families.Gaussian,
@@ -80,13 +191,16 @@ def _map_family_link(family: str = "gaussian", link: Optional[str] = None):
     return objective
 
 
-class EnetGLM(BaseEstimator, RegressorMixin):
+class EnetGLM(RegressorMixin, BaseEstimator):
     """
     Elastic-net variable selection followed by an unpenalized GLM refit.
 
-    The penalty chooses nonzero coefficients; returned coefficients and
-    predictions use an unpenalized refit on those columns. Summary statistics
-    use the selection data and do not provide valid post-selection inference.
+    The penalty chooses nonzero coefficients of the standardized design, so
+    the selection does not depend on the units of a column or, with an
+    intercept, on its location. The intercept is not penalized. Returned coefficients and predictions use an
+    unpenalized refit of the chosen columns and the intercept on the original
+    design. Summary statistics use the selection data and do not provide valid
+    post-selection inference.
     Zero-weight rows are omitted before fitting and scoring, after response
     and weight validation. AIC/BIC count the rank of selected mean parameters,
     excluding dispersion, and use the retained observation count. Variance-
@@ -100,9 +214,15 @@ class EnetGLM(BaseEstimator, RegressorMixin):
         "gaussian", "binomial", "poisson", "gamma", "negativebinomial", "tweedie"
     link : str, optional
         the GLM link function. It can be any of the: "identity", "log", "logit", "probit", "cloglog", "inverse_squared"
-    alpha : float, optional (default=0.0)
-        Penalty strength, not the mixing fraction. Zero uses a tiny positive
-        fitting penalty (1e-9) to retain the backend refit/statistics path.
+    alpha : float or array-like, optional (default=0.0)
+        Penalty strength, not the mixing fraction, on standardized coefficients:
+        with an intercept, varying columns are centered and scaled to unit
+        weighted standard deviation; without one they are scaled to unit
+        weighted root mean square. The intercept (the generated column, or the
+        first nonzero constant column) is not penalized. Zero uses a tiny
+        positive penalty (1e-9) on the other columns, which keeps all-zero
+        columns at zero. A vector gives one penalty per design column, the
+        intercept included, and is used as given.
     L1_wt : float, optional (default=1e-6)
         L1 fraction of the selection penalty, with 0 < L1_wt <= 1.
         One selects using lasso; smaller values mix L1 and L2 penalties before
@@ -146,8 +266,9 @@ class EnetGLM(BaseEstimator, RegressorMixin):
         link:
             the GLM link function
         alpha :
-            The penalty weight. If a scalar, the same penalty weight applies to all variables in the model.
-            If a vector, it must have the same length as params, and contains a penalty weight for each coefficient.
+            The penalty weight on standardized coefficients. A scalar applies
+            to every column but the intercept. A vector must have one value per
+            design column, the intercept included.
         L1_wt :
             L1 fraction of the selection penalty, with 0 < L1_wt <= 1.
             The surviving columns are then refit without regularization.
@@ -200,10 +321,6 @@ class EnetGLM(BaseEstimator, RegressorMixin):
             Returns self.
         """
 
-        # see the if kwargs.get("L1_wt", 1) == 0 condition in
-        # https://www.statsmodels.org/dev/_modules/statsmodels/genmod/generalized_linear_model.html#GLM.fit_regularized
-        # workaround to get the statistics
-        alpha = 1e-9 if self.alpha == 0.0 else self.alpha
         if not 0 < self.L1_wt <= 1:
             raise ValueError("L1_wt must satisfy 0 < L1_wt <= 1 for an unpenalized refit.")
 
@@ -212,29 +329,38 @@ class EnetGLM(BaseEstimator, RegressorMixin):
         X = _glm_frame(X)
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
         input_names = X.columns.to_numpy(copy=True)
-        added_intercept = None
-        if self.fit_intercept:
-            design = sm.add_constant(X, has_constant="skip")
-            if design.shape[1] > X.shape[1]:
-                added_intercept = "Intercept"
-                suffix = 1
-                while added_intercept in X.columns:
-                    added_intercept = f"Intercept_{suffix}"
-                    suffix += 1
-                design.columns = [added_intercept, *X.columns]
-            X = design
+        X, added_intercept = _with_intercept(X, self.fit_intercept)
+        standardized, intercept = _standardize(X, sample_weight)
+        if np.ndim(self.alpha):
+            penalty = np.asarray(self.alpha, dtype=float)
+            if penalty.shape != (X.shape[1],):
+                raise ValueError("A vector alpha needs one value per design column.")
+        else:
+            # A zero penalty would make the backend's step 0/0 on all-zero columns.
+            penalty = np.full(X.shape[1], 1e-9 if self.alpha == 0 else float(self.alpha))
+            if intercept is not None:
+                penalty[intercept] = 0.0
+        if not np.isfinite(penalty).all() or (penalty < 0).any():
+            raise ValueError("alpha must be finite and nonnegative.")
 
         objective = _map_family_link(family=self.family, link=self.link)
+        penalized = sm.GLM(
+            endog=y,
+            exog=standardized,
+            var_weights=sample_weight,
+            family=objective,
+        ).fit_regularized(
+            method="elastic_net", alpha=penalty, L1_wt=self.L1_wt, refit=False
+        )
         model = sm.GLM(
             endog=y,
             exog=X,
             var_weights=sample_weight,
             family=objective,
         )
-
-        result = model.fit_regularized(
-            method="elastic_net", alpha=alpha, L1_wt=self.L1_wt, refit=True
-        )
+        # Unpenalized columns stay in the refit even if their estimate is zero.
+        support = (np.asarray(penalized.params) != 0) | (penalty == 0)
+        result = _refit_support(model, support, penalized.converged)
         self.model, self.result, self.objective = model, result, objective
         self.coef_ = self.result.params
         self.bse_ = self.result.bse
@@ -498,7 +624,9 @@ def grid_search_cv(
         Variance weights, as a pandas Series or NumPy array. Zero-weight rows
         are omitted before fitting or forming validation folds.
     n_iterations : int, default=10
-        Number of iterations for the grid search.
+        Number of penalties, log-spaced from alpha_max / 1000 to alpha_max,
+        where alpha_max is the smallest penalty that keeps every standardized
+        coefficient at zero. Designs without an intercept use logspace(-3, 3).
     family : str, default="gaussian"
         The family of the GLM. Options: "gaussian", "poisson", "gamma", "negativebinomial", "binomial", "tweedie".
     link : str, optional
@@ -535,8 +663,11 @@ def grid_search_cv(
     if score not in ["bic", "deviance"]:
         raise ValueError("Invalid score value. Options are: 'bic' or 'deviance'.")
 
+    X = _glm_frame(X)
     X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
-    grid = np.logspace(-3, 3, n_iterations)
+    grid = _alpha_grid(
+        X, y, sample_weight, family, link, fit_intercept, n_iterations
+    )
     param_score = []
 
     for param in grid:
@@ -568,7 +699,7 @@ def grid_search_cv(
     return best_estimator
 
 
-class LassoFeatureSelection(BaseEstimator, TransformerMixin):
+class LassoFeatureSelection(TransformerMixin, BaseEstimator):
     """
     LassoFeatureSelection selects variables with a penalty and refits surviving
     columns in an unpenalized GLM. Returned coefficients do not retain shrinkage.
@@ -583,7 +714,8 @@ class LassoFeatureSelection(BaseEstimator, TransformerMixin):
     link : str, optional
         the GLM link function. It can be any of the: "identity", "log", "logit", "probit", "cloglog", "inverse_squared"
     n_iterations : int, default=10
-        Number of iterations for the grid search.
+        Number of penalties searched, log-spaced from alpha_max / 1000 to
+        alpha_max (see ``grid_search_cv``).
     score : str, default="bic"
         Options: "bic" minimizes training BIC; "deviance" minimizes the mean
         total validation deviance across five folds (maximizes negative scores).
@@ -591,8 +723,9 @@ class LassoFeatureSelection(BaseEstimator, TransformerMixin):
         the number of processes. -1 means all the processes
     fit_intercept : bool, default=True
         Add an intercept when no nonzero training constant exists. Supplied
-        columns are preserved. A selected generated intercept is included in
-        transform output, but not in input metadata or ``support_``.
+        columns are preserved. A generated intercept is unpenalized and never
+        selected: it is absent from ``selected_features_``, ``support_`` and
+        transform output.
 
     Attributes
     ----------
@@ -603,14 +736,14 @@ class LassoFeatureSelection(BaseEstimator, TransformerMixin):
     best_estimator_ : EnetGLM
         The best estimator found after grid search cross-validation.
     selected_features_ : ndarray
-        The selected feature names.
+        The selected input feature names, excluding a generated intercept.
     support_ : ndarray
         Support for original input columns, excluding a generated intercept.
     design_feature_names_ : ndarray
         Names of the fitted design, including a generated intercept if needed.
     design_support_ : ndarray
-        Nonzero-coefficient support for the fitted design. A selected generated
-        intercept remains in transform output and ``selected_features_``.
+        Nonzero-coefficient support for the fitted design, including a
+        generated intercept.
     feature_names_in_ : ndarray
         The input feature names.
     n_features_in_ : int
@@ -682,7 +815,11 @@ class LassoFeatureSelection(BaseEstimator, TransformerMixin):
         self.support_ = self.design_support_[
             pd.Index(self.design_feature_names_).get_indexer(self.feature_names_in_)
         ]
-        self.selected_features_ = self.design_feature_names_[self.design_support_]
+        selected = self.design_support_.copy()
+        added_intercept = self.best_estimator_.added_intercept_
+        if added_intercept is not None:
+            selected[pd.Index(self.design_feature_names_).get_loc(added_intercept)] = False
+        self.selected_features_ = self.design_feature_names_[selected]
         return self
 
     def transform(self, X: Union[pd.DataFrame, np.ndarray]) -> pd.DataFrame:

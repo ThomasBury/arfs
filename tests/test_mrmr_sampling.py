@@ -47,12 +47,14 @@ def test_sample_matches_manual_subset_and_transform_keeps_all_rows(task, weighte
     )
     assert model.selected_features_ == reference.selected_features_
     assert_frame_equal(model.ranking_, reference.ranking_)
-    assert_frame_equal(model.relevance_args["X"], X.iloc[rows])
-    assert_series_equal(model.relevance_args["y"], y.iloc[rows].rename("target"))
-    assert model.relevance_args["X"] is model.redundancy_args["X"]
+    # The fitted selector does not keep the training frame.
+    assert not hasattr(model, "relevance_args")
+    assert not hasattr(model, "redundancy_args")
+    assert not any(
+        isinstance(v, pd.DataFrame) and len(v) == model.n_samples_fit_
+        for v in vars(model).values()
+    )
     if weighted:
-        assert_array_equal(model.relevance_args["sample_weight"], expected_w)
-        assert_array_equal(model.redundancy_args["sample_weight"], expected_w)
         assert_series_equal(weights, before_w)
     assert_frame_equal(transformed, X[model.selected_features_])
     assert_frame_equal(X, before)
@@ -132,10 +134,21 @@ def test_weight_validation_happens_before_sampling_and_after_subsetting():
 def test_sampling_preserves_mixed_target_label_identity():
     X, _ = data("classification")
     y = pd.Series([0, "0"] * 30)
+    seen = []
+
+    def relevance(X, y, sample_weight):
+        seen.append(y.nunique())
+        return pd.Series(1.0, index=X.columns)
+
     model = MRMR(
-        2, task="classification", sample_size=20, random_state=3, show_progress=False
+        2,
+        task="classification",
+        relevance_func=relevance,
+        sample_size=20,
+        random_state=3,
+        show_progress=False,
     ).fit(X, y)
-    assert model.relevance_args["y"].nunique() == 2
+    assert seen == [2]
     assert model.n_samples_fit_ == 20
 
 

@@ -172,6 +172,12 @@ def test_selector_metadata_describes_inputs_and_actual_selected_design(
     )
     assert_array_equal(output.columns, selector.get_feature_names_out())
     assert_array_equal(output.columns, selector.selected_features_)
+    added = selector.best_estimator_.added_intercept_
+    # A generated intercept is always refit but never selected or output.
+    assert (added is not None) == (fit_intercept and constant is None)
+    if added is not None:
+        assert selector.design_support_[0]
+        assert added not in selector.selected_features_
     single = features[[0]] if as_array else features.iloc[[0]]
     assert_frame_equal(selector.transform(single), output.iloc[[0]])
 

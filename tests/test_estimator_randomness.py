@@ -84,23 +84,16 @@ def test_mrmr_resolves_current_default_callbacks_at_each_fit(monkeypatch):
     X, y = data()
     calls = []
 
-    def relevance(kind):
-        def compute(X, y, sample_weight, n_jobs):
-            calls.append((kind, n_jobs))
-            return pd.Series([0.9, 0.5, 0.1], index=X.columns)
+    def relevance(X, y, sample_weight, task, n_jobs):
+        calls.append((task, n_jobs))
+        return pd.Series([0.9, 0.5, 0.1], index=X.columns)
 
-        return compute
-
-    def redundancy(X, features, n_jobs, normalize, **kwargs):
+    def redundancy(X, features, n_jobs, **kwargs):
         calls.append(("redundancy", n_jobs))
-        assert normalize is False
         return pd.Series(0.2, index=features)
 
-    monkeypatch.setattr(m, "f_stat_regression_parallel", relevance("regression"))
-    monkeypatch.setattr(
-        m, "f_stat_classification_parallel", relevance("classification")
-    )
-    monkeypatch.setattr(m, "association_series", redundancy)
+    monkeypatch.setattr(m, "_mrmr_relevance", relevance)
+    monkeypatch.setattr(m, "_mrmr_redundancy", redundancy)
     selector = m.MinRedundancyMaxRelevance(2, show_progress=False)
     assert selector.relevance_func is selector.redundancy_func is None
     assert selector.fit(X, y) is selector

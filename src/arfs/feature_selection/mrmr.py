@@ -1,9 +1,12 @@
 """MRMR Feature Selection Module
 
-This module provides MinRedundancyMaxRelevance (MRMR) feature selection for classification or regression tasks.
-In a classification task, the target should be of object or pandas category dtype, while in a regression task,
-the target should be numeric. The predictors can be categorical or numerical without requiring encoding,
-as the appropriate method (correlation, correlation ratio, or Theil's U) will be automatically selected based on the data type.
+This module provides MinRedundancyMaxRelevance (MRMR) feature selection for
+classification or regression tasks. The default scores follow the fast FCQ
+variant of Zhao, Anand and Wang (2019): the F statistic of each candidate
+divided by its mean absolute correlation with the features already selected.
+Predictors can be numeric or nominal without encoding: nominal predictors use
+the matching ANOVA or contingency-table F, and the correlation ratio or
+Cramer's V in place of the correlation.
 
 Module Structure:
 -----------------
@@ -11,6 +14,7 @@ Module Structure:
 """
 
 import functools
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -20,52 +24,70 @@ from sklearn.utils import resample
 from sklearn.utils.validation import check_is_fitted
 from tqdm.auto import tqdm
 
-from ..association import (
-    association_series,
-    f_stat_classification_parallel,
-    f_stat_regression_parallel,
-)
+from ..association import _PERFECT, _mrmr_redundancy, _mrmr_relevance
 from ..utils import validate_sample_weight, validate_target
 
 FLOOR = 0.001
 
 
-class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
-    """MRMR feature selection for a classification or a regression task
-    For a classification task, the target should be of object or pandas category
-    dtype. For a regression task, the target should be numeric.
-    The predictors can be categorical or numerical, there is no encoding required.
-    The dtype will be automatically detected and the right method applied (either
-    correlation, correlation ration or Theil's U)
+def _domain(label):
+    return str(label).split("_")[0]
 
+
+def _reduce_defined(row, reducer):
+    """Apply a custom reducer to the defined pair scores of one candidate."""
+    defined = row.dropna()
+    if defined.empty:
+        return np.nan
+    return getattr(defined, reducer)() if isinstance(reducer, str) else reducer(defined)
+
+
+class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
+    """MRMR feature selection for a classification or a regression task.
+
+    Greedy forward selection: each step picks the candidate with the largest
+    relevance divided by its redundancy with the features already selected.
+    The defaults implement the FCQ criterion of Zhao, Anand and Wang (2019),
+    F(Y, X_i) / mean_{s in S} |rho(X_s, X_i)|. For a classification task the
+    target should be of object or pandas category dtype; for a regression
+    task it should be numeric. Predictors can be numeric or nominal, without
+    encoding.
 
     Parameters
     ----------
     n_features_to_select: int
         Number of features to select.
     relevance_func: callable, optional
-        relevance function having arguments "X", "y", "sample_weight" and returning a pd.Series
-        containing finite nonnegative scores indexed by predictor names.
-        Missing/NaN scores make a predictor unavailable. Defaults use F/(1+F)
-        on [0, 1], a mixed-type ranking heuristic without significance claims.
+        Relevance function taking "X", "y" and "sample_weight" and returning a
+        pd.Series of finite nonnegative scores indexed by predictor names.
+        Missing/NaN scores make a predictor unavailable. The default is the raw
+        F statistic of each predictor (see Notes).
     redundancy_func: callable, optional
-        Redundancy method.
-        If callable, it should take "X", "sample_weight" as input and return a pandas.Series
-        containing a score of redundancy for each feature.
-    denominator_func: str or callable (optional, default='mean')
+        Redundancy function taking "X", "sample_weight", "target" (the last
+        selected feature) and "features" (the candidates) and returning a
+        pd.Series of scores indexed by candidate. Absolute values are used,
+        floored at 0.001; NaN marks an undefined pair. An aggregate within
+        1e-12 of 1 marks perfect redundancy and scores the candidate zero, and
+        a candidate without a defined pair takes the median aggregate of the
+        other candidates at its step (see Notes). The default is the absolute
+        correlation-type association described in the Notes.
+    denominator_func: str or callable (optional, default=np.mean)
         Synthesis function to apply to the denominator of MRMR score.
         If string, name of method. Supported: 'max', 'mean'.
         If callable, it should take an iterable as input and return a scalar.
+        The perfect-redundancy mask assumes aggregates in [0, 1].
     task: str
         either "regression" or "classification"
     only_same_domain: bool (optional, default=False)
         If False, all the necessary correlation coefficients are computed.
-        If True, only features belonging to the same domain are compared.
+        If True, only features belonging to the same domain are compared, and
+        pairs from different domains keep the 0.001 floor.
         Domain is defined by the string preceding the first underscore:
         for instance "cusinfo_age" and "cusinfo_income" belong to the same domain, whereas "age" and "income" don't.
     n_jobs: int (optional, default=1)
-        Maximum number of workers to use. Only used when relevance = "f" or redundancy = "corr".
-        If -1, use as many workers as min(cpu count, number of features).
+        Passed to the relevance and redundancy functions. The default
+        statistics validate it and run in-process: numeric pairs are
+        vectorized and nominal ones need one pass over the rows.
     show_progress: bool (optional, default=True)
         If False, no progress bar is displayed.
         If True, a TQDM progress bar shows the number of features processed.
@@ -86,11 +108,13 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
     relevance_ : pd.Series
         Relevance scores of available predictors.
     redundancy_ : pd.Series
-        Aggregate redundancy at each feature's selection step.
+        Aggregate redundancy at each feature's selection step; NaN when it was
+        undefined, as when no pair with earlier picks was defined.
     redundancy : pd.DataFrame
         Pair scores for available predictors against selected features used in
         later selection steps. Columns follow selection order and omit the last
-        selected feature, which needs no further comparisons.
+        selected feature, which needs no further comparisons. NaN marks a pair
+        that is undefined on its rows.
     relevance_func_, redundancy_func_ : callable
         Callbacks resolved from the current parameters during fit.
     n_features_in_ : int
@@ -105,22 +129,81 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
     n_samples_fit_ : int
         Number of rows supplied to the relevance and redundancy callbacks,
         before their missing-value handling.
+
     Notes
     -----
+    **Default statistics.** Relevance is the F statistic of each predictor
+    against the target, unbounded as in FCQ: ``f_regression`` for numeric
+    predictors in regression, the one-way ANOVA F (``f_classif``) across
+    classes for numeric predictors in classification, the one-way ANOVA F of the
+    response across levels for nominal predictors in regression, and the
+    Pillai-trace F of the contingency table for nominal predictors in
+    classification. Redundancy is |Pearson r| between numeric features (as in
+    the paper), the correlation ratio between a nominal and a numeric feature,
+    and uncorrected Cramer's V between nominal features. Each pair is computed
+    on the positive-weight rows where both values are observed. Weights are
+    frequency counts: their total sets the degrees of freedom, so do not
+    normalize them, and integer weights reproduce row replication except at
+    the availability boundary below.
+
+    **Departures from Zhao et al. (2019).**
+
+    - Nominal predictors are scored as one column rather than dummy-encoded.
+      For a two-level predictor every default statistic equals the paper's
+      statistic for its dummy. With L levels the F is per degree of freedom,
+      so it is near 1 for noise of any type. The correlation ratio and V
+      have chance level about sqrt((L - 1) / N), against about 1 / sqrt(N)
+      for Pearson, so multi-level nominal features count as more redundant.
+    - Classification with more than two classes uses the ANOVA and Pillai F
+      above; the paper covers binary targets.
+    - Each pair score is floored at 0.001, and a candidate whose aggregate
+      redundancy is 1 within 1e-12 (perfect association with every selected
+      feature) scores zero. Both follow the ``mrmr`` package of Mazzanti; the paper has
+      neither. An exact copy of one of several selected features is penalized
+      only through the mean and can still be selected.
+    - Each statistic needs at least 10 residual degrees of freedom on its
+      rows, in weight mass and in positive-weight rows: 2 is subtracted for a
+      correlation, the number of levels for a nominal, or the larger level
+      count of a table. With fewer, chance F values are so heavy-tailed that a
+      nearly unique nominal or a column observed on a few rows would outrank
+      real signal, and a pair on a few shared rows can be perfectly associated
+      by chance. Such predictors are unavailable, and the fit warns naming
+      them. Just above the minimum the tail is still heavier than on many rows:
+      noise observed on 12 rows exceeds F = 22 with probability about 1e-3,
+      against 3e-6. The paper assumes complete data and many rows.
+    - Missing values are handled by pairwise deletion. A pair is undefined
+      when its shared rows fall below that minimum or a variable is constant
+      on them, and undefined pairs are left out of the aggregate. A candidate
+      with no defined pair has unknown redundancy: rather than the floor, which
+      would credit it 1,000 times its F, or 1, which would treat it as fully
+      redundant, it takes the median finite aggregate, after the perfect mask,
+      of the candidates at its step with a defined pair (1 if there are none).
+      The fit warns when such a candidate is selected. With
+      ``only_same_domain``, a candidate whose same-domain pairs are all
+      undefined is unknown whatever its floors across domains, and candidates
+      with no same-domain pick are left out of the median.
+    - Pearson correlation is sensitive to outliers and heavy tails, as in the
+      paper; transform such features first if this matters.
+
     Ties follow the input column order. Zero-relevance predictors remain eligible:
-    MRMR fills the requested count rather than testing significance. Missing
+    MRMR fills the requested count rather than testing significance. As in FCQ,
+    the quotient favors near-zero redundancy: a noise feature whose chance
+    correlation with the selected set reaches the floor scores 1,000 times its F,
+    so it can outrank an informative feature correlated with those already
+    selected. Missing
     custom scores or zero input columns yield an empty fitted selection; a zero
-    requested count does too. The default denominator uses absolute unnormalized
-    associations, floored at 0.001. Aggregate redundancy exactly one gives a
-    zero quotient score, so exact duplicates are postponed, but remain eligible.
-    The first selected feature keeps the historical ranking convention of an
-    infinite MRMR score and zero recorded redundancy.
+    requested count does too. Perfect separation gives the largest float as
+    relevance; such candidates are ordered by redundancy, and their recorded
+    score can overflow to infinity. The first selected feature keeps the
+    historical ranking convention of an infinite MRMR score and zero recorded
+    redundancy.
 
     For p available predictors and k > 0 selected features, the redundancy table
     stores at most k - 1 columns: O(p k) float64 values, rather than a full square.
     Empty selections store no columns.
-    Recognized mean/max reducers operate across rows together; arbitrary callable
-    reducers still receive each row as a labeled Series in selection order.
+    Recognized mean/max reducers operate across rows together and skip
+    undefined pairs; arbitrary callable reducers receive each candidate's defined
+    pair scores as a labeled Series in selection order.
 
     Sampling changes scores and can change selected features. It does not reduce
     the redundancy table's feature-count cost. Rare predictor levels can disappear;
@@ -128,6 +211,12 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
     handling and weight-mass requirements still apply after sampling. In
     particular, frequency-weight relevance uses the smaller retained mass.
     Check selection stability and held-out utility before choosing a row cap.
+
+    References
+    ----------
+    Zhao, Z., Anand, R. and Wang, M. (2019). Maximum Relevance and Minimum
+    Redundancy Feature Selection Methods for a Marketing Machine Learning
+    Platform. IEEE DSAA 2019. arXiv:1908.05376.
 
     Example
     -------
@@ -184,32 +273,30 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
         y : array-like or pd.Series of shape (n_samples,)
             Target vector. Must be numeric for regression or categorical for classification.
         sample_weight : pd.Series, optional, shape (n_samples,)
-            Default relevance uses frequency weight mass for degrees of freedom,
-            without normalizing weights. The F/(1+F) relevance map preserves
-            integer row replication; fractional mass defines scores only.
-            Custom relevance defines its own weight meaning. Redundancy
-            coefficients accept relative weights.
+            The default statistics treat weights as frequency counts: their
+            total sets each F's degrees of freedom, so integer weights
+            reproduce row replication, except that each statistic also needs
+            10 residual degrees of freedom in positive-weight rows. Rescaling
+            weights changes the scores and which predictors are available,
+            so do not normalize them. Custom callbacks define their own
+            weight meaning.
 
         Returns
         -------
         self : object
             Fitted selector.
         """
+        if self.task not in ("regression", "classification"):
+            raise ValueError("task must be 'regression' or 'classification'.")
         self.relevance_func_ = self.relevance_func
         self.redundancy_func_ = self.redundancy_func
         if self.relevance_func_ is None:
-            if self.task == "regression":
-                self.relevance_func_ = functools.partial(
-                    f_stat_regression_parallel, n_jobs=self.n_jobs
-                )
-            else:
-                self.relevance_func_ = functools.partial(
-                    f_stat_classification_parallel, n_jobs=self.n_jobs
-                )
-
+            self.relevance_func_ = functools.partial(
+                _mrmr_relevance, task=self.task, n_jobs=self.n_jobs
+            )
         if self.redundancy_func_ is None:
             self.redundancy_func_ = functools.partial(
-                association_series, n_jobs=self.n_jobs, normalize=False
+                _mrmr_redundancy, n_jobs=self.n_jobs
             )
 
         if (
@@ -230,6 +317,8 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             self.feature_names_in_ = X.columns.to_numpy()
         else:
             raise TypeError("X is not a pd.DataFrame")
+        if not X.columns.is_unique:
+            raise ValueError("X must have unique column labels.")
 
         target = validate_target(y, len(X)).rename("target")
         sample_weight = validate_sample_weight(sample_weight, len(X))
@@ -277,13 +366,12 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             target, sample_weight = sampled_target, sampled_weight
         self.n_samples_fit_ = len(X)
 
-        self.relevance_args = {"X": X, "y": target, "sample_weight": sample_weight}
-        self.redundancy_args = {"X": X, "sample_weight": sample_weight}
-
         if self.n_features_to_select == 0 or X.shape[1] == 0:
             self.relevance = pd.Series(dtype=float)
         else:
-            self.relevance = self.relevance_func_(**self.relevance_args)
+            self.relevance = self.relevance_func_(
+                X=X, y=target, sample_weight=sample_weight
+            )
         if (
             not isinstance(self.relevance, pd.Series)
             or not self.relevance.index.is_unique
@@ -302,6 +390,22 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
         self.redundancy = pd.DataFrame(index=self.features, dtype=float)
         self.n_features_to_select_ = min(self.n_features_to_select, len(self.features))
         self.n_features_in_ = X.shape[1]
+        available = set(self.features)
+        unavailable = [label for label in X.columns if label not in available]
+        if self.n_features_to_select > 0 and unavailable:
+            shown = ", ".join(map(repr, unavailable[:10]))
+            requested = min(self.n_features_to_select, X.shape[1])
+            message = (
+                f"{len(unavailable)} of {X.shape[1]} predictors have no relevance "
+                f"score and cannot be selected: {shown}"
+                + (", ..." if len(unavailable) > 10 else "")
+                + "."
+            )
+            if self.n_features_to_select_ < requested:
+                message += (
+                    f" Selecting {self.n_features_to_select_} instead of {requested}."
+                )
+            warnings.warn(message, UserWarning)
 
         self.selected_features = []
         self.not_selected_features = self.features.copy()
@@ -309,7 +413,19 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             dtype="float64"
         )  # pd.DataFrame(columns=['var_name', 'mrmr', 'relevancy', 'redundancy'])
         self.redundancy_ = pd.Series(dtype="float64")
-        self.run_feature_selection()
+        self.run_feature_selection(X, sample_weight)
+        unscored = [
+            feature
+            for feature in self.selected_features[1:]
+            if np.isnan(self.redundancy_.loc[feature])
+        ]
+        if unscored:
+            warnings.warn(
+                f"Aggregate redundancy with earlier picks is undefined for "
+                f"{unscored}; each was scored with the median aggregate of the "
+                "candidates with a defined pair at its step.",
+                UserWarning,
+            )
 
         # store the output in the sklearn flavour
         self.relevance_ = self.relevance
@@ -381,61 +497,103 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
 
         return self.support_
 
-    def _more_tags(self):
-        return {"allow_nan": True}
+    def __sklearn_tags__(self):
+        tags = super().__sklearn_tags__()
+        tags.input_tags.allow_nan = True
+        tags.target_tags.required = True
+        return tags
 
     def select_next_feature(
-        self, not_selected_features, selected_features, relevance, redundancy
+        self,
+        not_selected_features,
+        selected_features,
+        relevance,
+        redundancy,
+        X,
+        sample_weight=None,
     ):
         score_numerator = relevance.loc[not_selected_features]
 
-        if len(selected_features) > 0:
+        if selected_features:
             last_selected_feature = selected_features[-1]
+            # Pairs left uncompared, across domains, keep the floor.
             redundancy[last_selected_feature] = FLOOR
-
+            compared = not_selected_features
             if self.only_same_domain:
-                not_selected_features_sub = [
-                    c
-                    for c in not_selected_features
-                    if c.split("_")[0] == last_selected_feature.split("_")[0]
-                ]
-            else:
-                not_selected_features_sub = not_selected_features
-
-            if not_selected_features_sub:
-                redundancy.loc[not_selected_features_sub, last_selected_feature] = (
+                domain = _domain(last_selected_feature)
+                compared = [c for c in not_selected_features if _domain(c) == domain]
+            if compared:
+                redundancy.loc[compared, last_selected_feature] = (
                     self.redundancy_func_(
+                        X=X,
+                        sample_weight=sample_weight,
                         target=last_selected_feature,
-                        features=not_selected_features_sub,
-                        **self.redundancy_args,
+                        features=compared,
                     )
-                    .fillna(FLOOR)
                     .abs()
-                    .clip(FLOOR)
+                    .clip(lower=FLOOR)
                 )
-                candidates = redundancy.loc[not_selected_features, selected_features]
-                reducer = self.denominator_func
-                if reducer is np.mean or (isinstance(reducer, str) and reducer == "mean"):
-                    score_denominator = candidates.mean(axis=1)
-                elif reducer is np.max or (isinstance(reducer, str) and reducer == "max"):
-                    score_denominator = candidates.max(axis=1)
-                else:
-                    score_denominator = candidates.apply(reducer, axis=1)
-                score_denominator = score_denominator.replace(1.0, float("Inf"))
-
+            candidates = redundancy.loc[not_selected_features, selected_features]
+            reducer = self.denominator_func
+            if reducer is np.mean or (isinstance(reducer, str) and reducer == "mean"):
+                score_denominator = candidates.mean(axis=1)
+            elif reducer is np.max or (isinstance(reducer, str) and reducer == "max"):
+                score_denominator = candidates.max(axis=1)
             else:
-                score_denominator = pd.Series(1, index=self.features)
-
+                score_denominator = candidates.apply(
+                    _reduce_defined, axis=1, reducer=reducer
+                )
+            score_denominator = score_denominator.astype(float)
+            compared = candidates.notna().to_numpy()
+            if self.only_same_domain:
+                # Pairs across domains hold the floor without being compared, so
+                # a candidate whose compared pairs are all undefined is unknown.
+                peers = (
+                    np.array([_domain(c) for c in not_selected_features])[:, None]
+                    == np.array([_domain(s) for s in selected_features])[None, :]
+                )
+                compared &= peers
+                score_denominator = score_denominator.mask(
+                    peers.any(axis=1) & ~compared.any(axis=1), np.nan
+                )
+            measured = compared.any(axis=1)
+            # Perfect association with every selected feature scores zero.
+            score_denominator = score_denominator.mask(
+                (score_denominator - 1).abs() <= _PERFECT, np.inf
+            )
         else:
-            score_denominator = pd.Series(1, index=self.features)
-
-        score = score_numerator / score_denominator
-        score = score.sort_values(ascending=False, kind="stable")
-        best_feature = score.index[score.argmax()]
+            score_denominator = pd.Series(1.0, index=not_selected_features)
+            measured = np.zeros(len(not_selected_features), dtype=bool)
+        # Unknown redundancy is neither credited as low nor treated as full: it
+        # takes the median finite aggregate of the candidates with a defined
+        # compared pair, so floors across domains do not count (1 if none).
+        values = score_denominator.to_numpy()
+        pool = values[measured & np.isfinite(values)]
+        denominator = score_denominator.fillna(np.median(pool) if pool.size else 1.0)
+        with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+            score = score_numerator / denominator
+            key = score.to_numpy(dtype=float)
+            overflow = np.isposinf(key)
+            if overflow.any():
+                # A maximal relevance over a small denominator overflows to
+                # infinity, which would hide the redundancy: compare logarithms.
+                key = np.where(
+                    overflow,
+                    np.log(score_numerator.to_numpy(dtype=float))
+                    - np.log(denominator.to_numpy(dtype=float)),
+                    -np.inf,
+                )
+        # Undefined scores rank last, as pandas' argmax skips them.
+        key = np.where(np.isnan(key), -np.inf, key)
+        best_feature = not_selected_features[int(np.argmax(key))]
 
         return best_feature, score, score_denominator
 
     def update_ranks(self, best_feature, score, score_denominator):
+        # The first feature has no selected peers; record zero redundancy.
+        redundancy = (
+            score_denominator.loc[best_feature] if self.selected_features else 0.0
+        )
         self.ranking_ = pd.concat(
             [
                 self.ranking_,
@@ -443,21 +601,12 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             ]
         )
         self.redundancy_ = pd.concat(
-            [
-                self.redundancy_,
-                pd.Series(
-                    {best_feature: score_denominator.loc[best_feature]},
-                    dtype="float64",
-                ),
-            ]
+            [self.redundancy_, pd.Series({best_feature: redundancy}, dtype="float64")]
         )
-        # the first selected feature has a default denominator (redundancy) = 1 to avoid dividing by zero
-        # I set it back to zero
-        self.redundancy_ = self.redundancy_.replace(1.0, 0.0)
         self.selected_features.append(best_feature)
         self.not_selected_features.remove(best_feature)
 
-    def run_feature_selection(self):
+    def run_feature_selection(self, X, sample_weight=None):
         for i in tqdm(
             range(self.n_features_to_select_), disable=not self.show_progress
         ):
@@ -469,5 +618,7 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
                 self.selected_features,
                 self.relevance,
                 self.redundancy,
+                X,
+                sample_weight,
             )
             self.update_ranks(best_feature, score, score_denominator)
