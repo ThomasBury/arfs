@@ -85,6 +85,7 @@ selected features, so refit and check downstream results.
   retain their own splitting policy. Iterators and generators are consumed by
   each fit; use a reusable list or splitter for refitting, or supply a new
   iterator. Empty or exhausted folds raise ``ValueError`` with this guidance.
+- Shadows are drawn once per fit and shared by every fold.
 - This empirical comparison does not establish calibrated false-discovery control.
 
 Pass an integer ``random_state`` to replay selector shadows and GrootCV's
@@ -93,8 +94,10 @@ preserves the learner's seed: set that seed separately for reproducible
 stochastic training. GrootCV's default seed is ``2652124``; supplied splitters
 keep their own RNG policy and learner seeds stay in ``lgbm_params``. A
 ``RandomState`` instance advances across fits, while ``None`` uses NumPy's
-global RNG. Imports no longer reset that global stream. The fixed internal
-Leshy/BoostAGroota holdout is unchanged.
+global RNG. Imports no longer reset that global stream. Leshy keeps its fixed
+internal holdout. BoostAGroota keeps one shadow permutation per round and draws
+each iteration's train/test split seed from ``random_state``; its default
+``cutoff`` is 1.
 
 Use Leshy's ``verbose=0``, BoostAGroota/GrootCV's ``silent=True``, or
 VariableImportance's ``verbose<=0`` to disable routine output and progress
@@ -105,7 +108,11 @@ supplied Leshy/BoostAGroota learner's own logging separately.
 MRMR
 ----
 
-ARFS adapts the MRMR scheme with associations for continuous and categorical predictors.
+ARFS adapts the FCQ form of MRMR (Zhao, Anand and Wang, 2019): the raw F
+statistic over the mean absolute redundancy with earlier picks, for continuous
+and nominal predictors without encoding. The default statistics use, for each
+predictor and each pair, the positive-weight rows where the values are
+observed, and need at least 10 residual degrees of freedom on those rows.
 Mixed-type relevance scores are ranking heuristics, not calibrated significance
 tests. MRmr's selected set need not be a subset of an all-relevant selector's set.
 
@@ -123,8 +130,10 @@ than O(p²); input frames and temporary calculations still add to process memory
 Code inspecting the former full square must adapt. ``redundancy_`` and
 ``ranking_`` retain their meanings. The string reducers ``"mean"``/``"max"``
 and NumPy ``mean``/``max`` use vectorized row reductions; other callables retain
-the labeled-Series row path. Floors, perfect-association penalties, domain
-restrictions and stable input-order ties are unchanged.
+the labeled-Series row path. Floors and stable input-order ties are unchanged.
+The perfect-association penalty now applies to an aggregate redundancy within
+1e-12 of 1, not only to exactly 1. With ``only_same_domain=True``, redundancy
+with earlier picks is kept after a domain runs out instead of being reset.
 
 Association and relevance functions accept only ``handle_na="drop"``,
 ``"fill"`` or ``None``. The default ``"drop"`` deletes rows listwise across
@@ -134,7 +143,9 @@ for numeric missing values and a collision-free category for nominal missing
 values, including strings and Booleans. Nominal columns with missing values
 become categorical; existing categories (including unused levels) and their
 order are retained. Caller data is not modified. ``None`` passes rows unchanged
-to custom callbacks; built-in statistics still require complete inputs.
+to custom callbacks; built-in statistics still require complete inputs, except
+``f_cat_classification_parallel``, which leaves a row with a missing predictor
+value out of that predictor's table and scores the predictor on the rest.
 Relevance functions reject missing or nonfinite responses before applying the
 predictor policy, and weights must remain finite, nonnegative and have positive
 retained mass. Frequency-weight degrees of freedom are unchanged.
@@ -165,7 +176,8 @@ Fit records one design for prediction and transformation. Nonzero training
 constants are preserved without adding another intercept; ``fit_intercept=False``
 disables automatic addition and preserves supplied columns. A generated column
 is named ``Intercept`` (with a numbered suffix to avoid input-name collisions).
-It is still penalized and, if selected, included in transformed output.
+It is not penalized, and it is left out of ``selected_features_`` and
+transformed output; ``design_support_`` still records it.
 ``feature_names_in_``, ``n_features_in_`` and ``support_`` describe original
 inputs; ``design_feature_names_`` and ``design_support_`` describe the selector's
 coefficient design. Named inference inputs align to the fitted names; missing,

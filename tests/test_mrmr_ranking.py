@@ -20,16 +20,26 @@ def mixed_data():
     return X, pd.Series([0.0, 1.0, 1.5, 3.0, 4.0, 4.5], name="label")
 
 
+def replicated(X, y, times=3):
+    """Repeat the rows: correlations are unchanged and each F gains residual df.
+
+    MRMR's default statistics need 10 residual degrees of freedom.
+    """
+    rows = np.tile(np.arange(len(X)), times)
+    return X.iloc[rows].reset_index(drop=True), y.iloc[rows].reset_index(drop=True)
+
+
 @pytest.mark.parametrize("task", ["regression", "classification"])
 @pytest.mark.parametrize("jobs", [1, 2])
 def test_mixed_singletons_remain_eligible(task, jobs):
     X, y = mixed_data()
     if task == "classification":
         y = pd.Series(["a", "b", "b", "a", "a", "b"])
+    X, y = replicated(X, y)
     model = MRMR(2, task=task, n_jobs=jobs, show_progress=False).fit(X, y)
     assert set(model.selected_features_) == set(X.columns)
     assert model.relevance_.notna().all()
-    assert model.relevance_.between(0, 1).all()
+    assert (model.relevance_ >= 0).all() and np.isfinite(model.relevance_).all()
     assert_array_equal(model.get_support(), [True, True])
 
 
@@ -79,7 +89,7 @@ def test_perfect_equal_scores_are_one_and_ties_follow_input_order(task, force_fi
         y = y.astype("category")
         fn = a.f_stat_classification_parallel
     assert_allclose(fn(X, y, force_finite=force_finite, n_jobs=1), 1.0)
-    model = MRMR(3, task=task, show_progress=False).fit(X, y)
+    model = MRMR(3, task=task, show_progress=False).fit(*replicated(X, y))
     assert model.selected_features_ == list(X.columns)
     assert_allclose(model.ranking_.mrmr.iloc[1:], 0.0)
     assert np.isinf(model.ranking_.mrmr.iloc[0])
@@ -105,7 +115,7 @@ def test_negative_duplicate_gets_full_penalty():
         3,
         relevance_func=lambda **kw: pd.Series({"a": 3.0, "neg": 2.0, "b": 1.0}),
         show_progress=False,
-    ).fit(X, pd.Series([1.0, 3.0, 2.0, 4.0, 5.0]))
+    ).fit(*replicated(X, pd.Series([1.0, 3.0, 2.0, 4.0, 5.0])))
     assert model.selected_features_ == ["a", "b", "neg"]
     assert_allclose(model.redundancy.loc[["b", "neg"], "a"], [0.8, 1.0])
     assert_allclose(
@@ -121,11 +131,10 @@ def test_constant_predictors_and_response_have_zero_default_relevance(task):
     y = pd.Series([0.0, 1.0, 2.0, 3.0, 4.0, 5.0])
     if task == "classification":
         y = pd.Series(["a", "a", "a", "b", "b", "b"])
-    model = MRMR(2, task=task, show_progress=False).fit(X, y)
+    model = MRMR(2, task=task, show_progress=False).fit(*replicated(X, y))
     assert model.selected_features_ == ["z", "a"]
     assert_allclose(model.relevance_, 0.0)
-    varying, _ = mixed_data()
-    constant_y = pd.Series([0.0] * 6)
+    varying, constant_y = replicated(mixed_data()[0], pd.Series([0.0] * 6))
     if task == "classification":
         # Keep R08's one-class ANOVA rejection rather than inventing a null test.
         with pytest.raises(ValueError, match="two positive-mass groups"):
@@ -165,7 +174,7 @@ def test_empty_selection_has_consistent_outputs_and_can_refit(kind):
     assert_frame_equal(model.transform(X), X.iloc[:, :0])
     assert model.n_features_to_select == count
     if relevance is None and count > 0:
-        model.fit(*mixed_data())
+        model.fit(*replicated(*mixed_data()))
         assert len(model.selected_features_) == 2
 
 

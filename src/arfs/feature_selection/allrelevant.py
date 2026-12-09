@@ -431,8 +431,11 @@ class Leshy(SelectorMixin, BaseEstimator):
         check_is_fitted(self, "support_")
         return self.support_
 
-    def _more_tags(self):
-        return {"allow_nan": True, "requires_y": True}
+    def __sklearn_tags__(self):
+        tags = super().__sklearn_tags__()
+        tags.input_tags.allow_nan = True
+        tags.target_tags.required = True
+        return tags
 
     def _get_tree_num(self, n_feat):
         """Estimate tree count; unlimited depth uses the historical depth-10 fallback."""
@@ -725,7 +728,9 @@ def _select_tentative(tentative, imp_history, sha_max_history):
     return tentative
 
 
-def _split_fit_estimator(estimator, X, y, sample_weight=None, cat_feature=None):
+def _split_fit_estimator(
+    estimator, X, y, sample_weight=None, cat_feature=None, random_state=42
+):
     """Private function, split the train, test and fit the model
 
     Parameters
@@ -741,6 +746,8 @@ def _split_fit_estimator(estimator, X, y, sample_weight=None, cat_feature=None):
     cat_feature : list of int or None
         the list of integers, cols loc, of the categrocial predictors. Avoids to detect and encode
         each iteration if the exact same columns are passed to the selection methods.
+    random_state : int, default=42
+        Seed of the train/test split, stratified by target for classifiers.
     Returns
     -------
      model :
@@ -762,17 +769,19 @@ def _split_fit_estimator(estimator, X, y, sample_weight=None, cat_feature=None):
         w = sample_weight
         if is_regressor(estimator):
             X_tr, X_tt, y_tr, y_tt, w_tr, w_tt = train_test_split(
-                X, y, w, random_state=42
+                X, y, w, random_state=random_state
             )
         else:
             X_tr, X_tt, y_tr, y_tt, w_tr, w_tt = train_test_split(
-                X, y, w, stratify=y, random_state=42
+                X, y, w, stratify=y, random_state=random_state
             )
     else:
         if is_regressor(estimator):
-            X_tr, X_tt, y_tr, y_tt = train_test_split(X, y, random_state=42)
+            X_tr, X_tt, y_tr, y_tt = train_test_split(X, y, random_state=random_state)
         else:
-            X_tr, X_tt, y_tr, y_tt = train_test_split(X, y, stratify=y, random_state=42)
+            X_tr, X_tt, y_tr, y_tt = train_test_split(
+                X, y, stratify=y, random_state=random_state
+            )
         w_tr, w_tt = None, None
 
     validate_sample_weight(w_tr, len(X_tr))
@@ -804,7 +813,9 @@ def _split_fit_estimator(estimator, X, y, sample_weight=None, cat_feature=None):
     return model, X_tt, y_tt, w_tt
 
 
-def _get_shap_imp(estimator, X, y, sample_weight=None, cat_feature=None):
+def _get_shap_imp(
+    estimator, X, y, sample_weight=None, cat_feature=None, random_state=42
+):
     """Get SHAP feature importance from list or array contributions.
 
     Parameters
@@ -819,6 +830,8 @@ def _get_shap_imp(estimator, X, y, sample_weight=None, cat_feature=None):
         Individual weights for each sample.
     cat_feature : list of int or None, default=None
         The list of integers, columns loc, of the categorical predictors.
+    random_state : int, default=42
+        Seed of the train/test split; contributions use the test part.
 
     Returns
     -------
@@ -827,7 +840,12 @@ def _get_shap_imp(estimator, X, y, sample_weight=None, cat_feature=None):
     """
     estimator = clone(estimator)
     model, X_tt, _y_tt, _w_tt = _split_fit_estimator(
-        estimator, X, y, sample_weight=sample_weight, cat_feature=cat_feature
+        estimator,
+        X,
+        y,
+        sample_weight=sample_weight,
+        cat_feature=cat_feature,
+        random_state=random_state,
     )
 
     if is_lightgbm(model):
@@ -848,7 +866,7 @@ def _get_shap_imp(estimator, X, y, sample_weight=None, cat_feature=None):
     return _compute_importance(X_tt, shap_values)
 
 
-def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None):
+def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None, random_state=42):
     """Private function, get signed permutation importance with weighted scoring.
 
     Parameters
@@ -863,6 +881,8 @@ def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None):
     cat_feature : list of int or None
         the list of integers, cols loc, of the categorical predictors. Avoids to detect and encode
         each iteration if the exact same columns are passed to the selection methods.
+    random_state : int, default=42
+        Seed of the train/test split; permutations are scored on the test part.
     Returns
     -------
     imp : array
@@ -872,7 +892,12 @@ def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None):
     estimator = clone(estimator)
 
     model, X_tt, y_tt, w_tt = _split_fit_estimator(
-        estimator, X, y, sample_weight=sample_weight, cat_feature=cat_feature
+        estimator,
+        X,
+        y,
+        sample_weight=sample_weight,
+        cat_feature=cat_feature,
+        random_state=random_state,
     )
     perm_imp = permutation_importance(
         model, X_tt, y_tt, sample_weight=w_tt, n_repeats=5, random_state=42, n_jobs=-1
@@ -883,7 +908,7 @@ def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None):
     return imp
 
 
-def _get_imp(estimator, X, y, sample_weight=None, cat_feature=None):
+def _get_imp(estimator, X, y, sample_weight=None, cat_feature=None, random_state=None):
     """Private function, Get the native feature importance (impurity based for instance)
 
     Notes
@@ -908,33 +933,46 @@ def _get_imp(estimator, X, y, sample_weight=None, cat_feature=None):
     cat_feature: list of int or None
         the list of integers, cols loc, of the categorical predictors. Avoids to detect and encode
         each iteration if the exact same columns are passed to the selection methods.
+    random_state : int or None, default=None
+        None fits on all rows. An integer fits on the training part of a
+        train/test split with this seed, as the other importance getters do.
     Returns
     -------
     imp : array
-        the permutation importance array
+        the native importance array
     """
-    y = validate_target(y, len(X))
-    sample_weight = validate_sample_weight(sample_weight, len(X))
     # be sure to use an non-fitted estimator
     estimator = clone(estimator)
-    try:
-        if cat_feature is None:
-            X, _, cat_idx = get_pandas_cat_codes(X.copy())
-        else:
-            cat_idx = cat_feature
+    if random_state is not None:
+        estimator = _split_fit_estimator(
+            estimator,
+            X,
+            y,
+            sample_weight=sample_weight,
+            cat_feature=cat_feature,
+            random_state=random_state,
+        )[0]
+    else:
+        y = validate_target(y, len(X))
+        sample_weight = validate_sample_weight(sample_weight, len(X))
+        try:
+            if cat_feature is None:
+                X, _, cat_idx = get_pandas_cat_codes(X.copy())
+            else:
+                cat_idx = cat_feature
 
-        if is_lightgbm(estimator):
-            estimator.fit(
-                X, y, sample_weight=sample_weight, categorical_feature=cat_idx
-            )
-        elif is_catboost(estimator) or (
-            "cat_feature" in estimator.fit.__code__.co_varnames
-        ):
-            estimator.fit(X, y, sample_weight=sample_weight, cat_features=cat_idx)
-        else:
-            estimator.fit(X, y, sample_weight=sample_weight)
-    except Exception as e:  # noqa: BLE001 - normalize third-party fit failures.
-        raise ValueError(f"Estimator fitting failed: {e!s}")
+            if is_lightgbm(estimator):
+                estimator.fit(
+                    X, y, sample_weight=sample_weight, categorical_feature=cat_idx
+                )
+            elif is_catboost(estimator) or (
+                "cat_feature" in estimator.fit.__code__.co_varnames
+            ):
+                estimator.fit(X, y, sample_weight=sample_weight, cat_features=cat_idx)
+            else:
+                estimator.fit(X, y, sample_weight=sample_weight)
+        except Exception as e:  # noqa: BLE001 - normalize third-party fit failures.
+            raise ValueError(f"Estimator fitting failed: {e!s}")
 
     if is_lightgbm(estimator):
         imp = estimator.booster_.feature_importance(
@@ -968,13 +1006,19 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
     ----------
     estimator : scikit-learn estimator
         The model to train, lightGBM recommended, see the reduce lightgbm method.
-    cutoff : float
+    cutoff : float, default=1
         Divide the maximum shadow mean importance by this value. In each round,
         normalize importances per iteration, then average each real and shadow
         feature across iterations. Keep real means at or above this threshold.
+        Values above 1 lower the threshold below every shadow and keep noise.
     iters : int (>0)
-        The number of iterations to average for the feature importance (on the same split),
-        to reduce the variance.
+        The number of iterations to average for the feature importance, to
+        reduce the variance. Each round draws one shadow permutation and keeps
+        it for all its iterations; each iteration fits on a fresh train/test
+        split (stratified for classifiers) seeded from ``random_state``. A real
+        noise column and its shadow are then averaged over the same splits, so
+        under the null they are exchangeable. ``importance='native'`` fits on
+        the training part of each split.
     max_rounds : int (>0)
         The number of times the core BoostAGroota algorithm will run.
         Each round eliminates more and more features.
@@ -992,16 +1036,17 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
         contributions; other estimators use TreeExplainer. The former
         'fastshap' mode is removed; use 'shap' instead.
     random_state : int, RandomState instance or None, default=None
-        Controls shadow permutations. An integer replays each fit; None uses
-        NumPy's global RNG. The supplied learner's seed is preserved; seed it
-        separately for reproducible stochastic training.
+        Controls shadow permutations and the train/test splits. An integer
+        replays each fit; None uses NumPy's global RNG. The supplied learner's
+        seed is preserved; seed it separately for reproducible stochastic
+        training.
 
     Attributes
     ----------
     importance_ : str
         Importance method used by the fitted selector.
     random_state_ : RandomState
-        Runtime RNG for shadow permutations.
+        Runtime RNG for shadow permutations and split seeds.
     n_features_in_ : int
         Number of input features.
     n_rounds_ : int
@@ -1030,7 +1075,7 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
     >>> y = df['target'].copy()
     >>> w = df['weight'].copy()
     >>> model = LGBMRegressor(n_jobs=-1, n_estimators=100, objective='rmse', random_state=42, verbose=0)
-    >>> feat_selector = BoostAGroota(estimator=model, cutoff=1, iters=10, max_rounds=10, delta=0.1, importance='shap')
+    >>> feat_selector = BoostAGroota(estimator=model, iters=10, max_rounds=10, delta=0.1, importance='shap')
     >>> feat_selector.fit(X, y, sample_weight=None)
     >>> print(feat_selector.selected_features_)
     >>> feat_selector.plot_importance(n_feat_per_inch=5)
@@ -1039,7 +1084,7 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
     def __init__(
         self,
         estimator=None,
-        cutoff=4,
+        cutoff=1,
         iters=10,
         max_rounds=500,
         delta=0.1,
@@ -1175,14 +1220,21 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
         return hasattr(self, "support_")
 
     def _run_round(self, X, y, weight, cat_idx, get_importance, round_index):
-        """Collect one round's normalized vectors, with real features first."""
+        """Collect one round's normalized vectors, with real features first.
+
+        The round's shadows stay fixed while each iteration draws a new split.
+        Fresh shadows per iteration would average out each shadow's chance
+        association while a real noise column kept its own, biasing the
+        maximum shadow mean low and keeping noise.
+        """
         n_real = X.shape[1]
         augmented_cat_idx = (
             cat_idx + [idx + n_real for idx in cat_idx] if cat_idx is not None else None
         )
+        augmented, _ = _create_shadow(X, random_state=self.random_state_)
         scores = np.empty((2 * n_real, self.iters), dtype=float)
         for i in range(self.iters):
-            augmented, _ = _create_shadow(X, random_state=self.random_state_)
+            split_seed = int(self.random_state_.randint(np.iinfo(np.int32).max))
             importance = np.asarray(
                 get_importance(
                     self.estimator,
@@ -1190,6 +1242,7 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
                     y,
                     sample_weight=weight,
                     cat_feature=augmented_cat_idx,
+                    random_state=split_seed,
                 ),
                 dtype=float,
             )
@@ -1221,8 +1274,11 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
             raise TypeError("X is not a dataframe")
         return X[self.selected_features_]
 
-    def _more_tags(self):
-        return {"allow_nan": True, "requires_y": True}
+    def __sklearn_tags__(self):
+        tags = super().__sklearn_tags__()
+        tags.input_tags.allow_nan = True
+        tags.target_tags.required = True
+        return tags
 
     @mpl.rc_context(PLT_PARAMS)
     def plot_importance(self, n_feat_per_inch=5):
@@ -1341,6 +1397,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
     GrootCV is a feature selection method based on cross-validation with lightGBM.
 
     A shuffled copy of the predictors matrix is added (shadows) to the original set of predictors.
+    The permutation is drawn once per fit and sliced by every fold, so a real
+    noise column and its shadow are averaged over the same folds and are
+    exchangeable under the null when rows are exchangeable.
     LightGBM is fitted using repeated cross-validation. Each fold's SHAP
     importance is the row mean of absolute contributions, summed over outputs
     for multi-output models, then normalized across real and shadow features; a
@@ -1357,14 +1416,21 @@ class GrootCV(SelectorMixin, BaseEstimator):
         The objective function to use in lightGBM. If None, it uses the objective specified in `lgbm_params`.
         Recognized multiclass classification objectives resolve to softmax;
         binary is also promoted to softmax when the target has more than two classes.
+        ``binary_logloss`` (a metric name) resolves to binary. For these
+        classification objectives, labels of any sortable type are mapped to
+        0..K-1 in sorted order. A binary target whose largest class exceeds 80%
+        gets ``is_unbalance=True`` unless sample weights are given or
+        ``lgbm_params`` sets ``is_unbalance`` or ``scale_pos_weight`` (or an
+        alias).
     cutoff : float, default=1
         Divide the maximum of per-shadow fold/repeat medians by this value.
     n_folds : int, default=5
-        The number of folds for cross-validation. Default folds are repeated
-        stratified folds for recognized classification objectives and repeated
-        ordinary folds otherwise. Default stratification requires at least two
-        classes and at least n_folds observations per class; reduce n_folds or
-        supply folds when this is infeasible.
+        The number of folds for cross-validation, at least 2 unless folds are
+        supplied. Default folds are repeated stratified folds for recognized
+        classification objectives and repeated ordinary folds otherwise.
+        Default stratification requires at least two classes and at least
+        n_folds observations per class; reduce n_folds or supply folds when
+        this is infeasible.
     folds : Optional[Union[Iterable[Tuple[np.ndarray, np.ndarray]]
         (generator or iterator of (train_idx, test_idx) tuples, scikit-learn splitter object or None, optional (default=None))
         If generator or iterator, it should yield the train and test indices for each fold. If object, it should be one of the scikit-learn
@@ -1372,6 +1438,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
         This argument has highest priority over other data split arguments.
         Iterators and generators are consumed by fit; use a list of index pairs
         or a splitter for refitting. Empty or exhausted folds raise ValueError.
+        Shadows permute all rows; with group or time-ordered folds and
+        group-level or trending predictors, shadows are not exchangeable with
+        real noise columns and the threshold can be off.
     n_iter : int, default=5
         Number of cross-validation repeats; take each feature's median over
         all folds and repeats.
@@ -1396,6 +1465,8 @@ class GrootCV(SelectorMixin, BaseEstimator):
     ----------
     random_state_ : RandomState
         Runtime RNG for shadow permutations and default folds.
+    n_features_in_ : int
+        Number of input features.
     selected_features_ : ndarray
         The list of columns to keep as selected features.
     cv_df : pd.DataFrame
@@ -1449,11 +1520,6 @@ class GrootCV(SelectorMixin, BaseEstimator):
         self.n_jobs = n_jobs
         self.random_state = random_state
 
-        # Throw errors if the inputted parameters don't meet the necessary criteria
-        # Ensure parameters meet necessary criteria
-        if cutoff <= 0 or n_iter <= 0 or n_folds <= 0:
-            raise ValueError("cutoff, n_iter, and n_folds should be greater than 0.")
-
     def fit(self, X, y, sample_weight=None):
         """
         Fit the GrootCV on the input data.
@@ -1475,6 +1541,20 @@ class GrootCV(SelectorMixin, BaseEstimator):
 
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a pandas DataFrame")
+        # Validate here so set_params changes are checked too.
+        for name in ("n_folds", "n_iter"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
+                raise ValueError(f"{name} must be a positive integer.")
+        if self.folds is None and self.n_folds < 2:
+            raise ValueError("n_folds must be at least 2 when folds is None.")
+        if (
+            isinstance(self.cutoff, bool)
+            or not isinstance(self.cutoff, Real)
+            or not np.isfinite(self.cutoff)
+            or self.cutoff <= 0
+        ):
+            raise ValueError("cutoff must be finite and positive.")
 
         y = pd.Series(y) if not isinstance(y, pd.Series) else y
 
@@ -1511,6 +1591,7 @@ class GrootCV(SelectorMixin, BaseEstimator):
         )
         self.random_state_ = random_state
         self.feature_names_in_ = feature_names
+        self.n_features_in_ = X.shape[1]
         self.selected_features_ = selected_features
         self.cv_df = cv_df
         self.sha_cutoff = sha_cutoff
@@ -1546,8 +1627,11 @@ class GrootCV(SelectorMixin, BaseEstimator):
             raise TypeError("X is not a dataframe")
         return X[self.selected_features_]
 
-    def _more_tags(self):
-        return {"allow_nan": True, "requires_y": True}
+    def __sklearn_tags__(self):
+        tags = super().__sklearn_tags__()
+        tags.input_tags.allow_nan = True
+        tags.target_tags.required = True
+        return tags
 
     @mpl.rc_context(PLT_PARAMS)
     def plot_importance(self, n_feat_per_inch=5):
@@ -1692,12 +1776,16 @@ def _reduce_vars_lgb_cv(
         silent=silent,
         n_jobs=n_jobs,
         lgbm_params=lgbm_params,
+        weighted=weight is not None,
     )
+    if params["objective"] in ("binary", "softmax"):
+        # LightGBM needs labels 0..K-1; binary otherwise treats any label > 0 as positive.
+        y = pd.Series(np.unique(y, return_inverse=True)[1].ravel(), index=y.index)
 
     rng = check_random_state(random_state)
     if folds is None:
         splitter = RepeatedKFold
-        if params["objective"] in ("binary", "binary_logloss", "softmax"):
+        if params["objective"] in ("binary", "softmax"):
             counts = np.unique(y, return_counts=True)[1]
             if len(counts) < 2 or counts.min() < n_folds:
                 raise ValueError(
@@ -1709,20 +1797,22 @@ def _reduce_vars_lgb_cv(
         # Keep lazy later repeats independent of shadow permutation counts.
         folds = splitter(n_splits=n_folds, n_repeats=n_iter, random_state=deepcopy(rng))
 
+    # One permutation per fit: each fold slices the same shadows, as it slices
+    # the same real columns. Fresh shadows per fold would average out their
+    # chance associations while real noise columns kept theirs.
+    augmented, shadow_names = _create_shadow(X, random_state=rng)
+    category_cols = category_cols + [
+        shadow_names[X.columns.get_loc(col)] for col in category_cols
+    ]
     splits = folds.split(X, y) if hasattr(folds, "split") else folds
     total = folds.get_n_splits(X, y) if hasattr(folds, "get_n_splits") else None
     fold_scores = []
-    shadow_names = None
     for iter, (tridx, validx) in enumerate(
         tqdm(splits, total=total, desc="Cross Validation", disable=silent)
     ):
-        X_train, X_val, y_train, y_val, weight_tr, weight_val = _split_data(
-            X, y, tridx, validx, weight
+        new_x_tr, new_x_val, y_train, y_val, weight_tr, weight_val = _split_data(
+            augmented, y, tridx, validx, weight
         )
-
-        # Create the shadow variables and run the model to obtain importances
-        new_x_tr, shadow_names = _create_shadow(X_train, random_state=rng)
-        new_x_val, _ = _create_shadow(X_val, random_state=rng)
 
         bst = _train_lgb_model(
             new_x_tr,
@@ -1731,8 +1821,7 @@ def _reduce_vars_lgb_cv(
             new_x_val,
             y_val,
             weight_val,
-            category_cols=category_cols
-            + [shadow_names[X.columns.get_loc(col)] for col in category_cols],
+            category_cols=category_cols,
             early_stopping_rounds=20,
             silent=silent,
             **params,
@@ -1752,7 +1841,7 @@ def _reduce_vars_lgb_cv(
                 "Groot iteration: ", iter // n_folds, " with " + str(n_folds) + " folds"
             )
 
-    if shadow_names is None:
+    if not fold_scores:
         raise ValueError(
             "folds must yield at least one train/validation split. "
             "For refitting, supply a reusable list of index pairs, a splitter, "
@@ -1762,7 +1851,7 @@ def _reduce_vars_lgb_cv(
     df = (
         pd.DataFrame(
             np.asarray(fold_scores).T,
-            index=new_x_tr.columns,
+            index=augmented.columns,
             columns=[f"fscore{i}" for i in range(len(fold_scores))],
         )
         .rename_axis("feature")
@@ -1791,6 +1880,7 @@ def _set_lgb_parameters(
     silent: bool,
     n_jobs: int = 0,
     lgbm_params: Optional[dict] = None,
+    weighted: bool = False,
 ) -> dict:
     """Set parameters for a LightGBM model based on the input features and the objective.
 
@@ -1809,6 +1899,11 @@ def _set_lgb_parameters(
     n_jobs: int, default 0
         0 means default number of threads in OpenMP
         for the best speed, set this to the number of real CPU cores, not the number of threads
+    lgbm_params : dict, optional
+        User parameters; copied, never modified.
+    weighted : bool, default False
+        Whether sample weights are given. Weighted fits never get the automatic
+        ``is_unbalance``.
 
     Returns
     -------
@@ -1822,6 +1917,9 @@ def _set_lgb_parameters(
     params = lgbm_params.copy() if lgbm_params is not None else {}
     if objective is None:
         objective = params.get("objective")
+    if objective == "binary_logloss":
+        # A metric name, which LightGBM rejects as an objective.
+        objective = "binary"
 
     params["objective"] = objective
     params["verbosity"] = -1
@@ -1856,18 +1954,32 @@ def _set_lgb_parameters(
         )
 
     if objective in clf_losses:
-        y = y.astype(int)
-        y_freq_table = pd.Series(y.fillna(0)).value_counts(normalize=True)
+        # Unused categories are not classes.
+        y_freq_table = pd.Series(y).value_counts(normalize=True)
+        y_freq_table = y_freq_table[y_freq_table > 0]
         n_classes = y_freq_table.size
         if n_classes > 2 and params["objective"] != "softmax":
             params["objective"] = "softmax"
-            params["num_class"] = len(np.unique(y))
+            params["num_class"] = n_classes
             if not silent:
                 print("Multi-class task, setting objective to softmax")
-        main_class = y_freq_table.iloc[0]
-        if not silent:
-            print("GrootCV: classification with unbalance classes")
-        if main_class > 0.8:
+        balance_set = any(
+            key in params
+            for key in (
+                "is_unbalance",
+                "unbalance",
+                "unbalanced_sets",
+                "scale_pos_weight",
+            )
+        )
+        if (
+            params["objective"] == "binary"
+            and not weighted
+            and not balance_set
+            and y_freq_table.iloc[0] > 0.8
+        ):
+            if not silent:
+                print("GrootCV: unbalanced binary classes, setting is_unbalance")
             params.update({"is_unbalance": True})
 
     params.update({"num_threads": n_jobs})

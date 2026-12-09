@@ -18,43 +18,64 @@ def spread(values):
     return values.iloc[0] + values.iloc[-1] / 2
 
 
-def dense_reference(model):
-    """Small square reference using the pre-C05 row-wise reduction."""
+def dense_reference(model, X, sample_weight=None):
+    """Square reference: undefined pairs are skipped, uncompared pairs keep FLOOR,
+    and a candidate without a defined compared pair takes the median aggregate
+    of the candidates with one."""
     features = model.relevance_.index.tolist()
     table = pd.DataFrame(FLOOR, index=features, columns=features)
     selected, remaining, records = [], features.copy(), []
+    reducer = model.denominator_func
+
+    def reduce(row):
+        row = row.dropna()
+        if row.empty:
+            return np.nan
+        return getattr(row, reducer)() if isinstance(reducer, str) else reducer(row)
+
     for _ in range(model.n_features_to_select_):
-        denominator = pd.Series(1.0, index=features)
+        denominator, fill = pd.Series(1.0, index=remaining), 1.0
         if selected:
             last = selected[-1]
             peers = [
                 c
                 for c in remaining
-                if not model.only_same_domain or c.split("_")[0] == last.split("_")[0]
+                if not model.only_same_domain
+                or str(c).split("_")[0] == str(last).split("_")[0]
             ]
             if peers:
                 table.loc[peers, last] = (
                     model.redundancy_func_(
-                        target=last, features=peers, **model.redundancy_args
+                        X=X, sample_weight=sample_weight, target=last, features=peers
                     )
-                    .fillna(FLOOR)
                     .abs()
-                    .clip(FLOOR)
+                    .clip(lower=FLOOR)
                 )
-                denominator = (
-                    table.loc[remaining, selected]
-                    .apply(model.denominator_func, axis=1)
-                    .replace(1.0, np.inf)
-                )
-        score = model.relevance_.loc[remaining] / denominator
-        best = score.sort_values(ascending=False, kind="stable").idxmax()
-        records.append([score[best], model.relevance_[best], denominator[best]])
+            denominator = table.loc[remaining, selected].apply(reduce, axis=1)
+            measured = pd.Series(False, index=remaining)
+            for c in remaining:
+                compared = [
+                    s
+                    for s in selected
+                    if not model.only_same_domain
+                    or str(s).split("_")[0] == str(c).split("_")[0]
+                ]
+                measured[c] = table.loc[c, compared].notna().any()
+                if compared and not measured[c]:
+                    denominator[c] = np.nan
+            denominator = denominator.mask((denominator - 1).abs() <= 1e-12, np.inf)
+            pool = denominator[measured & np.isfinite(denominator)]
+            fill = pool.median() if len(pool) else 1.0
+        score = model.relevance_.loc[remaining] / denominator.fillna(fill)
+        best = score.idxmax()
+        records.append(
+            [score[best], model.relevance_[best], denominator[best] if selected else 0]
+        )
         selected.append(best)
         remaining.remove(best)
     ranking = pd.DataFrame(
         records, index=selected, columns=model.ranking_.columns, dtype=float
     )
-    ranking["redundancy"] = ranking["redundancy"].replace(1.0, 0.0)
     if selected:
         ranking.iloc[0, 0] = np.inf
     return selected, ranking, table
@@ -94,7 +115,7 @@ def test_storage_and_ranking_match_dense_reference(reducer, same_domain, count):
     ).fit(X, pd.Series(np.arange(6)))
     actual_calls = calls.copy()
     calls.clear()
-    selected, ranking, table = dense_reference(model)
+    selected, ranking, table = dense_reference(model, X)
     assert model.selected_features_ == selected
     assert_frame_equal(model.ranking_, ranking, check_index_type=False)
     assert calls == actual_calls
@@ -130,7 +151,8 @@ def test_weighted_sampled_default_callbacks_match_dense_reference(
         random_state=4,
         show_progress=False,
     ).fit(X, y, sample_weight=weights)
-    selected, ranking, table = dense_reference(model)
+    rows = np.arange(len(X)) if sample_size is None else model.sample_indices_
+    selected, ranking, table = dense_reference(model, X.iloc[rows], weights[rows])
     assert model.selected_features_ == selected
     assert_allclose(model.ranking_, ranking, rtol=1e-14)
     assert_frame_equal(
@@ -142,8 +164,11 @@ def test_weighted_sampled_default_callbacks_match_dense_reference(
     replicated = MRMR(4, task=task, denominator_func=reducer, show_progress=False).fit(
         X.iloc[rows].iloc[repeated], y.iloc[rows].iloc[repeated]
     )
-    # Frequency-weight replication applies to relevance, not weighted Spearman ranks.
+    # Frequency weights reproduce row replication, pair scores included.
     assert_allclose(replicated.relevance_, model.relevance_, rtol=1e-12, atol=1e-14)
+    assert replicated.selected_features_ == model.selected_features_
+    assert_allclose(replicated.ranking_, model.ranking_, rtol=1e-10, atol=1e-14)
+    assert_allclose(replicated.redundancy, model.redundancy, rtol=1e-10, atol=1e-14)
     assert_array_equal(model.get_support(), X.columns.isin(selected))
 
 
@@ -178,7 +203,7 @@ def test_large_selection_avoids_fragmentation_warnings(reducer):
     with warnings.catch_warnings():
         warnings.simplefilter("error", pd.errors.PerformanceWarning)
         model.fit(X, pd.Series([0, 1, 2]))
-    selected, ranking, table = dense_reference(model)
+    selected, ranking, table = dense_reference(model, X)
     assert selected == model.selected_features_ == X.columns[:130].tolist()
     assert_frame_equal(model.ranking_, ranking)
     assert_frame_equal(model.redundancy, table.loc[:, selected[:-1]])

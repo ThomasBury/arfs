@@ -42,10 +42,11 @@ def test_search_rejects_nonfinite_criteria_with_candidate_context(
 ):
     X, y, w = data()
     seen = []
+    grid = lasso._alpha_grid(X, y, w, "gaussian", None, True, 3)
 
     def evidence(estimator):
         seen.append(estimator.alpha)
-        return 1.0 if partial and estimator.alpha < 1 else criterion
+        return 1.0 if partial and estimator.alpha < grid[1] else criterion
 
     monkeypatch.setattr(lasso, "EnetGLM", FixedCriterion)
     monkeypatch.setattr(FixedCriterion, "bic_", property(evidence), raising=False)

@@ -149,46 +149,71 @@ def test_splitter_uses_task_and_target_instead_of_unique_value_count(
     assert weighted_cross_val_score(estimator, X, y, cv=3, n_jobs=1) == expected
 
 
+def standardized(X, w):
+    mean = np.average(X, weights=w, axis=0)
+    sd = np.sqrt(np.average((X - mean) ** 2, weights=w, axis=0))
+    return sm.add_constant((X - mean) / sd)
+
+
+def reference_grid(X, y, w, family, n):
+    """alpha_max zeroes every standardized slope at the intercept-only MLE."""
+    Z = standardized(X, w)
+    null = np.r_[family.link(np.average(y, weights=w)), np.zeros(X.shape[1])]
+    score = sm.GLM(y, Z, var_weights=w, family=family).score(null, scale=1.0)
+    return np.max(np.abs(score[1:])) / len(y) * np.logspace(-3, 0, n)
+
+
+def reference_fit(X, y, w, alpha, family):
+    """Penalize standardized slopes only, then refit the support on the raw design."""
+    penalty = np.r_[0.0, np.full(X.shape[1], alpha)]
+    params = (
+        sm.GLM(y, standardized(X, w), var_weights=w, family=family)
+        .fit_regularized(alpha=penalty, L1_wt=1, refit=False)
+        .params
+    )
+    support = np.r_[True, np.asarray(params)[1:] != 0]
+    fit = sm.GLM(
+        y, sm.add_constant(X).loc[:, support], var_weights=w, family=family
+    ).fit()
+    return fit, support
+
+
 @pytest.mark.parametrize("as_array", [False, True])
 def test_binary_selector_and_grid_match_stratified_reference(as_array):
     X, y, w = data("binomial")
     features = X.to_numpy() if as_array else X
-    grid = np.logspace(-3, 3, 3)
+    family = sm.families.Binomial()
+    grid = reference_grid(X, y, w, family, 3)
     expected = []
     for alpha in grid:
         losses = []
         for train, test in StratifiedKFold(5).split(X, y):
-            fit = sm.GLM(
-                y[train],
-                sm.add_constant(X.iloc[train]),
-                var_weights=w[train],
-                family=sm.families.Binomial(),
-            ).fit_regularized(alpha=alpha, L1_wt=1, refit=True)
-            mu = fit.predict(sm.add_constant(X.iloc[test]))
+            fit, support = reference_fit(
+                X.iloc[train], y[train], w[train], alpha, family
+            )
+            mu = fit.predict(sm.add_constant(X.iloc[test]).loc[:, support])
             losses.append(deviance("binomial", y[test], mu, w[test]))
         expected.append(np.mean(losses))
     selector = LassoFeatureSelection(
         family="binomial", score="deviance", n_iterations=3, n_jobs=1
     ).fit(features, y, w)
-    assert selector.best_estimator_.alpha == grid[np.argmin(expected)]
+    assert_allclose(selector.best_estimator_.alpha, grid[np.argmin(expected)])
     assert np.isfinite(selector.best_estimator_.coef_).all()
 
 
 @pytest.mark.parametrize("as_array", [False, True])
 def test_poisson_signal_grid_minimizes_actual_deviance(as_array):
     X, y, w = data("poisson")
-    grid = np.logspace(-3, 3, 7)
+    family = sm.families.Poisson()
+    grid = reference_grid(X, y, w, family, 7)
     losses = []
     for alpha in grid:
         fold_losses = []
         for train, test in KFold(5).split(X):
-            fit = sm.GLM(
-                y[train],
-                sm.add_constant(X.iloc[train]),
-                var_weights=w[train],
-                family=sm.families.Poisson(),
-            ).fit_regularized(alpha=alpha, L1_wt=1, refit=True)
-            mu = fit.predict(sm.add_constant(X.iloc[test]))
+            fit, support = reference_fit(
+                X.iloc[train], y[train], w[train], alpha, family
+            )
+            mu = fit.predict(sm.add_constant(X.iloc[test]).loc[:, support])
             fold_losses.append(deviance("poisson", y[test], mu, w[test]))
         losses.append(np.mean(fold_losses))
     model = grid_search_cv(
@@ -200,23 +225,22 @@ def test_poisson_signal_grid_minimizes_actual_deviance(as_array):
         score="deviance",
         n_jobs=1,
     )
-    assert model.alpha == grid[np.argmin(losses)]
+    assert_allclose(model.alpha, grid[np.argmin(losses)])
     assert model.coef_[1] != 0
-    assert min(losses) < losses[-1] / 2
+    # The largest penalty leaves the intercept-only model; the signal beats it clearly.
+    assert not reference_fit(X, y, w, grid[-1], family)[1][1:].any()
+    assert min(losses) < 0.6 * losses[-1]
 
 
 @pytest.mark.parametrize("as_array", [False, True])
 def test_bic_search_still_minimizes_direct_backend_criterion(as_array):
     X, y, w = data()
-    grid = np.logspace(-3, 3, 7)
-    criteria = [
-        sm.GLM(y, sm.add_constant(X), var_weights=w)
-        .fit_regularized(alpha=alpha, L1_wt=1, refit=True)
-        .bic_llf
-        for alpha in grid
-    ]
+    family = sm.families.Gaussian()
+    grid = reference_grid(X, y, w, family, 7)
+    criteria = [reference_fit(X, y, w, alpha, family)[0].bic_llf for alpha in grid]
     model = grid_search_cv(X.to_numpy() if as_array else X, y, w, n_iterations=7)
-    assert model.alpha == grid[np.argmin(criteria)]
+    assert_allclose(model.alpha, grid[np.argmin(criteria)])
+    assert_allclose(model.bic_, min(criteria))
 
 
 def test_real_external_sklearn_search_maximizes_negative_deviance():

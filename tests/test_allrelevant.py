@@ -158,6 +158,7 @@ class TestBoostAGroota:
             max_rounds=3,
             delta=0.1,
             silent=False,
+            random_state=42,
             importance="shap",
         )
         arfs.fit(X, y, w)
@@ -181,6 +182,7 @@ class TestBoostAGroota:
             max_rounds=3,
             delta=0.1,
             silent=False,
+            random_state=42,
             importance="pimp",
         )
         arfs.fit(X, y, w)
@@ -204,6 +206,7 @@ class TestBoostAGroota:
             max_rounds=3,
             delta=0.1,
             silent=False,
+            random_state=42,
             importance="shap",
         )
         arfs.fit(X, y, w)
@@ -227,6 +230,7 @@ class TestBoostAGroota:
             max_rounds=3,
             delta=0.1,
             silent=False,
+            random_state=42,
             importance="pimp",
         )
         arfs.fit(X, y, w)

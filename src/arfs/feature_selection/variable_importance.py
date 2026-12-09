@@ -247,8 +247,10 @@ class VariableImportance(SelectorMixin, BaseEstimator):
         """
         return self.fit(X=X, y=y, sample_weight=sample_weight).transform(X)
 
-    def _more_tags(self):
-        return {"allow_nan": True}
+    def __sklearn_tags__(self):
+        tags = super().__sklearn_tags__()
+        tags.input_tags.allow_nan = True
+        return tags
 
     def plot_importance(
         self, figsize=None, plot_n=50, n_feat_per_inch=3, log=True, style=None

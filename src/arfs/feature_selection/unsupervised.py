@@ -404,8 +404,10 @@ class CollinearityThreshold(SelectorMixin, BaseEstimator):
         _validate_dataframe(X)
         return X[self.selected_features_]
 
-    def _more_tags(self):
-        return {"allow_nan": True}
+    def __sklearn_tags__(self):
+        tags = super().__sklearn_tags__()
+        tags.input_tags.allow_nan = True
+        return tags
 
     def plot_association(
         self, ax=None, cmap="PuOr", figsize=None, cbar_kw=None, imgshow_kw=None
