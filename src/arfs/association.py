@@ -245,7 +245,11 @@ def _ratio_parts(values, weights):
     opposite columns score exactly alike. The result is row-major: SciPy's
     sparse product would otherwise copy it for every categorical column.
     """
-    values -= values[np.flatnonzero(weights > 0)[0]].copy()
+    zero = weights == 0
+    values -= values[np.flatnonzero(~zero)[0]].copy()
+    # A zero-weight row far from the origin can overflow to infinity, and zero
+    # times infinity is NaN: such rows count for nothing, so zero them.
+    values[zero] = 0.0
     squares = np.empty(values.shape[1])
     total = weights.sum()
     for start in range(0, values.shape[1], _COLUMN_BLOCK):
@@ -271,9 +275,11 @@ def _ratio_values(category, weighted, squares):
         shape=(len(mass), len(codes)),
     )
     sums = indicators @ weighted
-    # In place: a level without weight has a zero sum and stays zero.
+    # sum**2 / mass, as (sum / sqrt(mass))**2 so that the magnitude stays that
+    # of the weights instead of their square; a level without weight has a
+    # zero sum and stays zero. In place: sums has one row per level.
+    np.divide(sums, np.sqrt(mass)[:, None], out=sums, where=mass[:, None] > 0)
     sums **= 2
-    np.divide(sums, mass[:, None], out=sums, where=mass[:, None] > 0)
     between = sums.sum(axis=0)
     ratio = np.divide(between, squares, out=np.zeros_like(squares), where=squares != 0)
     # Rounding can push the between-group share of a perfect split past one.

@@ -536,3 +536,27 @@ def test_zero_weight_rows_with_huge_values_do_not_count():
         result = fn(huge, w)
         assert np.isfinite(result.val).all()
         assert_frame_equal(result, fn(X[kept], w[kept]), check_exact=False, atol=1e-14)
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e160, 1e-200])
+def test_correlation_ratio_does_not_depend_on_weight_scale(scale):
+    X = pd.DataFrame(
+        {"g": pd.Categorical(["a", "a", "b", "b"]), "y": [0.0, 1.0, 1.0, 2.0]}
+    )
+    w = np.full(4, scale)
+    expected = np.sqrt(0.5)
+    assert_allclose(a.correlation_ratio(X.g, X.y, w), expected, rtol=1e-14)
+    assert_allclose(a.correlation_ratio_matrix(X, w).val, expected, rtol=1e-14)
+    assert_allclose(
+        a.correlation_ratio_series(X, "y", w).loc["g"], expected, rtol=1e-14
+    )
+
+
+def test_zero_weight_row_overflowing_the_origin_does_not_count():
+    # -1e308 minus the origin 1e308 overflows; the row has no weight.
+    X = pd.DataFrame(
+        {"g": pd.Categorical(["a", "b", "a"]), "y": [1e308, 1e308, -1e308]}
+    )
+    w = np.array([1.0, 1.0, 0.0])
+    assert a.correlation_ratio(X.g, X.y, w) == 0.0
+    assert (a.correlation_ratio_matrix(X, w).val == 0.0).all()
