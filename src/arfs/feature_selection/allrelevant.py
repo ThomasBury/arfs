@@ -50,6 +50,7 @@ License: BSD 3 clause
 import time
 import warnings
 from copy import deepcopy
+from functools import partial
 from numbers import Integral, Real
 from typing import Optional
 
@@ -162,11 +163,29 @@ class Leshy(SelectorMixin, BaseEstimator):
         ``feature_importances_`` attribute. Important features must correspond to
         high absolute values in the ``feature_importances_``
         The supplied estimator is preserved; fit configures an owned clone.
-    n_estimators : int or string, default = 1000
-        If int sets the number of estimators in the chosen ensemble method.
-        If 'auto' this is determined automatically based on the size of the
-        dataset. The other parameters of the used estimators need to be set
-        with initialisation.
+    n_estimators : int, 'auto' or None, default=None
+        None keeps the estimator's own number of trees, so the tree count stays
+        paired with its learning rate: library defaults give 100 trees for
+        LightGBM and scikit-learn forests. An int sets the number of trees and
+        'auto' derives it from the number of active features and the tree
+        depth, overriding the estimator's setting in both cases.
+        Robust importance needs enough boosting, not the best predictions: at
+        LightGBM's default learning rate of 0.1, 100 trees recovered the
+        informative features of a simulation as 1000 did, with a similar noise
+        rate. A small learning rate needs more trees; use
+        ``early_stopping_rounds`` to let the data choose.
+        None also suits estimators without an ``n_estimators`` parameter, or
+        CatBoost estimators configured with ``iterations``.
+    early_stopping_rounds : int or None, default=None
+        LightGBM and CatBoost only. Stop boosting when the validation part of
+        the 75/25 split, which also supplies the SHAP or permutation rows,
+        has not improved for this many rounds, and compute importance with the
+        best iteration. The tree count above is then a cap. The validation loss
+        is the estimator's own metric, weighted by the sample and class weights;
+        LightGBM's ``metric="None"`` leaves nothing to stop on and fails. With
+        ``importance='native'`` the model is fitted on the training part of the
+        split instead of all rows. Shadow and real features share the
+        validation rows, so the comparison between them stays fair.
     perc : int, default = 90
         Instead of the max we use the percentile defined by the user, to pick
         our threshold for comparison between shadow and real features. The max
@@ -269,7 +288,7 @@ class Leshy(SelectorMixin, BaseEstimator):
     def __init__(
         self,
         estimator,
-        n_estimators=1000,
+        n_estimators=None,
         perc=90,
         alpha=0.05,
         importance="shap",
@@ -278,9 +297,11 @@ class Leshy(SelectorMixin, BaseEstimator):
         random_state=None,
         verbose=0,
         keep_weak=False,
+        early_stopping_rounds=None,
     ):
         self.estimator = estimator
         self.n_estimators = n_estimators
+        self.early_stopping_rounds = early_stopping_rounds
         self.perc = perc
         self.alpha = alpha
         self.two_step = two_step
@@ -311,13 +332,18 @@ class Leshy(SelectorMixin, BaseEstimator):
             "pimp": _get_perm_imp,
             "native": _get_imp,
         }[self.importance_]
+        if self.early_stopping_rounds is not None:
+            self._importance_getter = partial(
+                self._importance_getter,
+                early_stopping_rounds=self.early_stopping_rounds,
+            )
         self.random_state_ = check_random_state(self.random_state)
         self.is_cat = is_catboost(self.estimator)
         self.is_lgb = is_lightgbm(self.estimator)
         self.cat_name = self.cat_idx = None
         self.feature_names_in_ = X.columns.to_numpy()
         self.n_features_in_ = X.shape[1]
-        if self.n_estimators != "auto":
+        if self.n_estimators is not None and self.n_estimators != "auto":
             self.estimator_.set_params(n_estimators=self.n_estimators)
         decisions, thresholds, history, self.sha_max = self._select_features(
             X, y, sample_weight
@@ -577,12 +603,23 @@ class Leshy(SelectorMixin, BaseEstimator):
             or self.max_iter < 2
         ):
             raise ValueError("max_iter must be an integer greater than 1.")
-        if self.n_estimators != "auto" and (
-            isinstance(self.n_estimators, bool)
-            or not isinstance(self.n_estimators, Integral)
-            or self.n_estimators < 1
+        if (
+            self.n_estimators is not None
+            and not (isinstance(self.n_estimators, str) and self.n_estimators == "auto")
+            and not _is_positive_int(self.n_estimators)
         ):
-            raise ValueError("n_estimators must be a positive integer or 'auto'.")
+            raise ValueError(
+                "n_estimators must be None, a positive integer or 'auto'."
+            )
+        if self.early_stopping_rounds is not None:
+            if not _is_positive_int(self.early_stopping_rounds):
+                raise ValueError(
+                    "early_stopping_rounds must be None or a positive integer."
+                )
+            if not (is_lightgbm(self.estimator) or is_catboost(self.estimator)):
+                raise ValueError(
+                    "early_stopping_rounds supports LightGBM and CatBoost estimators."
+                )
         for name, maximum in (("perc", 100), ("alpha", 1)):
             value = getattr(self, name)
             if (
@@ -696,6 +733,10 @@ class Leshy(SelectorMixin, BaseEstimator):
             self.ranking_[not_selected] = ranks
 
 
+def _is_positive_int(value):
+    return not isinstance(value, bool) and isinstance(value, Integral) and value >= 1
+
+
 def _get_confirmed_and_tentative(dec_reg):
     """Extracts the confirmed and tentative features from dec_reg."""
     confirmed = np.where(dec_reg == 1)[0]
@@ -729,7 +770,13 @@ def _select_tentative(tentative, imp_history, sha_max_history):
 
 
 def _split_fit_estimator(
-    estimator, X, y, sample_weight=None, cat_feature=None, random_state=42
+    estimator,
+    X,
+    y,
+    sample_weight=None,
+    cat_feature=None,
+    random_state=42,
+    early_stopping_rounds=None,
 ):
     """Private function, split the train, test and fit the model
 
@@ -748,6 +795,9 @@ def _split_fit_estimator(
         each iteration if the exact same columns are passed to the selection methods.
     random_state : int, default=42
         Seed of the train/test split, stratified by target for classifiers.
+    early_stopping_rounds : int or None, default=None
+        LightGBM and CatBoost: stop when the test part has not improved for
+        this many rounds; the fitted model then predicts with its best iteration.
     Returns
     -------
      model :
@@ -786,12 +836,47 @@ def _split_fit_estimator(
 
     validate_sample_weight(w_tr, len(X_tr))
     validate_sample_weight(w_tt, len(X_tt))
+    if early_stopping_rounds is not None and not (
+        is_lightgbm(estimator) or is_catboost(estimator)
+    ):
+        raise ValueError(
+            "early_stopping_rounds supports LightGBM and CatBoost estimators."
+        )
     if check_if_tree_based(estimator):
         try:
             # Handle LightGBM categorical features at initialization
-            if is_lightgbm(estimator):
+            if is_lightgbm(estimator) and early_stopping_rounds is not None:
+                # Weight the stopping loss as the training loss is weighted.
+                class_weight = getattr(estimator, "class_weight", None)
+                model = estimator.fit(
+                    X_tr,
+                    y_tr,
+                    sample_weight=w_tr,
+                    categorical_feature=cat_idx,
+                    eval_set=[(X_tt, y_tt)],
+                    eval_sample_weight=None if w_tt is None else [w_tt],
+                    callbacks=[lgb.early_stopping(early_stopping_rounds, verbose=False)],
+                    **(
+                        {}
+                        if class_weight is None
+                        else {"eval_class_weight": [class_weight]}
+                    ),
+                )
+            elif is_lightgbm(estimator):
                 model = estimator.fit(
                     X_tr, y_tr, sample_weight=w_tr, categorical_feature=cat_idx
+                )
+            elif is_catboost(estimator) and early_stopping_rounds is not None:
+                from catboost import Pool
+
+                model = estimator.fit(
+                    X_tr,
+                    y_tr,
+                    sample_weight=w_tr,
+                    cat_features=cat_idx,
+                    eval_set=Pool(X_tt, y_tt, weight=w_tt, cat_features=cat_idx),
+                    early_stopping_rounds=early_stopping_rounds,
+                    use_best_model=True,
                 )
             elif is_catboost(estimator) or (
                 "cat_feature" in estimator.fit.__code__.co_varnames
@@ -814,7 +899,13 @@ def _split_fit_estimator(
 
 
 def _get_shap_imp(
-    estimator, X, y, sample_weight=None, cat_feature=None, random_state=42
+    estimator,
+    X,
+    y,
+    sample_weight=None,
+    cat_feature=None,
+    random_state=42,
+    early_stopping_rounds=None,
 ):
     """Get SHAP feature importance from list or array contributions.
 
@@ -832,6 +923,8 @@ def _get_shap_imp(
         The list of integers, columns loc, of the categorical predictors.
     random_state : int, default=42
         Seed of the train/test split; contributions use the test part.
+    early_stopping_rounds : int or None, default=None
+        Passed to the fit; contributions then use the best iteration.
 
     Returns
     -------
@@ -846,6 +939,7 @@ def _get_shap_imp(
         sample_weight=sample_weight,
         cat_feature=cat_feature,
         random_state=random_state,
+        early_stopping_rounds=early_stopping_rounds,
     )
 
     if is_lightgbm(model):
@@ -866,7 +960,15 @@ def _get_shap_imp(
     return _compute_importance(X_tt, shap_values)
 
 
-def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None, random_state=42):
+def _get_perm_imp(
+    estimator,
+    X,
+    y,
+    sample_weight,
+    cat_feature=None,
+    random_state=42,
+    early_stopping_rounds=None,
+):
     """Private function, get signed permutation importance with weighted scoring.
 
     Parameters
@@ -883,6 +985,8 @@ def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None, random_state
         each iteration if the exact same columns are passed to the selection methods.
     random_state : int, default=42
         Seed of the train/test split; permutations are scored on the test part.
+    early_stopping_rounds : int or None, default=None
+        Passed to the fit; predictions then use the best iteration.
     Returns
     -------
     imp : array
@@ -898,9 +1002,12 @@ def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None, random_state
         sample_weight=sample_weight,
         cat_feature=cat_feature,
         random_state=random_state,
+        early_stopping_rounds=early_stopping_rounds,
     )
+    # One process: tree models already predict on several threads, and worker
+    # processes would copy the model and the test rows on every call.
     perm_imp = permutation_importance(
-        model, X_tt, y_tt, sample_weight=w_tt, n_repeats=5, random_state=42, n_jobs=-1
+        model, X_tt, y_tt, sample_weight=w_tt, n_repeats=5, random_state=42, n_jobs=1
     )
     imp = perm_imp.importances_mean.ravel()
     if not np.isfinite(imp).all():
@@ -908,7 +1015,15 @@ def _get_perm_imp(estimator, X, y, sample_weight, cat_feature=None, random_state
     return imp
 
 
-def _get_imp(estimator, X, y, sample_weight=None, cat_feature=None, random_state=None):
+def _get_imp(
+    estimator,
+    X,
+    y,
+    sample_weight=None,
+    cat_feature=None,
+    random_state=None,
+    early_stopping_rounds=None,
+):
     """Private function, Get the native feature importance (impurity based for instance)
 
     Notes
@@ -936,6 +1051,9 @@ def _get_imp(estimator, X, y, sample_weight=None, cat_feature=None, random_state
     random_state : int or None, default=None
         None fits on all rows. An integer fits on the training part of a
         train/test split with this seed, as the other importance getters do.
+    early_stopping_rounds : int or None, default=None
+        Stop on the test part of a split, seeded by ``random_state`` or by 42,
+        the other getters' default, when it is None.
     Returns
     -------
     imp : array
@@ -943,14 +1061,15 @@ def _get_imp(estimator, X, y, sample_weight=None, cat_feature=None, random_state
     """
     # be sure to use an non-fitted estimator
     estimator = clone(estimator)
-    if random_state is not None:
+    if random_state is not None or early_stopping_rounds is not None:
         estimator = _split_fit_estimator(
             estimator,
             X,
             y,
             sample_weight=sample_weight,
             cat_feature=cat_feature,
-            random_state=random_state,
+            random_state=42 if random_state is None else random_state,
+            early_stopping_rounds=early_stopping_rounds,
         )[0]
     else:
         y = validate_target(y, len(X))
