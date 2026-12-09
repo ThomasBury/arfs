@@ -423,7 +423,8 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             warnings.warn(
                 f"Aggregate redundancy with earlier picks is undefined for "
                 f"{unscored}; each was scored with the median aggregate of the "
-                "candidates with a defined pair at its step.",
+                "candidates with a defined pair at its step, or 1 when there "
+                "were none.",
                 UserWarning,
             )
 
@@ -552,7 +553,7 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
                     np.array([_domain(c) for c in not_selected_features])[:, None]
                     == np.array([_domain(s) for s in selected_features])[None, :]
                 )
-                compared &= peers
+                compared = compared & peers
                 score_denominator = score_denominator.mask(
                     peers.any(axis=1) & ~compared.any(axis=1), np.nan
                 )
@@ -576,11 +577,12 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             overflow = np.isposinf(key)
             if overflow.any():
                 # A maximal relevance over a small denominator overflows to
-                # infinity, which would hide the redundancy: compare logarithms.
+                # infinity, which would hide the redundancy: compare quotients
+                # of the relevance scaled by an exact power of two.
                 key = np.where(
                     overflow,
-                    np.log(score_numerator.to_numpy(dtype=float))
-                    - np.log(denominator.to_numpy(dtype=float)),
+                    np.ldexp(score_numerator.to_numpy(dtype=float), -64)
+                    / denominator.to_numpy(dtype=float),
                     -np.inf,
                 )
         # Undefined scores rank last, as pandas' argmax skips them.

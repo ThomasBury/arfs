@@ -353,3 +353,11 @@ def test_column_labelled_zero_keeps_its_associations():
     assert set(pair.row) == {0, ""}
     series = assoc.association_series(X, target=0, features=[1], n_jobs=1)
     assert series[1] == pytest.approx(1.0)
+
+
+def test_groot_unused_target_categories_are_not_classes():
+    X = pd.DataFrame({"a": np.arange(20)})
+    y = pd.Series(pd.Categorical([0, 1] * 10, categories=[0, 1, 2]))
+    params = ar._set_lgb_parameters(X, y, "binary", False, True, 1)
+    assert params["objective"] == "binary"
+    assert "num_class" not in params

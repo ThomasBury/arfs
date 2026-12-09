@@ -1954,7 +1954,9 @@ def _set_lgb_parameters(
         )
 
     if objective in clf_losses:
+        # Unused categories are not classes.
         y_freq_table = pd.Series(y).value_counts(normalize=True)
+        y_freq_table = y_freq_table[y_freq_table > 0]
         n_classes = y_freq_table.size
         if n_classes > 2 and params["objective"] != "softmax":
             params["objective"] = "softmax"

@@ -202,7 +202,7 @@ def test_undefined_pairs_are_left_out_of_the_aggregate():
         (
             "Aggregate redundancy with earlier picks is undefined for ['b']; each was "
             "scored with the median aggregate of the candidates with a defined pair "
-            "at its step."
+            "at its step, or 1 when there were none."
         )
     ]
     # c and d skip their undefined pairs.
@@ -557,3 +557,84 @@ def test_vector_constant_on_a_pair_leaves_it_undefined():
     X["vector"] = vector
     redundancy = a._mrmr_redundancy(X, "vector", ["on_constant_rows"], sample_weight=weights)
     assert np.isnan(redundancy["on_constant_rows"])
+
+
+def test_classification_degrees_of_freedom_are_checked_on_each_predictor_rows():
+    # The predictor's 12 rows leave 10 residual df; 18 rare classes on rows where
+    # it is missing must not abort the fit through the frame's total mass.
+    rng = np.random.default_rng(0)
+    signal = np.repeat([0.0, 1.0], 6) + 0.1 * rng.normal(size=12)
+    X = pd.DataFrame({"a": np.r_[signal, np.full(18, np.nan)]})
+    y = pd.Series(np.r_[np.repeat(["p", "q"], 6), [f"c{i}" for i in range(18)]])
+    weights = np.r_[np.ones(12), np.full(18, 0.1)]
+    scores = a._mrmr_relevance(X, y, weights, task="classification")
+    assert_allclose(scores["a"], f_classif(X.iloc[:12], y.iloc[:12])[0][0])
+
+
+def test_pearson_relevance_is_scale_invariant_near_underflow():
+    x = np.tile([0.0, 1.0, 2.0, 3.0], 3)
+    y = np.tile([0.0, 1.0, 0.0, 2.0], 3)
+    reference = a._mrmr_relevance(pd.DataFrame({"x": x}), pd.Series(y))
+    tiny = a._mrmr_relevance(pd.DataFrame({"x": x * 1e-90}), pd.Series(y * 1e-90))
+    assert_allclose(tiny, reference, rtol=1e-9)
+    assert_allclose(reference["x"], f_regression(x[:, None], y)[0][0], rtol=1e-9)
+
+
+def test_rows_outside_a_pair_cannot_overflow_its_correlation():
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=12)
+    y = x + rng.normal(size=12)
+    X = pd.DataFrame({"x": np.r_[x, np.nan]})
+    scores = a._mrmr_relevance(X, pd.Series(np.r_[y, 1e160]))
+    assert_allclose(scores["x"], f_regression(x[:, None], y)[0][0], rtol=1e-9)
+
+
+def test_contingency_trace_does_not_overflow_with_large_weights():
+    left = np.array([0, 0, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0])
+    right = np.array([0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0, 1])
+    chi2, mass = a._chi_square(left, right, np.ones(12))[:2]
+    big_chi2, big_mass = a._chi_square(left, right, np.full(12, 1e155))[:2]
+    assert_allclose(big_chi2 / big_mass, chi2 / mass, rtol=1e-12)
+
+
+def test_near_perfect_nominal_relevance_stays_finite_like_its_dummy():
+    # A one-off observation of weight 1e-12 breaks the separation: the dummy's
+    # ANOVA F is finite, and so must the Pillai F of the nominal form be.
+    flag = np.r_[np.zeros(10), np.ones(10), 1.0]
+    y = pd.Series([*np.repeat(["n", "y"], 10), "n"])
+    weights = np.r_[np.ones(20), 1e-12]
+    numeric = a._mrmr_relevance(pd.DataFrame({"f": flag}), y, weights, task="classification")
+    nominal = a._mrmr_relevance(
+        pd.DataFrame({"f": pd.Categorical(flag.astype(int).astype(str))}),
+        y,
+        weights,
+        task="classification",
+    )
+    assert np.isfinite(nominal["f"]) and np.isfinite(numeric["f"])
+    assert_allclose(nominal["f"], numeric["f"], rtol=1e-2)
+    exact = a._mrmr_relevance(
+        pd.DataFrame({"f": pd.Categorical(flag[:20].astype(int).astype(str))}),
+        y.iloc[:20],
+        task="classification",
+    )
+    assert exact["f"] == np.finfo(float).max
+
+
+def test_overflowing_scores_keep_one_ulp_redundancy_order():
+    top = np.finfo(float).max
+    X = pd.DataFrame(np.zeros((20, 3)), columns=["c", "a", "b"])
+    pairs = {"a": 0.5, "b": np.nextafter(0.5, 0.0)}
+
+    def relevance(X, y, sample_weight=None):
+        return pd.Series(top, index=X.columns)
+
+    def redundancy(X, sample_weight, target, features):
+        return pd.Series([pairs[f] for f in features], index=features)
+
+    model = MRMR(
+        2,
+        relevance_func=relevance,
+        redundancy_func=redundancy,
+        show_progress=False,
+    ).fit(X, pd.Series(np.arange(20.0)))
+    assert model.selected_features_ == ["c", "b"]

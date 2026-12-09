@@ -130,9 +130,10 @@ than O(p²); input frames and temporary calculations still add to process memory
 Code inspecting the former full square must adapt. ``redundancy_`` and
 ``ranking_`` retain their meanings. The string reducers ``"mean"``/``"max"``
 and NumPy ``mean``/``max`` use vectorized row reductions; other callables retain
-the labeled-Series row path. Floors, perfect-association penalties and stable
-input-order ties are unchanged. With ``only_same_domain=True``, redundancy with
-earlier picks is kept after a domain runs out instead of being reset.
+the labeled-Series row path. Floors and stable input-order ties are unchanged.
+The perfect-association penalty now applies to an aggregate redundancy within
+1e-12 of 1, not only to exactly 1. With ``only_same_domain=True``, redundancy
+with earlier picks is kept after a domain runs out instead of being reset.
 
 Association and relevance functions accept only ``handle_na="drop"``,
 ``"fill"`` or ``None``. The default ``"drop"`` deletes rows listwise across
@@ -142,7 +143,9 @@ for numeric missing values and a collision-free category for nominal missing
 values, including strings and Booleans. Nominal columns with missing values
 become categorical; existing categories (including unused levels) and their
 order are retained. Caller data is not modified. ``None`` passes rows unchanged
-to custom callbacks; built-in statistics still require complete inputs.
+to custom callbacks; built-in statistics still require complete inputs, except
+``f_cat_classification_parallel``, which leaves a row with a missing predictor
+value out of that predictor's table and scores the predictor on the rest.
 Relevance functions reject missing or nonfinite responses before applying the
 predictor policy, and weights must remain finite, nonnegative and have positive
 retained mass. Frequency-weight degrees of freedom are unchanged.
@@ -173,7 +176,8 @@ Fit records one design for prediction and transformation. Nonzero training
 constants are preserved without adding another intercept; ``fit_intercept=False``
 disables automatic addition and preserves supplied columns. A generated column
 is named ``Intercept`` (with a numbered suffix to avoid input-name collisions).
-It is still penalized and, if selected, included in transformed output.
+It is not penalized, and it is left out of ``selected_features_`` and
+transformed output; ``design_support_`` still records it.
 ``feature_names_in_``, ``n_features_in_`` and ``support_`` describe original
 inputs; ``design_feature_names_`` and ``design_support_`` describe the selector's
 coefficient design. Named inference inputs align to the fitted names; missing,

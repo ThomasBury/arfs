@@ -2027,7 +2027,7 @@ def f_stat_classification_parallel(
 # MRMR statistics on pairwise-complete rows (FCQ scale)
 #######################################################
 
-# Treat associations within this relative distance of perfect as perfect.
+# MRMR treats an aggregate redundancy within this distance of 1 as perfect.
 _PERFECT = 1e-12
 
 # MRMR statistics need this many residual degrees of freedom, in weight mass and
@@ -2089,7 +2089,9 @@ def _pairwise_pearson(X, columns, vector, weights):
     if not len(vector):
         return np.full(len(columns), np.nan), mass, count
     has_rows = mass > 0
-    with np.errstate(divide="ignore", invalid="ignore"):
+    # Rows outside a pair can overflow the shared moments; such pairs are
+    # recomputed on their own rows below.
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         # Center each column on its pair mean, after an observed origin.
         origin = values[0].copy()
         late = np.isnan(origin)
@@ -2115,8 +2117,12 @@ def _pairwise_pearson(X, columns, vector, weights):
         products = weighted @ values - target_mean * (weights @ values)
     # That correction cancels when a pair's rows sit far from the vector's mean
     # for their spread, down to rounding noise when the vector is constant on
-    # them: center those pairs on their own rows after an observed origin.
-    for j in np.flatnonzero(has_rows & (target_square <= _CANCELLATION * raw_square)):
+    # them: center those pairs on their own rows after an observed origin. Rows
+    # outside a pair can also overflow the shared moments.
+    local = (target_square <= _CANCELLATION * raw_square) | ~np.isfinite(
+        target_square
+    ) | ~np.isfinite(products)
+    for j in np.flatnonzero(has_rows & local):
         pair = observed[:, j]
         part = vector[pair] - vector[pair][0]
         part -= np.average(part, weights=weights[pair])
@@ -2124,7 +2130,7 @@ def _pairwise_pearson(X, columns, vector, weights):
         products[j] = (weights[pair] * part) @ values[pair, j]
     defined = (squares > 0) & (target_square > 0)
     with np.errstate(divide="ignore", invalid="ignore"):
-        r = np.clip(products / np.sqrt(squares * target_square), -1.0, 1.0)
+        r = np.clip(products / (np.sqrt(squares) * np.sqrt(target_square)), -1.0, 1.0)
     r[~defined] = np.nan
     # Rounding must not weaken the full penalty of exact duplicates and opposites.
     for j in np.flatnonzero(defined & (np.abs(r) > 1 - 1e-6)):
@@ -2198,10 +2204,15 @@ def _chi_square(left, right, weights):
     width = len(right_mass)
     keys, inverse = np.unique(left * width + right, return_inverse=True)
     cells = np.bincount(inverse.ravel(), weights=weights)
-    ratio = cells**2 / (left_mass[keys // width] * right_mass[keys % width])
+    ratio = (cells / left_mass[keys // width]) * (cells / right_mass[keys % width])
     mass = weights.sum()
+    rows, cols = int((left_mass > 0).sum()), int((right_mass > 0).sum())
+    if len(keys) == max(rows, cols):
+        # Each level of the larger variable falls in one level of the other: the
+        # association is perfect, which rounding must not weaken.
+        return mass * (min(rows, cols) - 1), mass, rows, cols
     chi2 = mass * max(ratio.sum() - 1.0, 0.0)
-    return chi2, mass, int((left_mass > 0).sum()), int((right_mass > 0).sum())
+    return chi2, mass, rows, cols
 
 
 def _pillai_f(chi2, mass, rows, cols):
@@ -2217,9 +2228,9 @@ def _pillai_f(chi2, mass, rows, cols):
     df2 = mass - rows - cols + 1 + s
     if df2 <= 0:
         return np.nan
-    trace = min(chi2 / mass, s)
-    if trace >= s * (1 - _PERFECT):
+    if chi2 >= s * mass:
         return np.inf
+    trace = chi2 / mass
     return df2 / (max(rows, cols) - 1) * trace / (s - trace)
 
 
@@ -2293,8 +2304,6 @@ def _mrmr_relevance(X, y, sample_weight=None, task="regression", n_jobs=1):
         n_classes = np.unique(classes[positive]).size
         if n_classes < 2:
             raise ValueError("ANOVA requires at least two positive-mass groups.")
-        if weights.sum() <= max(n_classes, 2):
-            raise ValueError("Frequency weight total must exceed the number of ANOVA groups.")
         values = _numeric_values(X, numeric)
         for j, label in enumerate(numeric):
             keep = positive & ~np.isnan(values[:, j])
