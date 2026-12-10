@@ -1532,8 +1532,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
     zero-total fold contributes zeros. Each feature's median is computed across
     all folds and repeats. Keep positive real medians at or above the maximum
     shadow median divided by cutoff.
-    Explanations use training rows. Validation rows drive early stopping when
-    supported by the boosting type.
+    Explanations use at most max_shap_rows training rows per fold, drawn at
+    random. Validation rows drive early stopping when supported by the boosting
+    type.
     This empirical threshold does not establish false-discovery control.
 
     Parameters
@@ -1581,8 +1582,14 @@ class GrootCV(SelectorMixin, BaseEstimator):
         aliases follow LightGBM precedence; the fallback ceiling is 10,000
         rounds, with 20-round early stopping where supported. Set an explicit
         ``num_iterations`` for DART, which disables early stopping.
+    max_shap_rows : int or None, default=2000
+        Explain at most this many training rows per fold, drawn at random
+        without replacement; None explains every training row. SHAP
+        contributions take most of the fit time and grow with the rows
+        explained, while the mean absolute contribution settles with a few
+        thousand rows. Real and shadow features share the drawn rows.
     random_state : int, RandomState instance or None, default=2652124
-        Controls shadows and default repeated folds. An integer replays each
+        Controls shadows, default repeated folds and the explained rows. An integer replays each
         fit; a RandomState instance advances across fits; None uses NumPy's
         global RNG. Supplied splitters retain their own random-state policy.
         LightGBM learner seeds remain controlled by lgbm_params.
@@ -1630,6 +1637,7 @@ class GrootCV(SelectorMixin, BaseEstimator):
         n_jobs=0,
         lgbm_params=None,
         random_state=2652124,
+        max_shap_rows=2000,
     ):
         self.objective = objective
         self.cutoff = cutoff
@@ -1645,6 +1653,7 @@ class GrootCV(SelectorMixin, BaseEstimator):
         self.lgbm_params = lgbm_params
         self.n_jobs = n_jobs
         self.random_state = random_state
+        self.max_shap_rows = max_shap_rows
 
     def fit(self, X, y, sample_weight=None):
         """
@@ -1681,6 +1690,8 @@ class GrootCV(SelectorMixin, BaseEstimator):
             or self.cutoff <= 0
         ):
             raise ValueError("cutoff must be finite and positive.")
+        if self.max_shap_rows is not None and not _is_positive_int(self.max_shap_rows):
+            raise ValueError("max_shap_rows must be None or a positive integer.")
 
         y = pd.Series(y) if not isinstance(y, pd.Series) else y
 
@@ -1704,6 +1715,7 @@ class GrootCV(SelectorMixin, BaseEstimator):
             lgbm_params=self.lgbm_params,
             n_jobs=self.n_jobs,
             random_state=random_state,
+            max_shap_rows=self.max_shap_rows,
         )
 
         feature_names = X.columns.to_numpy()
@@ -1846,6 +1858,7 @@ def _reduce_vars_lgb_cv(
     lgbm_params=None,
     n_jobs=0,
     random_state=2652124,
+    max_shap_rows=None,
 ):
     """
     Reduce the number of predictors using a lightgbm (python API)
@@ -1881,6 +1894,11 @@ def _reduce_vars_lgb_cv(
     n_jobs: int, default 0
         0 means default number of threads in OpenMP
         for the best speed, set this to the number of real CPU cores, not the number of threads
+    random_state : int, RandomState instance or None
+        Draws the shadows, the default folds and the explained rows.
+    max_shap_rows : int or None, default None
+        Explain at most this many randomly drawn training rows per fold; None
+        explains them all.
 
     Returns
     -------
@@ -1953,8 +1971,14 @@ def _reduce_vars_lgb_cv(
             **params,
         )
 
+        explained = new_x_tr
+        if max_shap_rows is not None and len(new_x_tr) > max_shap_rows:
+            # A mean over random rows estimates the mean over all of them,
+            # and real and shadow columns share the rows.
+            rows = rng.choice(len(new_x_tr), size=max_shap_rows, replace=False)
+            explained = new_x_tr.iloc[rows]
         importance = _compute_importance(
-            new_x_tr, bst.predict(new_x_tr, pred_contrib=True), native=True
+            explained, bst.predict(explained, pred_contrib=True), native=True
         )
         importance_total = importance.sum()
         if not np.isfinite(importance_total):
@@ -2217,7 +2241,9 @@ def _train_lgb_model(
         params,
         train_set=d_train,
         num_boost_round=10000,
-        valid_sets=[d_train, d_valid],
+        # Early stopping ignores the training set; scoring it every round
+        # only costs time.
+        valid_sets=[d_valid],
         callbacks=[lgb.early_stopping(early_stopping_rounds, verbose=not silent)],
     )
 
