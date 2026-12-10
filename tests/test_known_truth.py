@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 from sklearn.datasets import make_friedman1
 
-from arfs.feature_selection import BoostAGroota, GrootCV
+from arfs.feature_selection import BoostAGroota, GrootCV, Leshy
 from arfs.feature_selection import MinRedundancyMaxRelevance as MRMR
 from arfs.feature_selection.lasso import LassoFeatureSelection
 
@@ -181,3 +181,27 @@ def test_lasso_selection_ignores_column_units_and_location():
             moved = X.assign(**{column: change(X[column])})
             model = LassoFeatureSelection(n_iterations=8, n_jobs=1).fit(moved, y)
             assert list(model.selected_features_) == list(base.selected_features_)
+
+
+@pytest.mark.parametrize(
+    "estimator,early_stopping_rounds",
+    [
+        # The estimator's own 100 trees; 6.0 forced 1000.
+        (lgb.LGBMRegressor(verbose=-1), None),
+        (lgb.LGBMRegressor(n_estimators=1000, verbose=-1), 20),
+    ],
+)
+def test_leshy_recovers_friedman_signal(estimator, early_stopping_rounds):
+    for seed in SEEDS:
+        X, y = friedman(seed)
+        selector = Leshy(
+            estimator,
+            early_stopping_rounds=early_stopping_rounds,
+            max_iter=30,
+            random_state=seed,
+        ).fit(X, y)
+        assert len(informative(selector.selected_features_)) == 5
+        # perc=90 is lenient. Over 15 seeds, 1000 trees, the estimator's 100
+        # and early stopping all kept 0 to 3 of the 15 noise columns, about one
+        # on average; 4 leaves room for platform differences.
+        assert len(noise(selector.selected_features_)) <= 4

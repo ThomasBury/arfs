@@ -15,6 +15,18 @@ and constructor options unchanged. Its ``estimator_`` records the runtime
 learner configuration; importance helpers train separate clones. Leshy and
 BoostAGroota expose the fitted importance method in ``importance_``.
 
+By default Leshy keeps the estimator's own number of trees
+(``n_estimators=None``), so the tree count stays paired with its learning rate.
+Shadow features are compared with real ones fitted by the same model, so the
+tree count changes how often weak signals are found, not how often noise is
+kept, and robust importance does not need the most accurate model. At
+LightGBM's default learning rate of 0.1, its own 100 trees recovered every
+informative feature of the known-truth design as 1000 did, with a similar noise
+rate, in about a tenth of the time. A small learning rate needs
+more trees: set ``early_stopping_rounds`` with a LightGBM or CatBoost
+estimator to stop each fit on the validation part of the split that also
+supplies the SHAP or permutation rows, with ``n_estimators`` as the cap.
+
 BoostAGroota
 ------------
 

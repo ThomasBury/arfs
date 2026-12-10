@@ -9,6 +9,7 @@ from numpy.testing import assert_allclose, assert_array_equal
 from pandas.testing import assert_frame_equal
 from scipy.stats import binom
 from sklearn.base import clone
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.exceptions import NotFittedError
 from sklearn.utils.validation import check_is_fitted
 from statsmodels.stats.multitest import fdrcorrection
@@ -36,6 +37,11 @@ def data():
         ("n_estimators", True),
         ("n_estimators", 2.5),
         ("n_estimators", "automatic"),
+        ("early_stopping_rounds", 0),
+        ("early_stopping_rounds", -5),
+        ("early_stopping_rounds", True),
+        ("early_stopping_rounds", 2.5),
+        ("early_stopping_rounds", "10"),
         ("importance", "fastshap"),
         ("importance", "typo"),
         ("perc", 0),
@@ -265,3 +271,152 @@ def test_shared_native_shap_matches_legacy_reduction(monkeypatch, task, rf):
         selector.fit(X, y, sample_weight=w)
         assert len(selector.support_) == X.shape[1]
     assert_frame_equal(X, before)
+
+
+def test_default_keeps_the_estimators_own_tree_count():
+    X, y, _ = data()
+    estimator = lgb.LGBMRegressor(n_estimators=7, learning_rate=0.05, verbose=-1)
+    selector = a.Leshy(estimator, max_iter=2, random_state=0).fit(X, y)
+    assert selector.estimator_.get_params()["n_estimators"] == 7
+    assert selector.estimator_.get_params()["learning_rate"] == 0.05
+    assert estimator.get_params()["n_estimators"] == 7
+    overridden = a.Leshy(estimator, n_estimators=3, max_iter=2, random_state=0)
+    assert overridden.fit(X, y).estimator_.get_params()["n_estimators"] == 3
+
+
+def test_early_stopping_rejects_other_estimators_before_fitting():
+    X, y, _ = data()
+    selector = a.Leshy(
+        RandomForestRegressor(n_estimators=5), early_stopping_rounds=5, max_iter=2
+    )
+    with pytest.raises(ValueError, match="early_stopping_rounds supports"):
+        selector.fit(X, y)
+    with pytest.raises(ValueError, match="early_stopping_rounds supports"):
+        a._split_fit_estimator(RandomForestRegressor(), X, y, early_stopping_rounds=5)
+
+
+@pytest.mark.parametrize("key", ["boosting_type", "boosting", "boost"])
+def test_early_stopping_rejects_dart_before_fitting(key):
+    X, y, _ = data()
+    dart = lgb.LGBMRegressor(verbose=-1, **{key: "dart"})
+    with pytest.raises(ValueError, match="DART"):
+        a.Leshy(dart, early_stopping_rounds=5, max_iter=2).fit(X, y)
+    a.Leshy(dart, max_iter=2).fit(X, y)
+
+
+def test_early_stopping_accepts_numpy_integers():
+    X, y, _ = data()
+    selector = a.Leshy(
+        lgb.LGBMRegressor(verbose=-1, n_estimators=50),
+        early_stopping_rounds=np.int64(5),
+        max_iter=2,
+    )
+    selector.fit(X, y)
+
+
+@pytest.mark.parametrize("importance", ["shap", "native", "pimp"])
+def test_early_stopping_stops_on_the_weighted_test_part(monkeypatch, importance):
+    X, y, w = data()
+    calls = []
+    split_fit = a._split_fit_estimator
+
+    def spy(*args, **kwargs):
+        result = split_fit(*args, **kwargs)
+        calls.append((kwargs, result))
+        return result
+
+    monkeypatch.setattr(a, "_split_fit_estimator", spy)
+    estimator = lgb.LGBMRegressor(n_estimators=1000, learning_rate=0.3, verbose=-1)
+    a.Leshy(
+        estimator,
+        importance=importance,
+        early_stopping_rounds=5,
+        max_iter=3,
+        random_state=0,
+    ).fit(X, y, sample_weight=w)
+    assert len(calls) == 3
+    for kwargs, (model, X_tt, y_tt, w_tt) in calls:
+        assert kwargs["early_stopping_rounds"] == 5
+        # Native importance now fits on the training part, like the others.
+        assert kwargs["random_state"] == 42
+        assert 0 < model.best_iteration_ < 1000
+        assert len(X_tt) == len(y_tt) == len(w_tt) < len(X)
+        # The validation loss is the weighted test-part loss.
+        residual = y_tt - model.predict(X_tt)
+        assert_allclose(
+            model.best_score_["valid_0"]["l2"],
+            np.sum(w_tt * residual**2) / np.sum(w_tt),
+            rtol=1e-6,
+        )
+
+
+def test_early_stopped_shap_importance_comes_from_the_stopped_model():
+    X, y, w = data()
+    estimator = lgb.LGBMRegressor(n_estimators=1000, learning_rate=0.3, verbose=-1)
+    model, X_tt, _, _ = a._split_fit_estimator(
+        estimator, X, y, sample_weight=w, early_stopping_rounds=5
+    )
+    assert model.best_iteration_ < 1000
+    best = model.booster_.predict(
+        X_tt, pred_contrib=True, num_iteration=model.best_iteration_
+    )
+    contributions = model.booster_.predict(X_tt, pred_contrib=True)
+    assert_allclose(contributions, best)
+    assert_allclose(contributions.sum(axis=1), model.predict(X_tt))
+    assert_allclose(
+        a._get_shap_imp(estimator, X, y, w, early_stopping_rounds=5),
+        np.abs(contributions[:, :-1]).mean(axis=0),
+    )
+
+
+def test_catboost_early_stopping_keeps_the_best_model():
+    catboost = pytest.importorskip("catboost")
+    X, y, w = data()
+    X = X.drop(columns="category")
+    estimator = catboost.CatBoostRegressor(
+        iterations=1000,
+        learning_rate=0.5,
+        verbose=0,
+        random_seed=0,
+        allow_writing_files=False,
+    )
+    model, *_ = a._split_fit_estimator(
+        estimator, X, y, sample_weight=w, early_stopping_rounds=5
+    )
+    assert model.tree_count_ == model.get_best_iteration() + 1 < 1000
+    selector = a.Leshy(
+        estimator, early_stopping_rounds=5, max_iter=2, random_state=0
+    ).fit(X, y)
+    assert selector.n_iter_ == 2
+
+
+def test_class_weights_weight_the_stopping_loss(monkeypatch):
+    X, y, _ = data()
+    labels = np.where(y > 0, "yes", "no")
+    seen = {}
+    fit = lgb.LGBMClassifier.fit
+
+    def spy(self, *args, **kwargs):
+        seen.update(kwargs)
+        return fit(self, *args, **kwargs)
+
+    monkeypatch.setattr(lgb.LGBMClassifier, "fit", spy)
+    estimator = lgb.LGBMClassifier(class_weight="balanced", verbose=-1)
+    a._split_fit_estimator(estimator, X, labels, early_stopping_rounds=5)
+    assert seen["eval_class_weight"] == ["balanced"]
+
+
+def test_default_tree_count_works_without_an_n_estimators_override():
+    # 6.0 forced n_estimators=1000, which these estimators reject.
+    X, y, _ = data()
+    X = X.drop(columns="category")
+    estimators = [HistGradientBoostingRegressor(max_iter=20)]
+    catboost = pytest.importorskip("catboost")
+    estimators.append(
+        catboost.CatBoostRegressor(
+            iterations=20, verbose=0, random_seed=0, allow_writing_files=False
+        )
+    )
+    for estimator in estimators:
+        selector = a.Leshy(estimator, importance="pimp", max_iter=2, random_state=0)
+        assert selector.fit(X, y).n_iter_ == 2
