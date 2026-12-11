@@ -175,3 +175,99 @@ def test_native_bias_is_excluded_for_every_output():
     X = pd.DataFrame(np.zeros((2, 2)))
     values = np.array([[1, -2, 100, -3, 4, -200], [-5, 6, 300, 7, -8, -400]])
     assert_allclose(a._compute_importance(X, values, native=True), [8, 10])
+
+
+def _regression_data(n=150):
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(n, 3)), columns=["z", "a", "noise"])
+    return X, pd.Series(3 * X.z + X.a + rng.normal(size=n))
+
+
+def _spy_explained_rows(monkeypatch):
+    """Record each fold's training index and the rows its SHAP call explains."""
+    folds = []
+    train = a._train_lgb_model
+
+    def spy(frame, *args, **kwargs):
+        bst = train(frame, *args, **kwargs)
+        predict = bst.predict
+
+        def recorded(data, *p_args, **p_kwargs):
+            if p_kwargs.get("pred_contrib"):
+                folds.append((frame.index, data.index))
+            return predict(data, *p_args, **p_kwargs)
+
+        bst.predict = recorded
+        return bst
+
+    monkeypatch.setattr(a, "_train_lgb_model", spy)
+    return folds
+
+
+@pytest.mark.parametrize("cap,expected", [(40, 40), (None, 100), (2000, 100)])
+def test_shap_explains_at_most_max_shap_rows_training_rows(monkeypatch, cap, expected):
+    X, y = _regression_data()
+    folds = _spy_explained_rows(monkeypatch)
+    a.GrootCV(
+        objective="l2", n_folds=3, n_iter=2, n_jobs=1, max_shap_rows=cap
+    ).fit(X, y)
+    assert len(folds) == 6
+    for train_index, explained in folds:
+        assert len(explained) == expected
+        assert explained.is_unique
+        assert explained.isin(train_index).all()
+    if cap is not None and cap < 100:
+        assert len({tuple(sorted(rows)) for _, rows in folds}) == 6
+
+
+def test_capped_shap_rows_replay_with_an_integer_seed():
+    X, y = _regression_data()
+    fits = [
+        a.GrootCV(objective="l2", n_folds=3, n_iter=2, n_jobs=1, max_shap_rows=40)
+        .fit(X, y)
+        .cv_df
+        for _ in range(2)
+    ]
+    assert_frame_equal(*fits)
+    uncapped = a.GrootCV(objective="l2", n_folds=3, n_iter=2, n_jobs=1).fit(X, y)
+    assert not np.allclose(
+        fits[0].filter(like="fscore"), uncapped.cv_df.filter(like="fscore")
+    )
+
+
+@pytest.mark.parametrize("cap", [0, -1, 2.5, True, "2000"])
+def test_max_shap_rows_must_be_none_or_a_positive_integer(cap):
+    X, y = _regression_data()
+    with pytest.raises(ValueError, match="max_shap_rows"):
+        a.GrootCV(objective="l2", max_shap_rows=cap).fit(X, y)
+
+
+def test_early_stopping_does_not_score_the_training_rows(monkeypatch):
+    X, y = _regression_data(300)
+    calls = []
+    train = a.lgb.train
+
+    def spy(params, train_set, *args, **kwargs):
+        calls.append((train_set, kwargs["valid_sets"]))
+        return train(params, train_set, *args, **kwargs)
+
+    monkeypatch.setattr(a.lgb, "train", spy)
+    bst = a._train_lgb_model(
+        X.iloc[:200], y.iloc[:200], None, X.iloc[200:], y.iloc[200:], None,
+        objective="l2", verbosity=-1, learning_rate=0.3, num_threads=1,
+    )
+    ((train_set, valid_sets),) = calls
+    assert len(valid_sets) == 1 and valid_sets[0] is not train_set
+    assert valid_sets[0].num_data() == 100
+    # Scoring the training rows as well leaves early stopping unchanged.
+    both = train(
+        {"objective": "l2", "verbosity": -1, "learning_rate": 0.3, "num_threads": 1},
+        a.lgb.Dataset(X.iloc[:200], y.iloc[:200]),
+        num_boost_round=10000,
+        valid_sets=[
+            a.lgb.Dataset(X.iloc[:200], y.iloc[:200]),
+            a.lgb.Dataset(X.iloc[200:], y.iloc[200:]),
+        ],
+        callbacks=[a.lgb.early_stopping(20, verbose=False)],
+    )
+    assert bst.best_iteration == both.best_iteration < 10000
