@@ -1586,8 +1586,11 @@ class GrootCV(SelectorMixin, BaseEstimator):
         Explain at most this many training rows per fold, drawn at random
         without replacement; None explains every training row. SHAP
         contributions take most of the fit time and grow with the rows
-        explained, while the mean absolute contribution settles with a few
-        thousand rows. Real and shadow features share the drawn rows.
+        explained, while on most data the mean absolute contribution settles
+        with a few thousand rows. Real and shadow features share the drawn
+        rows. A feature that matters only on rare rows can be missed, so
+        selections can change with the cap; raise it or pass None when rare
+        rows matter.
     random_state : int, RandomState instance or None, default=2652124
         Controls shadows, default repeated folds and the explained rows. An integer replays each
         fit; a RandomState instance advances across fits; None uses NumPy's

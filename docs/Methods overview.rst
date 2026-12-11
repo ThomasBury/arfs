@@ -83,8 +83,12 @@ selected features, so refit and check downstream results.
 - ``max_shap_rows`` (default 2,000) explains at most that many training rows
   per fold, drawn at random without replacement from ``random_state``; pass
   ``None`` to explain every training row. SHAP contributions take most of the
-  fit time and grow with the rows explained, while the mean settles with a few
-  thousand rows. Real and shadow features share the drawn rows.
+  fit time and grow with the rows explained, while on most data the mean
+  settles with a few thousand rows. Real and shadow features share the drawn
+  rows. A feature that matters only on rare rows can be missed: with 20 such
+  rows in a 100,000-row fold, a 2,000-row sample misses all of them about two
+  times in three. Selections can therefore change with the cap; raise it or
+  pass ``None`` when rare rows matter.
 - Take each feature's median across all folds and repeats, then the maximum
   shadow median divided by ``cutoff``. Keep positive real medians at or above
   this threshold. Summary columns do not enter either calculation.
