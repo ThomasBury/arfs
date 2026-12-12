@@ -13,7 +13,8 @@ designs. The full run uses 20 seeds across all designs and takes longer. Run the
 full baseline from a checkout of the base SHA. Invoke `selection.py` from the
 milestone branch with Python from an environment containing the base wheel and
 the locked benchmark dependencies. The working directory supplies the ARFS
-source SHA. The JSON also records the harness file hashes and package versions.
+source SHA. The JSON also records the harness file hashes, package versions
+and wheel provenance, including the archive hash when available.
 Keep `results.json` and the generated `summary.md`. Rerunning the same command
 with the same inputs resumes from its last checkpoint.
 

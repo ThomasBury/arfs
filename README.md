@@ -80,8 +80,8 @@ from sklearn.base import clone
 from sklearn.pipeline import Pipeline
 
 from arfs.feature_selection import (
+    MinRedundancyMaxRelevance,
     MissingValueThreshold,
-    UniqueValuesThreshold,
     print_fs_summary,
 )
 from arfs.preprocessing import OrdinalEncoderPandas
@@ -103,7 +103,12 @@ pipeline = Pipeline(
     [
         ("encode", OrdinalEncoderPandas(return_pandas_categorical=True)),
         ("missing", MissingValueThreshold()),
-        ("unique", UniqueValuesThreshold()),
+        (
+            "select",
+            MinRedundancyMaxRelevance(
+                2, sample_size=100, random_state=42, show_progress=False
+            ),
+        ),
         (
             "model",
             LGBMRegressor(n_estimators=30, random_state=42, n_jobs=1, verbosity=-1),
@@ -114,13 +119,16 @@ pipeline = Pipeline(
 first = clone(pipeline).fit(X_train, y_train)
 second = clone(pipeline).fit(X_train, y_train)
 predictions = first.predict(X_test)
+np.testing.assert_array_equal(
+    first["select"].get_support(), second["select"].get_support()
+)
 np.testing.assert_array_equal(predictions, second.predict(X_test))
 print_fs_summary(first)
 ```
 
 Read the summary from left to right. The missing-value step drops `empty`, so
-the unique-value step shows it as absent. The unique-value step drops `constant`
-and passes `signal` and `segment` to the model.
+MRMR shows it as absent. MRMR uses a seeded sample of the training rows to
+select `signal` and `segment`. The fitted model uses those two columns.
 
 ## Tutorials
 

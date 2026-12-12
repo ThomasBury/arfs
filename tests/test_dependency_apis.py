@@ -18,7 +18,7 @@ from sklearn.tree import DecisionTreeRegressor
 from arfs import association
 from arfs import feature_selection as fs
 from arfs.benchmark import sklearn_pimp_bench
-from arfs.preprocessing import OrdinalEncoderPandas
+from arfs.preprocessing import OrdinalEncoderPandas, PatsyTransformer
 
 
 def test_public_lasso_selector_fits():
@@ -78,6 +78,25 @@ def test_summary_preserves_feature_names_through_an_array_step():
     assert pipeline[:-1].get_feature_names_out().tolist() == ["a", "b"]
     assert summary.index.tolist() == ["a", "b", "c"]
     assert summary["select"].tolist() == [1, 1, 0]
+
+
+def test_summary_preserves_array_aliases_through_patsy_and_a_later_step():
+    X = pd.DataFrame({"a": [0, 1, 2], "b": [3, 5, 4], "c": [1, 1, 1]})
+    pipeline = Pipeline(
+        [
+            ("select", VarianceThreshold()),
+            ("patsy", PatsyTransformer()),
+            ("drop_intercept", VarianceThreshold()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["a"])
+
+    assert pipeline[:2].get_feature_names_out().tolist() == ["Intercept", "a", "b"]
+    summary = fs.make_fs_summary(pipeline)
+    assert summary.index.tolist() == ["a", "b", "c", "Intercept"]
+    assert summary.loc[["a", "b", "Intercept"], "patsy"].tolist() == [1, 1, 1]
+    assert summary.loc[["a", "b", "Intercept"], "drop_intercept"].tolist() == [1, 1, 0]
+    assert pd.isna(summary.loc["c", "patsy"])
 
 
 def test_benchmark_real_permutation_plot():

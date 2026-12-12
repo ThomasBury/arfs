@@ -1085,6 +1085,7 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
         return self._fit_transform(data, y, reference=3)
 
     def _fit_transform(self, data, y=None, *, reference=2):
+        array_input = not isinstance(data, (pd.DataFrame, Mapping))
         data = self._prepare_input_dataframe(data)
         self.feature_names_in_ = data.columns.to_numpy()
         self.n_features_in_ = data.shape[1]
@@ -1103,6 +1104,7 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
             eval_env=eval_env,
         )
         self.design_ = design.design_info
+        self._array_input_ = array_input
 
         return self._format_design(design)
 
@@ -1142,10 +1144,18 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
         return np.array(design)
 
     def get_feature_names_out(self, input_features=None):
-        """Return the column names of the fitted Patsy design."""
+        """Return design names, using supplied labels for bare array columns."""
         check_is_fitted(self, "design_")
-        _fitted_feature_names(self, input_features)
-        return np.asarray(self.design_.column_names, dtype=object)
+        output = self.design_.column_names
+        if input_features is not None and getattr(self, "_array_input_", False):
+            labels = np.asarray(input_features, dtype=object)
+            if labels.shape != (self.n_features_in_,):
+                raise ValueError("input_features must match the fitted input width.")
+            aliases = dict(zip(self.feature_names_in_, labels, strict=True))
+            output = [aliases.get(name, name) for name in output]
+        else:
+            _fitted_feature_names(self, input_features)
+        return np.asarray(output, dtype=object)
 
 
 def _drop_intercept(formula, add_intercept):

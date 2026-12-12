@@ -2,6 +2,7 @@
 
 import importlib
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -133,3 +134,21 @@ def test_method_budget_uses_every_seed_in_a_scenario(harness):
     assert comparison_group("GrootCV", rows, 2, 96) == "matched trees"
     rows[1]["trees_fitted"] = 120
     assert comparison_group("GrootCV", rows, 2, 96) == "unmatched"
+
+
+def check_complete_smoke_run(directory):
+    sys.path.insert(0, str(ROOT / "benchmarks"))
+    selection = importlib.import_module("selection")
+    payload = json.loads((directory / "results.json").read_text())
+    assert payload["protocol"]["profile"] == "smoke"
+    keys = ("scenario", "task", "method", "seed")
+    expected = {tuple(cell[key] for key in keys) for cell in selection.cells("smoke")}
+    actual = [tuple(row[key] for key in keys) for row in payload["results"]]
+    assert len(actual) == len(expected)
+    assert set(actual) == expected
+    assert all(row["status"] == "ok" for row in payload["results"])
+    assert "95%" in (directory / "summary.md").read_text()
+
+
+if __name__ == "__main__":
+    check_complete_smoke_run(Path(sys.argv[1]))

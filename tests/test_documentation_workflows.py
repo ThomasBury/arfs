@@ -27,8 +27,10 @@ def test_readme_pipeline_refits_and_prints_feature_summary(capsys):
     exec(compile(code, "README.md", "exec"), namespace)
     first, second = namespace["first"], namespace["second"]
     X_test = namespace["X_test"]
-    assert first is not second
-    assert first[:-1].transform(X_test).columns.tolist() == ["signal", "segment"]
+    assert set(first[:-1].transform(X_test).columns) == {"signal", "segment"}
+    np.testing.assert_array_equal(
+        first["select"].get_support(), second["select"].get_support()
+    )
     np.testing.assert_array_equal(namespace["predictions"], second.predict(X_test))
     text = capsys.readouterr().out
     assert all(

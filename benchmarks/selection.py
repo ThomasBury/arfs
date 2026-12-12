@@ -11,16 +11,18 @@ import warnings
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from fcntl import LOCK_EX, LOCK_NB, flock
-from importlib.metadata import distributions
+from importlib.metadata import distribution, distributions
 from itertools import islice
 from pathlib import Path
 from time import perf_counter
+from urllib.parse import unquote, urlsplit
 
 import pandas as pd
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import log_loss, mean_poisson_deviance, mean_squared_error
 
+import arfs
 from arfs.feature_selection import (
     BoostAGroota,
     GrootCV,
@@ -324,10 +326,33 @@ def metadata(profile):
         "powershap/runner.py",
         "powershap/uv.lock",
     )
+    package = distribution("arfs")
+    direct_url = json.loads(package.read_text("direct_url.json") or "{}")
+    archive_sha256 = direct_url.get("archive_info", {}).get("hashes", {}).get("sha256")
+    source_url = urlsplit(direct_url.get("url", ""))
+    if not archive_sha256 and source_url.scheme == "file":
+        wheel = Path(unquote(source_url.path))
+        if wheel.suffix == ".whl" and wheel.is_file():
+            with wheel.open("rb") as archive:
+                archive_sha256 = hashlib.file_digest(archive, "sha256").hexdigest()
+    module = Path(arfs.__file__).resolve()
+    prefix = Path(sys.prefix).resolve()
+    installed = module.is_relative_to(prefix)
+    if profile == "full" and not installed:
+        raise ValueError("The full benchmark requires an installed ARFS wheel.")
     return {
         "profile": profile,
         "seeds_per_cell": PROFILES[profile][0],
         "git_sha": sha,
+        "arfs_build": {
+            "version": package.version,
+            "installed": installed,
+            "module": str(module.relative_to(prefix)) if installed else module.name,
+            "record_sha256": hashlib.sha256(
+                (package.read_text("RECORD") or "").encode()
+            ).hexdigest(),
+            "archive_sha256": archive_sha256,
+        },
         "harness_files": {
             file: hashlib.sha256((HERE / file).read_bytes()).hexdigest()
             for file in files

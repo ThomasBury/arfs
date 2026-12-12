@@ -49,6 +49,14 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
             continue
         fitted_names = getattr(step, "feature_names_in_", None)
         incoming = fitted_names if fitted_names is not None else previous_output
+        aliases = {}
+        if (
+            fitted_names is not None
+            and previous_output is not None
+            and len(fitted_names) == len(previous_output)
+        ):
+            incoming = previous_output
+            aliases = dict(zip(fitted_names, previous_output, strict=True))
         if incoming is None:
             incoming = [f"x{i}" for i in range(getattr(step, "n_features_in_", 0))]
         features.update(dict.fromkeys(incoming))
@@ -60,6 +68,7 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
             if fitted_names is None and previous_output is not None
             else step.get_feature_names_out()
         )
+        outgoing = [aliases.get(feature, feature) for feature in outgoing]
         values = dict.fromkeys(incoming, 0)
         values.update(dict.fromkeys(outgoing, 1))
         step_values[name] = values

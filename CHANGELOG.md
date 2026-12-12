@@ -20,7 +20,6 @@
   import numpy as np
 
   from arfs.sampling import gower_matrix
-  from arfs.sampling import gower_matrix
 
   distances = gower_matrix(X, query)[:, 0]
   eligible = np.flatnonzero(np.isfinite(distances))

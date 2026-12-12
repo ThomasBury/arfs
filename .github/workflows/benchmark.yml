@@ -25,3 +25,4 @@ jobs:
       - run: uv sync --project benchmarks/powershap --locked --python 3.12
       - run: uv run --locked --group benchmark python -I benchmarks/selection.py --profile smoke --output "$RUNNER_TEMP/arfs-smoke"
       - run: uv run --locked python -I benchmarks/report.py "$RUNNER_TEMP/arfs-smoke"
+      - run: uv run --locked --group test python -I tests/test_benchmark_harness.py "$RUNNER_TEMP/arfs-smoke"
