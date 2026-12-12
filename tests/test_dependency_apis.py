@@ -27,7 +27,7 @@ def test_public_lasso_selector_fits():
     assert np.isfinite(model.best_estimator_.predict(X)).all()
 
 
-def test_summary_real_pipeline_renders_html():
+def test_summary_real_pipeline_renders_table(capsys):
     X = pd.DataFrame(
         {
             "missing": [np.nan] * 4,
@@ -45,19 +45,21 @@ def test_summary_real_pipeline_renders_html():
         ]
     )
     assert pipe.fit_transform(X).shape == (4, 0)
-    style = fs.make_fs_summary(pipe)
+    summary = fs.make_fs_summary(pipe)
     expected = pd.DataFrame(
         {
-            "predictor": X.columns,
-            "missing": [0.0, 1, 1, 1],
-            "unique": [np.nan, 0, 1, 1],
-            "encoder": [np.nan] * 4,
-            "last": [np.nan, np.nan, 0, 0],
-        }
+            "missing": [0, 1, 1, 1],
+            "unique": [pd.NA, 0, 1, 1],
+            "encoder": [pd.NA, pd.NA, 1, 1],
+            "last": [pd.NA, pd.NA, 0, 0],
+        },
+        index=X.columns.rename("feature"),
+        dtype="Int8",
     )
-    assert_frame_equal(style.data, expected, check_dtype=False)
-    html = style.to_html()
-    assert all(color in html for color in ["#ba0202", "#0c8a30", "#f57505"])
+    assert_frame_equal(summary, expected)
+    fs.print_fs_summary(summary)
+    text = capsys.readouterr().out
+    assert all(state in text for state in ["kept", "dropped", "absent"])
 
 
 def test_benchmark_real_permutation_plot():

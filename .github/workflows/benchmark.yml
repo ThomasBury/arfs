@@ -1,0 +1,27 @@
+name: Benchmark smoke
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMBA_NUM_THREADS: "1"
+      LOKY_MAX_CPU_COUNT: "1"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.12.15"
+          python-version: "3.12"
+      - run: uv sync --project benchmarks/powershap --locked --python 3.12
+      - run: uv run --locked --group benchmark python -I benchmarks/selection.py --profile smoke --output "$RUNNER_TEMP/arfs-smoke"
+      - run: uv run --locked python -I benchmarks/report.py "$RUNNER_TEMP/arfs-smoke"

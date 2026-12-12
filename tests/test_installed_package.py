@@ -62,10 +62,26 @@ def test_local_datasets(name, shape):
         assert pd.read_csv(dataset.filename).shape == (20640, 9)
 
 
-def test_styling_dependency_is_declared_and_usable():
+def test_summary_rendering_dependency_is_declared_and_usable(capsys):
+    from sklearn.pipeline import Pipeline
+
+    from arfs.feature_selection import (
+        UniqueValuesThreshold,
+        make_fs_summary,
+        print_fs_summary,
+    )
+
     requirements = metadata.requires("arfs")
-    assert any(re.match(r"(?i)^jinja2\b", requirement) for requirement in requirements)
-    assert "predictor" in pd.DataFrame({"predictor": ["a"]}).style.to_html()
+    assert any(re.match(r"(?i)^rich\b", requirement) for requirement in requirements)
+    assert all(
+        not re.match(r"(?i)^jinja2\b", requirement) for requirement in requirements
+    )
+    X = pd.DataFrame({"predictor": [1, 2], "constant": [0, 0]})
+    pipeline = Pipeline([("unique", UniqueValuesThreshold())]).fit(X)
+    summary = make_fs_summary(pipeline)
+    assert summary["unique"].tolist() == [1, 0]
+    print_fs_summary(summary)
+    assert "predictor" in capsys.readouterr().out
 
 
 def test_dataset_streams_from_zip(tmp_path, monkeypatch):

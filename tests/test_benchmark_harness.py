@@ -1,0 +1,120 @@
+"""Selection benchmark tests, runnable against the installed wheel."""
+
+import importlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SIGNAL_DESIGNS = (
+    "signal",
+    "weak",
+    "correlated",
+    "high_cardinality_noise",
+    "mixed",
+    "interaction",
+    "weighted",
+    "poisson",
+    "clustered",
+    "temporal",
+    "rare",
+)
+
+
+@pytest.fixture
+def harness(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "benchmarks"))
+    return importlib.import_module("selection")
+
+
+@pytest.mark.parametrize("scenario", SIGNAL_DESIGNS)
+def test_signal_designs_beat_the_intercept_only_model(harness, scenario):
+    task = "poisson" if scenario == "poisson" else "regression"
+    truth_loss, null_loss = [], []
+    for seed in range(3):
+        data = harness.data(task, scenario, seed, rows=800)
+        X, y, w, groups, relevant = data
+        truth = set().union(*relevant)
+        train, test, folds = harness.split(task, scenario, seed, data)
+        assert set(train).isdisjoint(test)
+        if groups is not None:
+            assert set(groups[train]).isdisjoint(groups[test])
+            for fit, valid in folds:
+                assert set(groups[train[fit]]).isdisjoint(groups[train[valid]])
+        if scenario == "temporal":
+            assert train.max() < test.min()
+            assert all(fit.max() < valid.min() for fit, valid in folds)
+        if scenario == "rare":
+            assert 0 < X.x0.mean() <= 0.01
+        enc = harness.OrdinalEncoderPandas(return_pandas_categorical=True)
+        inputs = (
+            task,
+            seed,
+            enc.fit_transform(X.iloc[train]),
+            enc.transform(X.iloc[test]),
+            y.iloc[train],
+            y.iloc[test],
+            None if w is None else w[train],
+            None if w is None else w[test],
+        )
+        truth_loss.append(
+            harness.predict_loss(*inputs, [name for name in X if name in truth])
+        )
+        null_loss.append(harness.predict_loss(*inputs, []))
+    assert np.mean(truth_loss) < np.mean(null_loss)
+
+
+def test_metrics_hand_computed(harness):
+    null = harness.data("regression", "null", 0, rows=800)
+    assert null.relevant == ()
+    assert harness.selection_metrics(["x0", "x1"], ()) == {
+        "recall": None,
+        "group_recall": None,
+        "false_selections": 2,
+    }
+    truth = (frozenset({"first", "proxy"}), frozenset({"other"}))
+    assert harness.selection_metrics(["proxy", "noise"], truth) == {
+        "recall": 1 / 3,
+        "group_recall": 1 / 2,
+        "false_selections": 1,
+    }
+
+
+def test_smoke_worker_and_report(harness, monkeypatch, tmp_path):
+    jobs = [
+        cell
+        for cell in harness.cells("smoke")
+        if cell["scenario"] == "signal"
+        and cell["task"] == "regression"
+        and cell["method"] == "GrootCV"
+    ]
+    assert [job["seed"] for job in jobs] == [0, 1]
+    monkeypatch.setattr(harness, "cells", lambda profile: jobs)
+    monkeypatch.setattr(
+        harness,
+        "metadata",
+        lambda profile: {
+            "profile": profile,
+            "git_sha": "test",
+            "tree_budget": 96,
+            "cpu": "test",
+        },
+    )
+    result = harness.run("smoke", tmp_path)
+    records = json.loads(result.read_text())["results"]
+    assert len(records) == 2
+    for cell, row in zip(jobs, records, strict=True):
+        assert row["status"] == "ok"
+        assert 0 < row["trees_fitted"] <= 96
+        assert row["peak_rss_bytes"] > 0
+        assert all(
+            np.isfinite(row[field])
+            for field in ("true_features_loss", "all_features_loss", "held_out_loss")
+        )
+        repeated = harness.run_cell(cell)
+        assert repeated["selected"] == row["selected"]
+    report = importlib.import_module("report").render(tmp_path)
+    assert "GrootCV" in report.read_text()
+    assert "95%" in report.read_text()

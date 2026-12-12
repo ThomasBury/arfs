@@ -19,6 +19,23 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
 
+def test_readme_pipeline_refits_and_prints_feature_summary(capsys):
+    readme = (ROOT / "README.md").read_text()
+    section = readme.split("## A reproducible selection pipeline", 1)[1]
+    code = section.split("```python\n", 1)[1].split("```", 1)[0]
+    namespace = {}
+    exec(compile(code, "README.md", "exec"), namespace)
+    first, second = namespace["first"], namespace["second"]
+    X_test = namespace["X_test"]
+    assert first is not second
+    assert first[:-1].transform(X_test).columns.tolist() == ["signal", "segment"]
+    np.testing.assert_array_equal(namespace["predictions"], second.predict(X_test))
+    text = capsys.readouterr().out
+    assert all(
+        value in text for value in ["empty", "constant", "kept", "dropped", "absent"]
+    )
+
+
 @pytest.mark.parametrize("notebook", ["arfs_classification", "arfs_regression"])
 def test_core_imports_need_no_optional_comparison_backends(notebook):
     run_tagged(notebook, ["setup"])

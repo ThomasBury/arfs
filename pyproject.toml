@@ -8,18 +8,20 @@ description = "All Relevant Feature Selection and Maximal Relevant minimal redun
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Thomas Bury", email = "bury.thomas@gmail.com" }]
-requires-python = ">=3.9, <3.13"
+requires-python = ">=3.11"
 dynamic = ["version"]
 keywords = ["feature-selection", "all-relevant", "selection", "MRmr"]
 
 classifiers = ["Programming Language :: Python :: 3"]
 
 dependencies = [
-  "Jinja2>=3.1.6",
+  "joblib>=1.4.2; python_version < '3.14'",
+  "joblib>=1.6.0; python_version >= '3.14'",
   "lightgbm>=4.6.0",
   "matplotlib>=3.9.4",
   "numpy>=2.0.2",
   "pandas>=2.2.3",
+  "rich>=13.9.4",
   "scikit-learn>=1.6.1",
   "scipy>=1.13.1",
   "seaborn>=0.13.2",
@@ -42,6 +44,7 @@ docs = [
 ]
 
 test = ["pytest", "pytest-cov"]
+benchmark = ["boruta", "feature-engine"]
 
 [project.urls]
 Documentation = "https://github.com/ThomasBury/arfs"
@@ -63,6 +66,9 @@ version = { attr = "arfs.__version__" }
 "arfs.dataset.data" = ["*.joblib", "*.zip"]
 "arfs.dataset.descr" = ["*.rst"]
 
+[tool.ruff]
+# Preserve the lint target across the runtime support change.
+target-version = "py39"
+
 [tool.ruff.lint.pyupgrade]
-# Keep runtime-evaluable Union/Optional annotations on supported Python 3.9.
 keep-runtime-typing = true

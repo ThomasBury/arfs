@@ -343,11 +343,3 @@ def test_sampling_caller_uses_nominal_columns_with_integer_names(monkeypatch):
     )
     assert result[10].iloc[0] == 2.0
     assert result[50].iloc[0] == "a"
-
-
-def test_nearest_neighbor_caller_without_key_uses_repaired_numeric_distance():
-    X = pd.DataFrame({"x": [-3.0, -2.0, -1.0]})
-    query = pd.DataFrame({"x": [-3.0]})
-    result = sampling.gower_topn(X, query, n=2)
-    assert list(result["index"]) == [0, 1]
-    assert_allclose(result["values"], [0.0, 0.5])

@@ -48,13 +48,10 @@ import warnings
 from functools import partial
 from itertools import chain, combinations, permutations, product
 
-import matplotlib
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import scipy.cluster.hierarchy as sch
 import scipy.stats as ss
-from mpl_toolkits.axes_grid1 import make_axes_locatable
 from scipy import sparse
 from scipy.spatial.distance import pdist
 from sklearn.utils import safe_mask
@@ -2704,6 +2701,8 @@ def heatmap(
     tuple
         imgshow and cbar objects
     """
+    from matplotlib import pyplot as plt
+    from mpl_toolkits.axes_grid1 import make_axes_locatable
 
     if ax is None:
         ax = plt.gca()
@@ -2796,7 +2795,9 @@ def annotate_heatmap(
 
     # Get the formatter in case a string is supplied
     if isinstance(valfmt, str):
-        valfmt = matplotlib.ticker.StrMethodFormatter(valfmt)
+        from matplotlib.ticker import StrMethodFormatter
+
+        valfmt = StrMethodFormatter(valfmt)
 
     # Loop over the data and create a `Text` for each "pixel".
     # Change the text's color depending on the data.
@@ -2859,6 +2860,8 @@ def plot_association_matrix(
     matplotlib.figure and matplotlib.axes.Axes
         the figure and the axes
     """
+    from matplotlib import pyplot as plt
+
     assoc_mat = cluster_sq_matrix(assoc_mat)
 
     # default size if None

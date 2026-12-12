@@ -13,12 +13,13 @@ Module Structure:
 
 from collections.abc import Mapping
 from numbers import Integral
-from typing import Union
+from typing import ClassVar, Union
 
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from patsy import INTERCEPT, EvalEnvironment, ModelDesc, dmatrix
+from sklearn import get_config
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.preprocessing import OrdinalEncoder
 from sklearn.utils.validation import check_is_fitted
@@ -86,6 +87,9 @@ class OrdinalEncoderPandas(OrdinalEncoder):
     >>> X_enc = ord_enc.fit_transform(X)
     >>> X_original = ord_enc.inverse_transform(X_enc)
     """
+
+    # The transform signature accepts weights for callers that pass them directly.
+    __metadata_request__transform: ClassVar[dict[str, bool]] = {"sample_weight": False}
 
     def __init__(
         self,
@@ -490,13 +494,18 @@ def _fit_one_tree(values, y, weights, params, categorical=False):
     return tree
 
 
-def _tree_feature_names(estimator, input_features):
+def _fitted_feature_names(estimator, input_features):
     check_is_fitted(estimator, "n_features_in_")
     if input_features is not None and not np.array_equal(
         input_features, estimator.feature_names_in_
     ):
         raise ValueError("input_features must match feature_names_in_.")
     return estimator.feature_names_in_.copy()
+
+
+def _transform_output(estimator):
+    local_config = getattr(estimator, "_sklearn_output_config", {})
+    return local_config.get("transform", get_config()["transform_output"])
 
 
 class TreeDiscretizer(BaseEstimator, TransformerMixin):
@@ -655,7 +664,7 @@ class TreeDiscretizer(BaseEstimator, TransformerMixin):
 
     def get_feature_names_out(self, input_features=None):
         """Return the full fitted output names, including passthrough columns."""
-        return _tree_feature_names(self, input_features)
+        return _fitted_feature_names(self, input_features)
 
 
 class TreeGrouper(BaseEstimator, TransformerMixin):
@@ -802,7 +811,7 @@ class TreeGrouper(BaseEstimator, TransformerMixin):
 
     def get_feature_names_out(self, input_features=None):
         """Return the full fitted output names, including passthrough columns."""
-        return _tree_feature_names(self, input_features)
+        return _fitted_feature_names(self, input_features)
 
 
 def highlight_discarded(s):
@@ -874,6 +883,8 @@ class IntervalToMidpoint(BaseEstimator, TransformerMixin):
         self.columns_to_transform_ = [
             col for col in self.float_interval_cols_ if col in self.cols_
         ]
+        self.feature_names_in_ = X.columns.to_numpy(copy=True)
+        self.n_features_in_ = X.shape[1]
         return self
 
     def transform(self, X: pd.DataFrame):
@@ -891,10 +902,16 @@ class IntervalToMidpoint(BaseEstimator, TransformerMixin):
             The transformed data with numerical intervals replaced by their midpoints.
         """
         check_is_fitted(self, "columns_to_transform_")
+        if _transform_output(self) == "pandas":
+            _fitted_feature_names(self, X.columns)
         X = X.copy()
         for c in self.columns_to_transform_:
             X[c] = find_interval_midpoint(X[c])
         return X
+
+    def get_feature_names_out(self, input_features=None):
+        """Return the fitted column names in their original order."""
+        return _fitted_feature_names(self, input_features)
 
     def inverse_transform(self, X: pd.DataFrame):
         """
@@ -1064,9 +1081,10 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
         X_transform : ndarray
             Transformed data
         """
-        return self._fit_transform(data, y)
+        # Scikit-learn wraps fit_transform to implement set_output.
+        return self._fit_transform(data, y, reference=3)
 
-    def _fit_transform(self, data, y=None):
+    def _fit_transform(self, data, y=None, *, reference=2):
         data = self._prepare_input_dataframe(data)
         self.feature_names_in_ = data.columns.to_numpy()
         self.n_features_in_ = data.shape[1]
@@ -1075,7 +1093,7 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
         if formula is None:
             formula = " + ".join(data.columns.difference([target_name])) or "1"
         self.formula_ = _drop_intercept(formula, self.add_intercept)
-        eval_env = EvalEnvironment.capture(self.eval_env, reference=2)
+        eval_env = EvalEnvironment.capture(self.eval_env, reference=reference)
 
         design = dmatrix(
             self.formula_,
@@ -1086,10 +1104,7 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
         )
         self.design_ = design.design_info
 
-        if self.return_type == "dataframe":
-            return design
-        else:
-            return np.array(design)
+        return self._format_design(design)
 
     def _prepare_input_dataframe(self, data, fitting=True):
         if isinstance(data, (pd.DataFrame, Mapping)):
@@ -1119,7 +1134,18 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
         design = dmatrix(
             self.design_, data, NA_action=self.NA_action, return_type="dataframe"
         )
-        return design if self.return_type == "dataframe" else np.array(design)
+        return self._format_design(design)
+
+    def _format_design(self, design):
+        if self.return_type == "dataframe" or _transform_output(self) == "pandas":
+            return design
+        return np.array(design)
+
+    def get_feature_names_out(self, input_features=None):
+        """Return the column names of the fitted Patsy design."""
+        check_is_fitted(self, "design_")
+        _fitted_feature_names(self, input_features)
+        return np.asarray(self.design_.column_names, dtype=object)
 
 
 def _drop_intercept(formula, add_intercept):

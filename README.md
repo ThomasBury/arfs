@@ -9,7 +9,7 @@
 
 ## Installation
 
-Add ARFS to a uv project that supports Python 3.9–3.12.
+Add ARFS to a uv project that supports Python 3.11 or later.
 
 ```sh
 uv add arfs
@@ -19,13 +19,6 @@ If you use pip, run this in your Python environment.
 
 ```sh
 python -m pip install arfs
-```
-
-The examples below use ARFS 5.0.1. If PyPI still offers an older version,
-install the [5.0.1 release wheel](https://github.com/ThomasBury/arfs/releases/tag/5.0.1).
-
-```sh
-python -m pip install https://github.com/ThomasBury/arfs/releases/download/5.0.1/arfs-5.0.1-py3-none-any.whl
 ```
 
 ## First fit with GrootCV
@@ -69,9 +62,58 @@ and the training split. Use the held-out rows to evaluate a downstream model
 after selection.
 
 Start with the [method chooser](https://arfs.readthedocs.io/en/latest/) to pick
-a selector for your task. See [Upgrading to 5.0](./CHANGELOG.md#upgrading-to-50)
-for migration steps and the [contributor guide](./docs/workflows.rst) to run
-the tutorials and build the docs.
+a selector for your task. See the [upgrade notes](./CHANGELOG.md) for migration
+steps and the [contributor guide](./docs/workflows.rst) to run the tutorials and
+build the docs.
+
+## A reproducible selection pipeline
+
+Fit the encoder, both selectors, and the model on the training rows. The fitted
+pipeline applies the same transformations to new rows. Cloning the pipeline
+lets you refit it from the same configuration and seed.
+
+```python
+import numpy as np
+import pandas as pd
+from lightgbm import LGBMRegressor
+from sklearn.base import clone
+from sklearn.pipeline import Pipeline
+
+from arfs.feature_selection import (
+    MissingValueThreshold,
+    UniqueValuesThreshold,
+    print_fs_summary,
+)
+from arfs.preprocessing import OrdinalEncoderPandas
+
+rng = np.random.default_rng(42)
+X = pd.DataFrame({
+    "signal": rng.normal(size=160),
+    "segment": rng.choice(["a", "b"], size=160),
+    "empty": np.nan,
+    "constant": 1,
+})
+y = 3 * X["signal"] + (X["segment"] == "b") + rng.normal(0, 0.1, len(X))
+X_train, X_test = X.iloc[:120], X.iloc[120:]
+y_train = y.iloc[:120]
+
+pipeline = Pipeline([
+    ("encode", OrdinalEncoderPandas(return_pandas_categorical=True)),
+    ("missing", MissingValueThreshold()),
+    ("unique", UniqueValuesThreshold()),
+    ("model", LGBMRegressor(n_estimators=30, random_state=42, n_jobs=1, verbosity=-1)),
+]).set_output(transform="pandas")
+
+first = clone(pipeline).fit(X_train, y_train)
+second = clone(pipeline).fit(X_train, y_train)
+predictions = first.predict(X_test)
+np.testing.assert_array_equal(predictions, second.predict(X_test))
+print_fs_summary(first)
+```
+
+Read the summary from left to right. The missing-value step drops `empty`, so
+the unique-value step shows it as absent. The unique-value step drops `constant`
+and passes `signal` and `segment` to the model.
 
 ## Tutorials
 

@@ -249,6 +249,30 @@ def test_patsy_pipeline_reuses_fitted_center_and_row_policy():
         pipe.transform(pd.DataFrame({"x": [np.nan]}))
 
 
+def test_patsy_pandas_output_keeps_formula_scope_and_retained_row_labels():
+    def twice(value):
+        return 2 * value
+
+    X = pd.DataFrame({"x": [1.0, np.nan, 3.0]}, index=[30, 10, 20])
+    transformer = PatsyTransformer("twice(x)", return_type="ndarray").set_output(
+        transform="pandas"
+    )
+    expected = pd.DataFrame(
+        {"Intercept": [1.0, 1.0], "twice(x)": [2.0, 6.0]}, index=[30, 20]
+    )
+    assert_frame_equal(transformer.fit_transform(X), expected)
+    assert_frame_equal(transformer.transform(X), expected)
+
+
+def test_interval_pandas_output_validates_fitted_column_order():
+    X = pd.DataFrame(
+        {"interval": pd.IntervalIndex.from_breaks([0, 1, 2]), "value": [2.0, 3.0]}
+    )
+    transformer = IntervalToMidpoint().set_output(transform="pandas").fit(X)
+    with pytest.raises(ValueError, match="input_features"):
+        transformer.transform(X[["value", "interval"]])
+
+
 @pytest.mark.parametrize(
     "model", [TreeDiscretizer(), TreeGrouper(), IntervalToMidpoint(), PatsyTransformer()]
 )
