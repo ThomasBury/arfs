@@ -372,29 +372,30 @@ def run(profile, output):
     protocol = metadata(profile)
     worker = [sys.executable, "-I", str(Path(__file__).resolve()), "--worker"]
     env = dict(os.environ, **THREADS)
+
+    def cell_key(row):
+        return row["scenario"], row["task"], row["seed"], row["method"]
+
     with (
         (output / "workers.log").open("a") as log,
         ThreadPoolExecutor(max_workers=protocol["workers"]) as executor,
     ):
         flock(log, LOCK_EX | LOCK_NB)
-        records = []
+        records = {}
         if destination.exists():
             existing = json.loads(destination.read_text())
             if existing["protocol"] != protocol:
                 raise ValueError(
                     f"Existing results in {output} use a different benchmark protocol"
                 )
-            records = existing["results"]
-        completed = {
-            (row["scenario"], row["task"], row["seed"], row["method"])
-            for row in records
-        }
+            records = {cell_key(row): row for row in existing["results"]}
+        completed = {key for key, row in records.items() if row["status"] == "ok"}
 
         def checkpoint():
             temporary = destination.with_suffix(".tmp")
             temporary.write_text(
                 json.dumps(
-                    {"protocol": protocol, "results": records},
+                    {"protocol": protocol, "results": list(records.values())},
                     indent=2,
                     allow_nan=False,
                 )
@@ -413,24 +414,21 @@ def run(profile, output):
                 check=False,
             )
 
-        keys = ("scenario", "task", "seed", "method")
-        pending = (
-            cell
-            for cell in cells(profile)
-            if tuple(cell[key] for key in keys) not in completed
-        )
+        pending = (cell for cell in cells(profile) if cell_key(cell) not in completed)
+        processed = len(records)
         while batch := list(islice(pending, protocol["workers"])):
             for cell, proc in zip(batch, executor.map(run_worker, batch), strict=True):
                 log.write(proc.stderr)
+                key = cell_key(cell)
                 if proc.returncode:
                     log.flush()
                     checkpoint()
-                    key = tuple(cell[name] for name in keys)
                     raise RuntimeError(
                         f"Benchmark worker failed for {key}. See {log.name}."
                     )
-                records.append(json.loads(proc.stdout))
-                if len(records) % len(METHODS) == 0:
+                records[key] = json.loads(proc.stdout)
+                processed += 1
+                if processed % len(METHODS) == 0:
                     checkpoint()
         checkpoint()
     return destination

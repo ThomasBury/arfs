@@ -264,13 +264,18 @@ def test_patsy_pandas_output_keeps_formula_scope_and_retained_row_labels():
     assert_frame_equal(transformer.transform(X), expected)
 
 
-def test_interval_pandas_output_validates_fitted_column_order():
+@pytest.mark.parametrize("output", ["pandas", "polars"])
+def test_interval_named_output_validates_fitted_column_order(output):
     X = pd.DataFrame(
         {"interval": pd.IntervalIndex.from_breaks([0, 1, 2]), "value": [2.0, 3.0]}
     )
-    transformer = IntervalToMidpoint().set_output(transform="pandas").fit(X)
+    transformer = IntervalToMidpoint().set_output(transform=output).fit(X)
     with pytest.raises(ValueError, match="input_features"):
         transformer.transform(X[["value", "interval"]])
+    with pytest.raises(ValueError, match="input_features"):
+        transformer.transform(
+            X[["value", "interval"]].rename(columns={"value": "other"})
+        )
 
 
 @pytest.mark.parametrize(

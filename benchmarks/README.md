@@ -16,7 +16,8 @@ the locked benchmark dependencies. The working directory supplies the ARFS
 source SHA. The JSON also records the harness file hashes, package versions
 and wheel provenance, including the archive hash when available.
 Keep `results.json` and the generated `summary.md`. Rerunning the same command
-with the same inputs resumes from its last checkpoint.
+with the same inputs resumes from its last checkpoint. It reuses successful
+cells and retries unavailable ones.
 
 ## Data and costs
 

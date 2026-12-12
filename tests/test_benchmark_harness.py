@@ -161,6 +161,46 @@ def test_smoke_worker_and_report(harness, monkeypatch, tmp_path):
     assert "95%" in report
 
 
+def test_resume_retries_unavailable_cells_without_repeating_successes(
+    harness, monkeypatch, tmp_path
+):
+    jobs = [
+        {"scenario": "signal", "task": "regression", "seed": 0, "method": method}
+        for method in ("GrootCV", "PowerShap")
+    ]
+    calls = []
+    powershap_available = False
+
+    def run_worker(command, *, input, **kwargs):
+        cell = json.loads(input)
+        method = cell["method"]
+        calls.append(method)
+        status = (
+            "unavailable" if method == "PowerShap" and not powershap_available else "ok"
+        )
+        return subprocess.CompletedProcess(
+            command, 0, stdout=json.dumps({**cell, "status": status}), stderr=""
+        )
+
+    monkeypatch.setattr(harness, "cells", lambda profile: jobs)
+    monkeypatch.setattr(harness, "metadata", lambda profile: {"workers": 1})
+    monkeypatch.setattr(harness.subprocess, "run", run_worker)
+
+    result = harness.run("smoke", tmp_path)
+    assert json.loads(result.read_text())["results"] == [
+        {**jobs[0], "status": "ok"},
+        {**jobs[1], "status": "unavailable"},
+    ]
+
+    powershap_available = True
+    harness.run("smoke", tmp_path)
+    assert json.loads(result.read_text())["results"] == [
+        {**job, "status": "ok"} for job in jobs
+    ]
+    harness.run("smoke", tmp_path)
+    assert calls == ["GrootCV", "PowerShap", "PowerShap"]
+
+
 def test_method_budget_uses_every_seed_in_a_scenario(harness):
     comparison_group = importlib.import_module("report").comparison_group
     rows = [

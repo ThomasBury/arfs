@@ -902,7 +902,7 @@ class IntervalToMidpoint(BaseEstimator, TransformerMixin):
             The transformed data with numerical intervals replaced by their midpoints.
         """
         check_is_fitted(self, "columns_to_transform_")
-        if _transform_output(self) == "pandas":
+        if _transform_output(self) in ("pandas", "polars"):
             _fitted_feature_names(self, X.columns)
         X = X.copy()
         for c in self.columns_to_transform_:
