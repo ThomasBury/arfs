@@ -1037,10 +1037,10 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
     design_ : DesignInfo
         Fitted design, including stateful transforms and categorical levels.
 
-    Note
-    ----
-    As scikit-learn transformers can not output y, the formula
-    should not contain a left hand side.
+    Notes
+    -----
+    Supply a predictor-only formula. Patsy fitted designs are unpicklable,
+    so refit pipelines containing this transformer after loading their settings.
     """
 
     def __init__(

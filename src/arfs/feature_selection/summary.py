@@ -6,6 +6,7 @@ import pandas as pd
 from rich.console import Console
 from rich.table import Table
 from rich.text import Text
+from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
 from sklearn.utils.validation import check_is_fitted
 
@@ -48,6 +49,7 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
     for name, step in pipeline.steps:
         if step is None or isinstance(step, str) and step == "passthrough":
             continue
+        check_is_fitted(step)
         fitted_names = getattr(step, "feature_names_in_", None)
         incoming = fitted_names if fitted_names is not None else previous_output
         aliases = {}
@@ -67,6 +69,8 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
                 if fitted_names is None and previous_output is not None
                 else step.get_feature_names_out()
             )
+        except NotFittedError:
+            raise
         except AttributeError:
             previous_output = None
             continue

@@ -9,6 +9,7 @@ import pytest
 from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal, assert_series_equal
 from scipy.stats import f_oneway
+from sklearn.exceptions import NotFittedError
 from sklearn.feature_selection import VarianceThreshold
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline, make_pipeline
@@ -118,6 +119,13 @@ def test_summary_skips_nested_pipeline_without_output_names():
         {"select": [1, 0, 1]}, index=X.columns.rename("feature"), dtype="Int8"
     )
     assert_frame_equal(fs.make_fs_summary(pipeline), expected)
+
+
+def test_summary_rejects_unfitted_pipeline_ending_with_stateless_step():
+    pipeline = make_pipeline(fs.MissingValueThreshold(), FunctionTransformer())
+
+    with pytest.raises(NotFittedError):
+        fs.make_fs_summary(pipeline)
 
 
 def test_benchmark_real_permutation_plot():

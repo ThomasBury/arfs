@@ -2,7 +2,7 @@
 
 ## M01 — Reproducible pipelines, packaging and baseline benchmark
 
-- Status: blocked
+- Status: in-progress
 - Risk: medium
 - Depends on: none
 - PR unit: M01
@@ -24,6 +24,7 @@
 - Review round 1 reviewed `981ae644ca05b5559a914f2cfe179649420170ae` using Claude Code at high effort in plan mode, exit 0. Output is in `.venv/arfs-m01/review/review-981ae64.md`.
 - Review round 2 reviewed `cb37713aeccd846f9e8de2d59177b2e28a014dd4` using the same read-only settings, exit 0. Output is in `.venv/arfs-m01/review/review-cb37713.md`.
 - Review round 3 reviewed `833ebd5bb501e9b3213dab3dc6d76d229fe539e0` using the same read-only settings after the full baseline was committed, exit 0. Output is in `.venv/arfs-m01/review/review-833ebd5.md`.
+- Review round 4 reviewed `d630a776c1e2064db0862fabfd880134fa99cfc6` at the maintainer's request using the same read-only settings, exit 0. Output is in `.venv/arfs-m01/review/review-d630a77.md`.
 - Approved clarifications: recorded in `PLAN.md`. They apply to the summary API and its tests, weight routing, the scenario ground-truth check, benchmark comparability and the full baseline run.
 - Claude authorization: automatic approval review initially rejected the request. The maintainer then explicitly authorized the scoped transfer to Anthropic for acceptance-test design and the later read-only review. The test author received only the M01 plan excerpt, public API signatures and historical example inputs and outputs. The CLI confirmed plan permissions with all tools disabled.
 - Acceptance-test design: the initial Claude run produced no output before it was stopped. The streaming retry used `claude-opus-5-5` and reached its seven-minute timeout (exit 124) without returning test files. The retry now asks for one test file per fresh session at medium effort.
@@ -63,4 +64,10 @@
 - The `981ae64` wheel passed all six local configurations. Each had two existing skips. Python 3.11 minimum passed 2,440 tests, and each other configuration passed 2,424. The `cb37713` Python 3.12 wheel passed 2,430 tests and two existing skips.
 - The corrected `5be12bd` wheel passed all six local configurations. `uv pip check`, the isolated installed-wheel import and metadata check, and `python -I -m pytest tests -q --tb=short -p no:cacheprovider` returned 0 for each environment. Python 3.11 minimum passed 2,447 tests. Python 3.11 through 3.14 locked and Python 3.15 with newer dependencies each passed 2,431 tests. Each configuration retained the same two skips. The frozen acceptance diff returned 0. Logs are under `.venv/arfs-m01/final-round2/`.
 - The final `e64e608` wheel passed all six configurations with the same build, installation, metadata and pytest commands used for `5be12bd`. Python 3.11 minimum passed 2,458 tests, and each other configuration passed 2,442. Each retained the two existing skips. Ruff's format check identifies the same 21 files as on the base, and the final frozen acceptance diff is empty. Logs are under `.venv/arfs-m01/final-round3/`.
-- Next action: obtain authorization to publish `feat/m01-reproducible-pipelines` and verify the hosted installed-wheel and benchmark smoke workflows. The local branch and draft PR description are ready for this gate.
+- The maintainer authorized publication of `feat/m01-reproducible-pipelines`. At `d630a77`, all six [installed-wheel jobs](https://github.com/ThomasBury/arfs/actions/runs/48959035434), [Ruff](https://github.com/ThomasBury/arfs/actions/runs/48959035499), and the [benchmark smoke job](https://github.com/ThomasBury/arfs/actions/runs/48959035488) passed. The smoke job took about 3 minutes 19 seconds from setup to completion.
+- Round 4 findings and dispositions:
+  - **Confirmed, code fixed, baseline rerun active.** The previous Linux worker and its deliberately memory-heavy parent both reported 298,819,584 bytes with `getrusage`. The runner and the isolated PowerShap worker now read Linux's per-process `VmHWM`, and the same regression passed. The old baseline's memory column is affected. The corrected 20-seed run uses the same verified base wheel and an updated harness snapshot.
+  - **Confirmed, fixed.** An unfitted selector before a stateless final step yielded an empty summary. The regression failed against the previous wheel. The summary now checks fitted steps and propagates `NotFittedError` separately from missing feature names. The regression and the nested-pipeline preservation case passed against the corrected source.
+  - **Confirmed, fixed.** The changelog now names Jinja2 as a separate requirement for pandas HTML styling.
+  - **Confirmed, documented.** Joblib fails to serialize a fitted Patsy design on the base wheel and the candidate. B4 applies to steps with a random state. The unchanged serialization limitation is now in the public transformer docstring.
+- Next action: verify the corrected installed wheel, replace the baseline with the worker-local measurements, and check the final hosted workflows.

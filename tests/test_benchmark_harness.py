@@ -2,6 +2,8 @@
 
 import importlib
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -89,6 +91,32 @@ def test_metrics_hand_computed(harness):
         "group_recall": 1 / 2,
         "false_selections": 1,
     }
+
+
+def test_worker_peak_memory_excludes_parent_allocation():
+    path = str(ROOT / "benchmarks")
+    load_measurement = (
+        "import sys\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from learners import peak_rss_bytes\n"
+    )
+    parent = (
+        load_measurement + "import subprocess\n"
+        "size = 128 * 1024**2\n"
+        "buffer = bytearray(size)\n"
+        "buffer[::4096] = b'x' * (size // 4096)\n"
+        f"command = [sys.executable, '-I', '-c', {load_measurement!r}"
+        " + 'print(peak_rss_bytes())', sys.argv[1]]\n"
+        "print(peak_rss_bytes(), int(subprocess.check_output(command)))\n"
+    )
+    output = subprocess.check_output(
+        [sys.executable, "-I", "-c", parent, path],
+        env=dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1"),
+        timeout=30,
+        text=True,
+    )
+    parent_peak, worker_peak = (int(value) for value in output.split())
+    assert 0 < worker_peak < parent_peak - 64 * 1024**2
 
 
 def test_smoke_worker_and_report(harness, monkeypatch, tmp_path):

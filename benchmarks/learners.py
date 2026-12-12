@@ -3,6 +3,7 @@
 import sys
 from contextlib import contextmanager
 from functools import wraps
+from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
 from unittest.mock import patch
 
@@ -40,6 +41,12 @@ def estimator(task, seed, trees):
 
 
 def peak_rss_bytes():
+    if sys.platform == "linux":
+        # Linux's getrusage high-water mark can carry over from before exec.
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1]) * 1024
+        raise RuntimeError("Linux did not report VmHWM for the benchmark worker.")
     value = getrusage(RUSAGE_SELF).ru_maxrss
     return value if sys.platform == "darwin" else value * 1024
 

@@ -41,11 +41,11 @@ trees of the target. That puts any two matched runs within 10% of each other.
 Each method's seeds stay together when the report computes means and intervals.
 Fixed feature-budget and unmatched methods have separate sections. Observation
 weight support is recorded as an exploratory condition. The budget excludes
-downstream evaluation models. Peak memory is
-the selection worker's high-water RSS through the end of selection. The
-PowerShap worker reports its own RSS and package versions from the separate
-lock. BorutaPy, PowerShap and ProbeFeatureSelection use numeric category codes
-because their adapters require numeric inputs.
+downstream evaluation models. Peak memory is the selection worker's high-water
+RSS through the end of selection. On Linux the worker reads its own `VmHWM`
+from `/proc/self/status`. The PowerShap worker reports its own RSS and package
+versions from the separate lock. BorutaPy, PowerShap and ProbeFeatureSelection
+use numeric category codes because their adapters require numeric inputs.
 
 The report gives feature and group recall, the number of selected noise
 features, test loss, selection time, peak RSS and trees grown. It includes test
