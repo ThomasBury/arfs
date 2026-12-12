@@ -47,14 +47,19 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
     for name, step in pipeline.steps:
         if step is None or isinstance(step, str) and step == "passthrough":
             continue
-        incoming = getattr(step, "feature_names_in_", previous_output)
+        fitted_names = getattr(step, "feature_names_in_", None)
+        incoming = fitted_names if fitted_names is not None else previous_output
         if incoming is None:
             incoming = [f"x{i}" for i in range(getattr(step, "n_features_in_", 0))]
         features.update(dict.fromkeys(incoming))
         if not hasattr(step, "get_feature_names_out"):
             previous_output = None
             continue
-        outgoing = step.get_feature_names_out()
+        outgoing = (
+            step.get_feature_names_out(previous_output)
+            if fitted_names is None and previous_output is not None
+            else step.get_feature_names_out()
+        )
         values = dict.fromkeys(incoming, 0)
         values.update(dict.fromkeys(outgoing, 1))
         step_values[name] = values

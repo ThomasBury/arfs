@@ -88,9 +88,9 @@ def test_smoke_worker_and_report(harness, monkeypatch, tmp_path):
         for cell in harness.cells("smoke")
         if cell["scenario"] == "signal"
         and cell["task"] == "regression"
-        and cell["method"] == "GrootCV"
+        and cell["method"] in {"GrootCV", "VariableImportance"}
     ]
-    assert [job["seed"] for job in jobs] == [0, 1]
+    assert [job["seed"] for job in jobs] == [0, 0, 1, 1]
     monkeypatch.setattr(harness, "cells", lambda profile: jobs)
     monkeypatch.setattr(
         harness,
@@ -99,15 +99,17 @@ def test_smoke_worker_and_report(harness, monkeypatch, tmp_path):
             "profile": profile,
             "git_sha": "test",
             "tree_budget": 96,
+            "seeds_per_cell": 2,
+            "workers": 1,
             "cpu": "test",
         },
     )
     result = harness.run("smoke", tmp_path)
     records = json.loads(result.read_text())["results"]
-    assert len(records) == 2
+    assert len(records) == 4
     for cell, row in zip(jobs, records, strict=True):
         assert row["status"] == "ok"
-        assert 0 < row["trees_fitted"] <= 96
+        assert 92 <= row["trees_fitted"] <= 100
         assert row["peak_rss_bytes"] > 0
         assert all(
             np.isfinite(row[field])
@@ -117,4 +119,17 @@ def test_smoke_worker_and_report(harness, monkeypatch, tmp_path):
         assert repeated["selected"] == row["selected"]
     report = importlib.import_module("report").render(tmp_path)
     assert "GrootCV" in report.read_text()
+    assert "VariableImportance" in report.read_text()
     assert "95%" in report.read_text()
+
+
+def test_method_budget_uses_every_seed_in_a_scenario(harness):
+    comparison_group = importlib.import_module("report").comparison_group
+    rows = [
+        {"seed": 0, "trees_fitted": 96, "exploratory": ["ignores observation weights"]},
+        {"seed": 1, "trees_fitted": 94, "exploratory": []},
+    ]
+    assert comparison_group("GrootCV", rows[:1], 2, 96) == "unmatched"
+    assert comparison_group("GrootCV", rows, 2, 96) == "matched trees"
+    rows[1]["trees_fitted"] = 120
+    assert comparison_group("GrootCV", rows, 2, 96) == "unmatched"

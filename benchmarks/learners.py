@@ -45,9 +45,10 @@ def peak_rss_bytes():
 
 
 @contextmanager
-def tree_counts():
-    """Count trees before early stopping truncates the returned model."""
+def tree_counts(*, fixed_rounds=False):
+    """Count fitted trees and optionally enforce the supplied boosting-round limit."""
     fitted = []
+    early_stopping_callback = type(lgb.early_stopping(1, verbose=False))
 
     def monitor(train):
         @wraps(train)
@@ -59,7 +60,12 @@ def tree_counts():
                 maximum = max(maximum, env.model.num_trees())
 
             count.order = -1
-            model = train(*args, callbacks=[count, *(callbacks or ())], **kwargs)
+            active_callbacks = [
+                callback
+                for callback in callbacks or ()
+                if not fixed_rounds or not isinstance(callback, early_stopping_callback)
+            ]
+            model = train(*args, callbacks=[count, *active_callbacks], **kwargs)
             fitted.append(max(maximum, model.num_trees()))
             return model
 

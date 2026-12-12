@@ -8,9 +8,11 @@ import platform
 import subprocess
 import sys
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from fcntl import LOCK_EX, LOCK_NB, flock
 from importlib.metadata import distributions
+from itertools import islice
 from pathlib import Path
 from time import perf_counter
 
@@ -120,7 +122,7 @@ def numeric_codes(X):
 
 def select(method, task, seed, X, y, weights, folds, n_relevant):
     if method == "Leshy":
-        selector = Leshy(estimator(task, seed, 12), max_iter=17, random_state=seed)
+        selector = Leshy(estimator(task, seed, 12), max_iter=8, random_state=seed)
     elif method == "GrootCV":
         options = dict(parameters(task, seed), num_iterations=TREE_BUDGET // len(folds))
         selector = GrootCV(
@@ -133,7 +135,7 @@ def select(method, task, seed, X, y, weights, folds, n_relevant):
         )
     elif method == "BoostAGroota":
         selector = BoostAGroota(
-            estimator(task, seed, 16), iters=3, max_rounds=4, random_state=seed
+            estimator(task, seed, 16), iters=3, max_rounds=2, random_state=seed
         )
     elif method == "VariableImportance":
         options = dict(parameters(task, seed), n_estimators=TREE_BUDGET)
@@ -157,7 +159,7 @@ def select(method, task, seed, X, y, weights, folds, n_relevant):
 
         model = estimator(task, seed, 12)
         mask = (
-            BorutaPy(model, n_estimators=12, max_iter=17, random_state=seed)
+            BorutaPy(model, n_estimators=12, max_iter=9, random_state=seed)
             .fit(numeric_codes(X).to_numpy(), y.to_numpy())
             .support_
         )
@@ -259,7 +261,9 @@ def run_cell(cell):
         if method == "PowerShap":
             measurement = powershap(task, seed, X_train, y_train, folds)
         else:
-            with tree_counts() as counts:
+            with tree_counts(
+                fixed_rounds=method in {"GrootCV", "VariableImportance"}
+            ) as counts:
                 started = perf_counter()
                 try:
                     selected = select(
@@ -286,15 +290,6 @@ def run_cell(cell):
                 task, seed, X_train, X_test, y_train, y_test, w_train, w_test, columns
             )
 
-        tree_count = measurement["trees_fitted"]
-        if method == "MRMR":
-            comparison = "fixed budget"
-        elif abs(tree_count - TREE_BUDGET) <= TREE_BUDGET / 21 and (
-            weights is None or consumes_weights
-        ):
-            comparison = "matched trees"
-        else:
-            comparison = "unmatched"
         return {
             **cell,
             **measurement,
@@ -303,7 +298,6 @@ def run_cell(cell):
             "held_out_loss": loss(selected),
             "all_features_loss": loss(X.columns.tolist()),
             "true_features_loss": loss([name for name in X if name in truth]),
-            "comparison": comparison,
             "exploratory": exploratory,
         }
 
@@ -332,6 +326,7 @@ def metadata(profile):
     )
     return {
         "profile": profile,
+        "seeds_per_cell": PROFILES[profile][0],
         "git_sha": sha,
         "harness_files": {
             file: hashlib.sha256((HERE / file).read_bytes()).hexdigest()
@@ -341,6 +336,7 @@ def metadata(profile):
         "packages": {dist.metadata["Name"]: dist.version for dist in distributions()},
         "cpu": cpu,
         "threads": THREADS,
+        "workers": 1 if profile == "smoke" else min(os.cpu_count() or 1, 4),
         "tree_budget": TREE_BUDGET,
     }
 
@@ -351,7 +347,10 @@ def run(profile, output):
     protocol = metadata(profile)
     worker = [sys.executable, "-I", str(Path(__file__).resolve()), "--worker"]
     env = dict(os.environ, **THREADS)
-    with (output / "workers.log").open("a") as log:
+    with (
+        (output / "workers.log").open("a") as log,
+        ThreadPoolExecutor(max_workers=protocol["workers"]) as executor,
+    ):
         flock(log, LOCK_EX | LOCK_NB)
         records = []
         if destination.exists():
@@ -378,28 +377,36 @@ def run(profile, output):
             )
             temporary.replace(destination)
 
-        for cell in cells(profile):
-            key = tuple(cell[name] for name in ("scenario", "task", "seed", "method"))
-            if key in completed:
-                continue
-            proc = subprocess.run(
+        def run_worker(cell):
+            return subprocess.run(
                 worker,
                 input=json.dumps(cell),
                 text=True,
-                stdout=subprocess.PIPE,
-                stderr=log,
+                capture_output=True,
                 env=env,
                 timeout=180,
                 check=False,
             )
-            if proc.returncode:
-                checkpoint()
-                raise RuntimeError(
-                    f"Benchmark worker failed for {key}. See {log.name}."
-                )
-            records.append(json.loads(proc.stdout))
-            if len(records) % len(METHODS) == 0:
-                checkpoint()
+
+        keys = ("scenario", "task", "seed", "method")
+        pending = (
+            cell
+            for cell in cells(profile)
+            if tuple(cell[key] for key in keys) not in completed
+        )
+        while batch := list(islice(pending, protocol["workers"])):
+            for cell, proc in zip(batch, executor.map(run_worker, batch), strict=True):
+                log.write(proc.stderr)
+                if proc.returncode:
+                    log.flush()
+                    checkpoint()
+                    key = tuple(cell[name] for name in keys)
+                    raise RuntimeError(
+                        f"Benchmark worker failed for {key}. See {log.name}."
+                    )
+                records.append(json.loads(proc.stdout))
+                if len(records) % len(METHODS) == 0:
+                    checkpoint()
         checkpoint()
     return destination
 

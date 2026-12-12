@@ -29,6 +29,17 @@ def interval(values):
     return float(values.mean()), float(low), float(high)
 
 
+def comparison_group(method, rows, seed_count, target):
+    if method == "MRMR":
+        return "fixed budget"
+    seeds = {row["seed"] for row in rows}
+    if len(seeds) == seed_count and all(
+        abs(row["trees_fitted"] - target) <= target / 21 for row in rows
+    ):
+        return "matched trees"
+    return "unmatched"
+
+
 def render(directory):
     payload = json.loads((directory / "results.json").read_text())
     protocol = payload["protocol"]
@@ -39,9 +50,7 @@ def render(directory):
         if row["status"] == "unavailable":
             unavailable.add((row["method"], row["reason"]))
             continue
-        groups[(row["scenario"], row["task"], row["method"], row["comparison"])].append(
-            row
-        )
+        groups[(row["scenario"], row["task"], row["method"])].append(row)
         exploratory.update(
             (row["scenario"], row["method"], reason) for reason in row["exploratory"]
         )
@@ -49,8 +58,14 @@ def render(directory):
     lines = [
         "# Feature selection benchmark",
         "",
-        f"Profile `{protocol['profile']}` on ARFS source `{protocol['git_sha']}`.",
-        f"CPU {protocol['cpu']}. Target {protocol['tree_budget']} trees on one thread.",
+        (
+            f"Profile `{protocol['profile']}` on ARFS source `{protocol['git_sha']}`. "
+            f"{len(payload['results'])} cells recorded."
+        ),
+        (
+            f"CPU {protocol['cpu']}. Target {protocol['tree_budget']} trees per cell. "
+            f"One estimator thread and up to {protocol['workers']} concurrent cells."
+        ),
         "",
         (
             "Each cell reports the mean and 95% percentile bootstrap interval across seeds. "
@@ -75,8 +90,13 @@ def render(directory):
                 "| " + " | ".join(["---"] * len(headings)) + " |",
             ]
         )
-        for (scenario, task, method, cohort), rows in sorted(groups.items()):
-            if cohort != comparison:
+        for (scenario, task, method), rows in sorted(groups.items()):
+            if (
+                comparison_group(
+                    method, rows, protocol["seeds_per_cell"], protocol["tree_budget"]
+                )
+                != comparison
+            ):
                 continue
             cells = [scenario, task, method, str(len(rows))]
             for metric, _ in METRICS:

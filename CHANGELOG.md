@@ -14,9 +14,12 @@
   locations in input order for ties. Pass a one-row frame or array, converting
   a Series with `query.to_frame().T`. The old implementation is preserved on
   `reference/gower-topn` at `8daac1eadaf8a50423b77e62e64523221856da99`.
+  The recipe returns fewer than `n` positions when too few distances are finite.
 
   ```python
   import numpy as np
+
+  from arfs.sampling import gower_matrix
   from arfs.sampling import gower_matrix
 
   distances = gower_matrix(X, query)[:, 0]

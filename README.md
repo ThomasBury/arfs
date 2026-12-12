@@ -87,22 +87,29 @@ from arfs.feature_selection import (
 from arfs.preprocessing import OrdinalEncoderPandas
 
 rng = np.random.default_rng(42)
-X = pd.DataFrame({
-    "signal": rng.normal(size=160),
-    "segment": rng.choice(["a", "b"], size=160),
-    "empty": np.nan,
-    "constant": 1,
-})
+X = pd.DataFrame(
+    {
+        "signal": rng.normal(size=160),
+        "segment": rng.choice(["a", "b"], size=160),
+        "empty": np.nan,
+        "constant": 1,
+    }
+)
 y = 3 * X["signal"] + (X["segment"] == "b") + rng.normal(0, 0.1, len(X))
 X_train, X_test = X.iloc[:120], X.iloc[120:]
 y_train = y.iloc[:120]
 
-pipeline = Pipeline([
-    ("encode", OrdinalEncoderPandas(return_pandas_categorical=True)),
-    ("missing", MissingValueThreshold()),
-    ("unique", UniqueValuesThreshold()),
-    ("model", LGBMRegressor(n_estimators=30, random_state=42, n_jobs=1, verbosity=-1)),
-]).set_output(transform="pandas")
+pipeline = Pipeline(
+    [
+        ("encode", OrdinalEncoderPandas(return_pandas_categorical=True)),
+        ("missing", MissingValueThreshold()),
+        ("unique", UniqueValuesThreshold()),
+        (
+            "model",
+            LGBMRegressor(n_estimators=30, random_state=42, n_jobs=1, verbosity=-1),
+        ),
+    ]
+).set_output(transform="pandas")
 
 first = clone(pipeline).fit(X_train, y_train)
 second = clone(pipeline).fit(X_train, y_train)

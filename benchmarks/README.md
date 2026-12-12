@@ -28,13 +28,19 @@ relevant features and as one group. The rare-signal design places signal on at
 most 1% of the rows. The Poisson design models count divided by exposure and
 uses exposure weights in fitting and scoring.
 
-Every selection fit uses one thread. LightGBM-based methods share tree shape,
-thread, seed and objective settings. Iterations target 96 trees. The driver
-counts trees grown before early stopping trims the returned model. A row is
-eligible for matched comparison within 96 / 21 trees of the target, so two
-eligible rows are within 10% of each other. Methods that use a fixed feature
-budget, fail to match the tree count, or ignore supplied weights are listed
-separately. The budget excludes downstream evaluation models. Peak memory is
+Every selection fit uses one thread. Smoke runs process one cell at a time.
+Full runs use up to four concurrent cells on multiprocessor machines. The
+recorded worker count is part of the timing protocol. LightGBM-based methods share tree shape,
+thread, seed and objective settings. Iterations target 96 trees. The harness
+disables the LightGBM early-stopping callbacks for the budgeted GrootCV and
+VariableImportance fits. The driver counts trees grown before any other early
+stopping trims the returned model. For each scenario and task, a method joins
+the matched comparison when all seeds are present and each ran within 96 / 21
+trees of the target. That puts any two matched runs within 10% of each other.
+Each method's seeds stay together when the report computes means and intervals.
+Fixed feature-budget and unmatched methods have separate sections. Observation
+weight support is recorded as an exploratory condition. The budget excludes
+downstream evaluation models. Peak memory is
 the selection worker's high-water RSS through the end of selection. The
 PowerShap worker reports its own RSS and package versions from the separate
 lock. BorutaPy, PowerShap and ProbeFeatureSelection use numeric category codes

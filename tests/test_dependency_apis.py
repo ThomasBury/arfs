@@ -9,7 +9,10 @@ import pytest
 from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal, assert_series_equal
 from scipy.stats import f_oneway
+from sklearn.feature_selection import VarianceThreshold
+from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 
 from arfs import association
@@ -60,6 +63,21 @@ def test_summary_real_pipeline_renders_table(capsys):
     fs.print_fs_summary(summary)
     text = capsys.readouterr().out
     assert all(state in text for state in ["kept", "dropped", "absent"])
+
+
+def test_summary_preserves_feature_names_through_an_array_step():
+    X = pd.DataFrame({"a": [0, 1, 2], "b": [3, 5, 4], "c": [1, 1, 1]})
+    pipeline = Pipeline(
+        [
+            ("scale", StandardScaler()),
+            ("select", VarianceThreshold()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["a"])
+    summary = fs.make_fs_summary(pipeline)
+    assert pipeline[:-1].get_feature_names_out().tolist() == ["a", "b"]
+    assert summary.index.tolist() == ["a", "b", "c"]
+    assert summary["select"].tolist() == [1, 1, 0]
 
 
 def test_benchmark_real_permutation_plot():

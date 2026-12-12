@@ -36,6 +36,33 @@ def test_readme_pipeline_refits_and_prints_feature_summary(capsys):
     )
 
 
+@pytest.mark.parametrize(
+    ("candidates", "query", "n", "expected"),
+    [
+        ([np.nan, 0.0, 2.0], 0.0, 2, [1, 2]),
+        ([np.nan, 0.0, 2.0], 0.0, 3, [1, 2]),
+        ([0.0, 1.0], np.nan, 0, []),
+        ([0.0, 1.0], np.nan, 1, []),
+    ],
+)
+def test_gower_upgrade_recipe_filters_undefined_distances(
+    candidates, query, n, expected
+):
+    changelog = (ROOT / "CHANGELOG.md").read_text()
+    examples = re.findall(
+        r"^  ```python\n(.*?)^  ```", changelog, re.MULTILINE | re.DOTALL
+    )
+    (recipe,) = (example for example in examples if "gower_matrix(X, query)" in example)
+    namespace = {
+        "X": pd.DataFrame({"x": candidates}),
+        "query": pd.DataFrame({"x": [query]}),
+        "n": n,
+    }
+    code = "\n".join(line.removeprefix("  ") for line in recipe.splitlines())
+    exec(compile(code, "CHANGELOG.md", "exec"), namespace)
+    assert namespace["indices"].tolist() == expected
+
+
 @pytest.mark.parametrize("notebook", ["arfs_classification", "arfs_regression"])
 def test_core_imports_need_no_optional_comparison_backends(notebook):
     run_tagged(notebook, ["setup"])
