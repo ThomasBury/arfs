@@ -30,9 +30,17 @@ def harness(monkeypatch):
     return importlib.import_module("selection")
 
 
-@pytest.mark.parametrize("scenario", SIGNAL_DESIGNS)
-def test_signal_designs_beat_the_intercept_only_model(harness, scenario):
-    task = "poisson" if scenario == "poisson" else "regression"
+@pytest.mark.parametrize(
+    ("scenario", "task"),
+    [
+        (scenario, task)
+        for scenario in SIGNAL_DESIGNS
+        for task in (
+            ("poisson",) if scenario == "poisson" else ("regression", "classification")
+        )
+    ],
+)
+def test_signal_designs_beat_the_intercept_only_model(harness, scenario, task):
     truth_loss, null_loss = [], []
     for seed in range(3):
         data = harness.data(task, scenario, seed, rows=800)
@@ -118,10 +126,11 @@ def test_smoke_worker_and_report(harness, monkeypatch, tmp_path):
         )
         repeated = harness.run_cell(cell)
         assert repeated["selected"] == row["selected"]
-    report = importlib.import_module("report").render(tmp_path)
-    assert "GrootCV" in report.read_text()
-    assert "VariableImportance" in report.read_text()
-    assert "95%" in report.read_text()
+    report = importlib.import_module("report").render(tmp_path).read_text()
+    assert "GrootCV" in report
+    assert "VariableImportance" in report
+    assert "disables their early-stopping callbacks" in report
+    assert "95%" in report
 
 
 def test_method_budget_uses_every_seed_in_a_scenario(harness):

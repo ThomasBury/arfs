@@ -14,8 +14,9 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
     """Return a feature-by-step table for a fitted pipeline.
 
     Rows follow first-seen feature order. Columns are the pipeline steps that
-    provide ``get_feature_names_out``. A value of 1 means the feature appears
-    in the output, 0 means the step dropped it, and NA means it was absent.
+    return output names from ``get_feature_names_out``. A value of 1 means the
+    feature appears in the output, 0 means the step dropped it, and NA means it
+    was absent.
     Features created by a step appear in that step's output and are absent
     from earlier steps.
 
@@ -60,14 +61,15 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
         if incoming is None:
             incoming = [f"x{i}" for i in range(getattr(step, "n_features_in_", 0))]
         features.update(dict.fromkeys(incoming))
-        if not hasattr(step, "get_feature_names_out"):
+        try:
+            outgoing = (
+                step.get_feature_names_out(previous_output)
+                if fitted_names is None and previous_output is not None
+                else step.get_feature_names_out()
+            )
+        except AttributeError:
             previous_output = None
             continue
-        outgoing = (
-            step.get_feature_names_out(previous_output)
-            if fitted_names is None and previous_output is not None
-            else step.get_feature_names_out()
-        )
         outgoing = [aliases.get(feature, feature) for feature in outgoing]
         values = dict.fromkeys(incoming, 0)
         values.update(dict.fromkeys(outgoing, 1))

@@ -11,8 +11,8 @@ from pandas.testing import assert_frame_equal, assert_series_equal
 from scipy.stats import f_oneway
 from sklearn.feature_selection import VarianceThreshold
 from sklearn.linear_model import LinearRegression
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 
 from arfs import association
@@ -97,6 +97,27 @@ def test_summary_preserves_array_aliases_through_patsy_and_a_later_step():
     assert summary.loc[["a", "b", "Intercept"], "patsy"].tolist() == [1, 1, 1]
     assert summary.loc[["a", "b", "Intercept"], "drop_intercept"].tolist() == [1, 1, 0]
     assert pd.isna(summary.loc["c", "patsy"])
+
+
+def test_summary_skips_nested_pipeline_without_output_names():
+    X = pd.DataFrame({"a": [0.0, 1, 2, 3], "b": [1.0] * 4, "c": [3.0, 1, 2, 0]})
+    pipeline = Pipeline(
+        [
+            (
+                "preprocess",
+                make_pipeline(
+                    FunctionTransformer(np.log1p), fs.MissingValueThreshold()
+                ),
+            ),
+            ("select", fs.UniqueValuesThreshold()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["a"])
+
+    expected = pd.DataFrame(
+        {"select": [1, 0, 1]}, index=X.columns.rename("feature"), dtype="Int8"
+    )
+    assert_frame_equal(fs.make_fs_summary(pipeline), expected)
 
 
 def test_benchmark_real_permutation_plot():

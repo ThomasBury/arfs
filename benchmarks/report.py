@@ -68,6 +68,12 @@ def render(directory):
         ),
         "",
         (
+            "GrootCV and VariableImportance use fixed LightGBM boosting rounds. "
+            "The benchmark disables their early-stopping callbacks to match fitted tree counts. "
+            "The Exploratory column flags results with caveats described below."
+        ),
+        "",
+        (
             "Each cell reports the mean and 95% percentile bootstrap interval across seeds. "
             "Classification uses log loss, regression uses mean squared error, and Poisson "
             "uses exposure-weighted mean deviance. Compare losses within a scenario and task."
@@ -80,6 +86,7 @@ def render(directory):
             "Task",
             "Method",
             "Seeds",
+            "Exploratory",
             *(title for _, title in METRICS),
         ]
         lines.extend(
@@ -98,7 +105,13 @@ def render(directory):
                 != comparison
             ):
                 continue
-            cells = [scenario, task, method, str(len(rows))]
+            cells = [
+                scenario,
+                task,
+                method,
+                str(len(rows)),
+                "Yes" if any(row["exploratory"] for row in rows) else "",
+            ]
             for metric, _ in METRICS:
                 scale = 1024**2 if metric == "peak_rss_bytes" else 1
                 values = [

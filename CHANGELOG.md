@@ -9,6 +9,9 @@
   index and nullable `Int8` step columns. Read the values directly from the
   DataFrame in place of `summary.data`. Use `print_fs_summary(summary)` to print
   the kept, dropped and absent labels with Rich.
+- `arfs.feature_selection.summary.highlight_discarded` has been removed. Use
+  `print_fs_summary` for terminal colors or style the returned DataFrame for
+  HTML output.
 - `gower_topn` and `smallest_indices` have been removed. For nearest neighbors
   without an identifier key, compute the query distances and sort the finite
   locations in input order for ties. Pass a one-row frame or array, converting
