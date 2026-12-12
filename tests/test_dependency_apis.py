@@ -1,6 +1,7 @@
 """Real caller regressions for the supported dependency APIs."""
 
 import warnings
+from io import StringIO
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -8,7 +9,9 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal, assert_series_equal
+from rich.console import Console
 from scipy.stats import f_oneway
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.exceptions import NotFittedError
 from sklearn.feature_selection import VarianceThreshold
 from sklearn.linear_model import LinearRegression
@@ -126,6 +129,49 @@ def test_summary_rejects_unfitted_pipeline_ending_with_stateless_step():
 
     with pytest.raises(NotFittedError):
         fs.make_fs_summary(pipeline)
+
+
+def test_summary_accepts_fitted_pipeline_with_custom_stateless_step():
+    class Double(TransformerMixin, BaseEstimator):
+        def fit(self, X, y=None):
+            return self
+
+        def transform(self, X):
+            return X * 2
+
+    X = pd.DataFrame({"signal": [0, 1, 2], "constant": [1, 1, 1]})
+    pipeline = Pipeline(
+        [
+            ("select", fs.UniqueValuesThreshold()),
+            ("double", Double()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["signal"])
+
+    expected = pd.DataFrame(
+        {"select": [1, 0]}, index=X.columns.rename("feature"), dtype="Int8"
+    )
+    assert_frame_equal(fs.make_fs_summary(pipeline), expected)
+
+
+def test_summary_rendering_preserves_long_labels_in_redirected_output():
+    features = [
+        f"customer_account_balance_last_{months}_months" for months in (3, 6, 12)
+    ]
+    summary = pd.DataFrame(
+        {f"step_{step}": [1, 0, pd.NA] for step in range(8)},
+        index=features,
+        dtype="Int8",
+    )
+    buffer = StringIO()
+    console = Console(file=buffer, width=80, force_terminal=False)
+    fs.print_fs_summary(summary, console)
+
+    lines = buffer.getvalue().splitlines()
+    for feature, state in zip(features, ("kept", "dropped", "absent"), strict=True):
+        matches = [line for line in lines if feature in line]
+        assert len(matches) == 1, buffer.getvalue()
+        assert matches[0].count(state) == len(summary.columns)
 
 
 def test_benchmark_real_permutation_plot():

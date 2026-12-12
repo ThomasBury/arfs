@@ -49,7 +49,6 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
     for name, step in pipeline.steps:
         if step is None or isinstance(step, str) and step == "passthrough":
             continue
-        check_is_fitted(step)
         fitted_names = getattr(step, "feature_names_in_", None)
         incoming = fitted_names if fitted_names is not None else previous_output
         aliases = {}
@@ -101,15 +100,29 @@ def print_fs_summary(
         if isinstance(summary_or_pipeline, pd.DataFrame)
         else make_fs_summary(summary_or_pipeline)
     )
-    table = Table()
-    table.add_column("Feature")
-    for name in summary.columns:
-        table.add_column(Text(str(name)))
+    console = Console() if console is None else console
+    table = Table(padding=(0, 1))
     states = {0: Text("dropped", style="red"), 1: Text("kept", style="green")}
     absent = Text("absent", style="dim")
+    state_width = max(text.cell_len for text in (*states.values(), absent))
+    headers = [Text(str(name)) for name in summary.columns]
+    table.add_column("Feature", overflow="fold")
+    for header in headers:
+        table.add_column(header, min_width=state_width, overflow="fold")
+    feature_width = len("Feature")
     for feature, *values in summary.itertuples(name=None):
+        label = Text(str(feature))
+        feature_width = max(feature_width, label.cell_len)
         table.add_row(
-            Text(str(feature)),
+            label,
             *(absent if pd.isna(value) else states[value] for value in values),
         )
-    (Console() if console is None else console).print(table)
+    if not console.is_terminal:
+        # Allow two padding cells per column and a border at each boundary.
+        table.width = (
+            feature_width
+            + sum(max(state_width, header.cell_len) for header in headers)
+            + 3 * len(table.columns)
+            + 1
+        )
+    console.print(table, crop=console.is_terminal)
