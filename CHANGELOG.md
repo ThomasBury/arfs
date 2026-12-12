@@ -2,7 +2,9 @@
 
 # Unreleased
 
-## Upgrading
+# 8.0.0
+
+## Upgrading to 8.0
 
 - ARFS requires Python 3.11 or later.
 - `make_fs_summary(pipeline)` returns a pandas DataFrame with features in its
@@ -28,6 +30,14 @@
   eligible = np.flatnonzero(np.isfinite(distances))
   indices = eligible[np.argsort(distances[eligible], kind="stable")[:n]]
   ```
+
+## Release details
+
+- `IntervalToMidpoint` and `PatsyTransformer` support pandas output through
+  `set_output(transform="pandas")`. `OrdinalEncoderPandas` can route sample
+  weights to the next pipeline step.
+- The benchmark suite includes a smoke profile and a committed 20-seed baseline
+  for comparing feature selectors. [Baseline report](benchmarks/results/baseline-8daac1e/summary.md).
 
 # 7.0.0
 
