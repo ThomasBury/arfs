@@ -2,7 +2,7 @@
 
 ## M01 — Reproducible pipelines, packaging and baseline benchmark
 
-- Status: in-progress
+- Status: ready-for-review
 - Risk: medium
 - Depends on: none
 - PR unit: M01
@@ -83,4 +83,5 @@
   - **Confirmed, fixed.** Narrow terminals could crop trailing selector columns. Tables that cannot fit all state columns are rendered at full width without cropping. The regression covers both terminal and redirected output at 80 columns.
   - **Confirmed, fixed.** A model after an unnamed array step could introduce all-NA placeholder rows. The summary now generates anonymous input rows only when the step can supply its output feature names. The model-input regression failed before the correction and passed afterwards.
 - The final summary corrections passed 12 focused checks each on Python 3.12 and Python 3.11 with minimum dependencies. Ruff lint passed, the frozen acceptance files are unchanged, and the benchmark files match `f3558d7`.
-- Next action: verify final hosted workflows after the two minor fixes, then stop at the maintainer PR gate.
+- The final implementation commit `f7be4f6e0b1433de0200b5aab6637c3dc9ddb7fa` passed [all six wheel jobs](https://github.com/ThomasBury/arfs/actions/runs/48972036286), [Ruff](https://github.com/ThomasBury/arfs/actions/runs/48972036337), and the [benchmark smoke job](https://github.com/ThomasBury/arfs/actions/runs/48972036350), including validation of the complete smoke output. The same 21 baseline files remain in Ruff's format-check output.
+- Next action: maintainer PR review of `feat/m01-reproducible-pipelines`. The reference branch `reference/gower-topn` is local. The draft PR description is under `.venv/arfs-m01/PR.md`.
