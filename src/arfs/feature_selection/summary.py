@@ -59,9 +59,8 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
         ):
             incoming = previous_output
             aliases = dict(zip(fitted_names, previous_output, strict=True))
-        if incoming is None:
-            incoming = [f"x{i}" for i in range(getattr(step, "n_features_in_", 0))]
-        features.update(dict.fromkeys(incoming))
+        if incoming is not None:
+            features.update(dict.fromkeys(incoming))
         try:
             outgoing = (
                 step.get_feature_names_out(previous_output)
@@ -73,6 +72,9 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
         except AttributeError:
             previous_output = None
             continue
+        if incoming is None:
+            incoming = [f"x{i}" for i in range(getattr(step, "n_features_in_", 0))]
+            features.update(dict.fromkeys(incoming))
         outgoing = [aliases.get(feature, feature) for feature in outgoing]
         values = dict.fromkeys(incoming, 0)
         values.update(dict.fromkeys(outgoing, 1))
@@ -106,10 +108,11 @@ def print_fs_summary(
     absent = Text("absent", style="dim")
     state_width = max(text.cell_len for text in (*states.values(), absent))
     headers = [Text(str(name)) for name in summary.columns]
-    table.add_column("Feature", overflow="fold")
+    feature_header = "Feature"
+    table.add_column(feature_header, min_width=len(feature_header), overflow="fold")
     for header in headers:
         table.add_column(header, min_width=state_width, overflow="fold")
-    feature_width = len("Feature")
+    feature_width = len(feature_header)
     for feature, *values in summary.itertuples(name=None):
         label = Text(str(feature))
         feature_width = max(feature_width, label.cell_len)
@@ -117,12 +120,13 @@ def print_fs_summary(
             label,
             *(absent if pd.isna(value) else states[value] for value in values),
         )
-    if not console.is_terminal:
-        # Allow two padding cells per column and a border at each boundary.
+    # Allow two padding cells per column and a border at each boundary.
+    frame_width = 3 * len(table.columns) + 1
+    minimum_width = len(feature_header) + state_width * len(headers) + frame_width
+    if not console.is_terminal or console.width < minimum_width:
         table.width = (
             feature_width
             + sum(max(state_width, header.cell_len) for header in headers)
-            + 3 * len(table.columns)
-            + 1
+            + frame_width
         )
-    console.print(table, crop=console.is_terminal)
+    console.print(table, crop=False)

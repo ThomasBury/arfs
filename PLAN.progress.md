@@ -26,6 +26,7 @@
 - Review round 3 reviewed `833ebd5bb501e9b3213dab3dc6d76d229fe539e0` using the same read-only settings after the full baseline was committed, exit 0. Output is in `.venv/arfs-m01/review/review-833ebd5.md`.
 - Review round 4 reviewed `d630a776c1e2064db0862fabfd880134fa99cfc6` at the maintainer's request using the same read-only settings, exit 0. Output is in `.venv/arfs-m01/review/review-d630a77.md`.
 - Review round 5 reviewed `f3558d72221f3e242e551afd900fc5fa75323123` using the same read-only settings, exit 0. Output is in `.venv/arfs-m01/review/review-f3558d7.md`.
+- Review round 6 reviewed `d5accdcf8502738d5956fe0ce63cea6c126a6196` using the same read-only settings, exit 0. Output is in `.venv/arfs-m01/review/review-d5accdc.md`.
 - Approved clarifications: recorded in `PLAN.md`. They apply to the summary API and its tests, weight routing, the scenario ground-truth check, benchmark comparability and the full baseline run.
 - Claude authorization: automatic approval review initially rejected the request. The maintainer then explicitly authorized the scoped transfer to Anthropic for acceptance-test design and the later read-only review. The test author received only the M01 plan excerpt, public API signatures and historical example inputs and outputs. The CLI confirmed plan permissions with all tools disabled.
 - Acceptance-test design: the initial Claude run produced no output before it was stopped. The streaming retry used `claude-opus-5-5` and reached its seven-minute timeout (exit 124) without returning test files. The retry now asks for one test file per fresh session at medium effort.
@@ -77,5 +78,9 @@
 - Round 5 findings and dispositions:
   - **Confirmed, fixed.** Checking every step with `check_is_fitted` rejected custom stateless transformers in fitted pipelines. The regression failed against the previous installed wheel. The summary now relies on the pipeline's fitted-state check and preserves `NotFittedError` from steps that report it through `get_feature_names_out`. The previous unfitted-pipeline regression still passes.
   - **Confirmed, fixed.** The previous wheel produced indistinguishable feature labels and truncated states at 80 columns. Terminal tables fold cells, and redirected tables use enough width for all names and states.
-- All ten focused summary tests passed on Python 3.12. Ruff lint passed and the frozen test and benchmark diffs were empty after the summary corrections.
-- Next action: verify hosted workflows and independent review for the summary corrections.
+- All ten focused summary tests passed on Python 3.12 and on Python 3.11 with minimum dependencies. `d5accdc` passed [all six wheel jobs](https://github.com/ThomasBury/arfs/actions/runs/48971420068), [Ruff](https://github.com/ThomasBury/arfs/actions/runs/48971420063), and the [benchmark smoke job](https://github.com/ThomasBury/arfs/actions/runs/48971420071).
+- Round 6 found two minor defects and no blocking or major findings:
+  - **Confirmed, fixed.** Narrow terminals could crop trailing selector columns. Tables that cannot fit all state columns are rendered at full width without cropping. The regression covers both terminal and redirected output at 80 columns.
+  - **Confirmed, fixed.** A model after an unnamed array step could introduce all-NA placeholder rows. The summary now generates anonymous input rows only when the step can supply its output feature names. The model-input regression failed before the correction and passed afterwards.
+- The final summary corrections passed 12 focused checks each on Python 3.12 and Python 3.11 with minimum dependencies. Ruff lint passed, the frozen acceptance files are unchanged, and the benchmark files match `f3558d7`.
+- Next action: verify final hosted workflows after the two minor fixes, then stop at the maintainer PR gate.

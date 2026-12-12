@@ -154,20 +154,45 @@ def test_summary_accepts_fitted_pipeline_with_custom_stateless_step():
     assert_frame_equal(fs.make_fs_summary(pipeline), expected)
 
 
-def test_summary_rendering_preserves_long_labels_in_redirected_output():
+def test_summary_omits_placeholder_rows_for_unnamed_model_input():
+    X = pd.DataFrame({"a": [0, 1, 2], "b": [3, 5, 4], "c": [2, 1, 3], "d": [1, 1, 1]})
+    pipeline = make_pipeline(
+        fs.UniqueValuesThreshold(),
+        StandardScaler(),
+        FunctionTransformer(np.tanh),
+        LinearRegression(),
+    ).fit(X, X["a"])
+
+    assert fs.make_fs_summary(pipeline).index.tolist() == X.columns.tolist()
+
+
+@pytest.mark.parametrize("terminal", [False, True])
+def test_summary_rendering_preserves_long_labels_in_narrow_console(terminal):
     features = [
         f"customer_account_balance_last_{months}_months" for months in (3, 6, 12)
     ]
+    steps = [
+        "missing",
+        "unique",
+        "cardinality",
+        "collinearity",
+        "encode",
+        "lowimp",
+        "leshy",
+        "grootcv",
+    ]
     summary = pd.DataFrame(
-        {f"step_{step}": [1, 0, pd.NA] for step in range(8)},
+        {step: [1, 0, pd.NA] for step in steps},
         index=features,
         dtype="Int8",
     )
     buffer = StringIO()
-    console = Console(file=buffer, width=80, force_terminal=False)
+    console = Console(file=buffer, width=80, force_terminal=terminal, color_system=None)
     fs.print_fs_summary(summary, console)
 
-    lines = buffer.getvalue().splitlines()
+    output = buffer.getvalue()
+    assert all(step in output for step in steps)
+    lines = output.splitlines()
     for feature, state in zip(features, ("kept", "dropped", "absent"), strict=True):
         matches = [line for line in lines if feature in line]
         assert len(matches) == 1, buffer.getvalue()
