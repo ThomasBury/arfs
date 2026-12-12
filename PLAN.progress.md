@@ -2,7 +2,7 @@
 
 ## M01 — Reproducible pipelines, packaging and baseline benchmark
 
-- Status: in-progress
+- Status: blocked
 - Risk: medium
 - Depends on: none
 - PR unit: M01
@@ -23,6 +23,7 @@
   - The median `arfs.association` import took 5.95 seconds across three fresh Python 3.12.7 processes using the locked wheel environment. All three loaded `lightgbm` and `matplotlib`. `shap` was absent in all three.
 - Review round 1 reviewed `981ae644ca05b5559a914f2cfe179649420170ae` using Claude Code at high effort in plan mode, exit 0. Output is in `.venv/arfs-m01/review/review-981ae64.md`.
 - Review round 2 reviewed `cb37713aeccd846f9e8de2d59177b2e28a014dd4` using the same read-only settings, exit 0. Output is in `.venv/arfs-m01/review/review-cb37713.md`.
+- Review round 3 reviewed `833ebd5bb501e9b3213dab3dc6d76d229fe539e0` using the same read-only settings after the full baseline was committed, exit 0. Output is in `.venv/arfs-m01/review/review-833ebd5.md`.
 - Approved clarifications: recorded in `PLAN.md`. They apply to the summary API and its tests, weight routing, the scenario ground-truth check, benchmark comparability and the full baseline run.
 - Claude authorization: automatic approval review initially rejected the request. The maintainer then explicitly authorized the scoped transfer to Anthropic for acceptance-test design and the later read-only review. The test author received only the M01 plan excerpt, public API signatures and historical example inputs and outputs. The CLI confirmed plan permissions with all tools disabled.
 - Acceptance-test design: the initial Claude run produced no output before it was stopped. The streaming retry used `claude-opus-5-5` and reached its seven-minute timeout (exit 124) without returning test files. The retry now asks for one test file per fresh session at medium effort.
@@ -52,6 +53,14 @@
   - **Rejected in part.** The initial clarifications were already in `6d1e938:PLAN.md`, including the weight scope, signal scenario check and manual full profile. **Confirmed and fixed in part.** CI now runs the validator in `tests/test_benchmark_harness.py` against the entire smoke result and generated report. The validator passed against the local revised run.
   - **Confirmed, improved.** The README now uses seeded MRMR and asserts identical support at each refit. The documentation and transformer checks passed, 62 tests total.
   - **Confirmed provenance gap, fixed.** Results record the installed ARFS build identity and archive hash when available. Before the final run, the runner verified the installed wheel's SHA256 `4feed1ed1bb36747b2bf45f2fe38fd3c5ed8bb53798a03f0534498c80c27a6d1` and compared all 19 packaged source and resource files byte for byte with `8daac1e`.
+- Round 3 findings and dispositions, corrected in `e64e608`:
+  - **Confirmed, fixed.** A nested pipeline can provide `get_feature_names_out` and raise `AttributeError` because a child cannot name its outputs. The regression failed against the previous installed wheel and passed with the correction. The summary skips that column and continues with subsequent steps.
+  - **Confirmed, fixed.** The Upgrading section now documents removal of the published `highlight_discarded` helper and gives terminal and HTML alternatives.
+  - **Confirmed, fixed.** The signal design test now checks all applicable regression, binary classification and Poisson tasks. The 21 ground-truth checks passed.
+  - **Confirmed, fixed.** The generated report discloses fixed LightGBM rounds for GrootCV and VariableImportance. It marks 37 exploratory cohorts in the tables. The raw baseline file and the benchmark measurement code are unchanged by this report revision.
+  - **Confirmed, open.** Final GitHub Actions wheel and smoke jobs require branch publication. The 15-minute hosted smoke timeout also covers environment setup and report validation.
+- The round 3 correction passed 106 focused source tests, including the new regressions and frozen acceptance suites. Ruff lint, lock validation, report regeneration and the complete revised smoke result validator returned 0.
 - The `981ae64` wheel passed all six local configurations. Each had two existing skips. Python 3.11 minimum passed 2,440 tests, and each other configuration passed 2,424. The `cb37713` Python 3.12 wheel passed 2,430 tests and two existing skips.
 - The corrected `5be12bd` wheel passed all six local configurations. `uv pip check`, the isolated installed-wheel import and metadata check, and `python -I -m pytest tests -q --tb=short -p no:cacheprovider` returned 0 for each environment. Python 3.11 minimum passed 2,447 tests. Python 3.11 through 3.14 locked and Python 3.15 with newer dependencies each passed 2,431 tests. Each configuration retained the same two skips. The frozen acceptance diff returned 0. Logs are under `.venv/arfs-m01/final-round2/`.
-- Next action: have the independent reviewer verify the final committed changes. Hosted verification requires authorization to publish the milestone branch.
+- The final `e64e608` wheel passed all six configurations with the same build, installation, metadata and pytest commands used for `5be12bd`. Python 3.11 minimum passed 2,458 tests, and each other configuration passed 2,442. Each retained the two existing skips. Ruff's format check identifies the same 21 files as on the base, and the final frozen acceptance diff is empty. Logs are under `.venv/arfs-m01/final-round3/`.
+- Next action: obtain authorization to publish `feat/m01-reproducible-pipelines` and verify the hosted installed-wheel and benchmark smoke workflows. The local branch and draft PR description are ready for this gate.
