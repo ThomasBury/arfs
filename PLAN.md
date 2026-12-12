@@ -56,8 +56,9 @@ and raises the Python floor. Depends on: none. PR unit: M01.
 - `arfs.feature_selection.print_fs_summary(summary_or_pipeline, console=None) -> None`
 - Removed: `arfs.sampling.gower_topn` and `arfs.sampling.smallest_indices`.
   `smallest_indices` has no other caller (`sampling.py:470-471`).
-- New, not shipped in the wheel: `benchmarks/selection.py` and `benchmarks/report.py`, plus
-  the dependency group `benchmark` (BorutaPy, powershap, feature-engine).
+- New, outside the wheel: `benchmarks/selection.py` and `benchmarks/report.py`,
+  the `benchmark` dependency group for BorutaPy and feature-engine, and a
+  separately locked environment for PowerShap.
 
 ### Acceptance criteria
 
@@ -150,10 +151,11 @@ they guard existing behaviour. The new tests in M01 are C, D, E and F.
    classification run where they apply.
 3. Methods: Leshy, GrootCV, BoostAGroota and VariableImportance; MRMR with
    k = the number of truly relevant features, reported separately as fixed-budget;
-   BorutaPy, powershap and feature-engine `ProbeFeatureSelection`; and scikit-learn permutation
+   BorutaPy, PowerShap and feature-engine `ProbeFeatureSelection`; and scikit-learn permutation
    importance on held-out rows, keeping features whose mean decrease minus 2 SD is above 0. If an
    outside tool cannot be installed on the benchmark Python, the report says so.
-   It is not silently dropped.
+   It is not silently dropped. Run PowerShap in its own locked benchmark
+   environment because its SHAP version requirement conflicts with ARFS's.
 4. Equal compute: methods that accept LightGBM share one configuration with
    `num_threads=1`. Set iteration counts so the total number of fitted trees
    is within ±10% across the methods compared at equal compute. Report methods
@@ -169,9 +171,10 @@ they guard existing behaviour. The new tests in M01 are C, D, E and F.
 
 ### Invariants
 - The selections of existing selectors do not change. `tests/test_known_truth.py` and every existing
-  test still pass without edits, except those deleted under E and the two Styler-specific tests in
-  `tests/test_dependency_apis.py` and `tests/test_glm_design.py`. Update those tests to assert the
-  table and rendering contract from C while preserving their pipeline assertions.
+  test still pass without edits, except those deleted under E and the Styler-specific assertions in
+  `tests/test_dependency_apis.py`, `tests/test_glm_design.py`, `tests/test_diagnostics.py` and
+  `tests/test_installed_package.py`. Update those assertions for the DataFrame and Rich behavior
+  while preserving pipeline, doctest and installed-wheel coverage.
 - EnetGLM and LassoFeatureSelection behaviour does not change.
 
 ### Verification
