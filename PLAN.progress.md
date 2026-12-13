@@ -94,7 +94,7 @@
 
 ## M02 — Shared shadow engine, evidence table and group selection
 
-- Status: in-progress
+- Status: blocked at the maintainer and follow-up review gates
 - Risk: high
 - Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
 - PR unit: M02
@@ -121,6 +121,10 @@
   - **Confirmed, pre-existing.** Sphinx has the same four substitution errors on base and candidate. Maintainer acceptance is pending.
 - Independently reproduced group support and transform failures for fitted columns labelled `None`, `pd.NA`, or `NaN`. Commit `47561f4` preserves the group's fitted labels and all members in support and output. The isolated wheel passed 38 focused tests. The registered data uses string column labels throughout, and this fix leaves its fitting and scoring logic unchanged.
 - The final review and combined M01–M02 review remain pending until the benchmark evidence and corrections are committed. Treat concurrent-run wall times as descriptive. The registered R1 runtime comparison uses serial measurements only if reached.
+- Checkpoint at `0368508`. The follow-up Claude `xhigh` review exited 1 with the subscription limit reached and a reset time of 16:30 Europe/Brussels. The output is stored in `.venv/arfs-m02/review-0368508.md`. The quality-first implementation skill requires a checkpoint at this point. A same-provider substitute requires maintainer approval.
+- `uv lock --check --offline`, `uv build --offline` and the installed-wheel dependency check passed for `0368508`. Python 3.11 minimum-dependency checks for the corrected output and benchmark rules passed all 18 cases. The post-review focused run passed 181 tests, including the frozen acceptance suite. The diagnostic comparison passed all 62 cases. The `0368508` wheel SHA-256 is `baa3838e8d052d0c9398057799aae9afa4c699df79b2099e076dee947a6310ad`.
+- Linux Python 3.11 locked and Python 3.12 locked both completed with 2,601 passes and two skips on `b13a804`. The exact `0368508` Python 3.12 full suite and the remaining `b13a804` Linux matrix runs were still active at the checkpoint. Hosted checks have not run for M02.
+- Stable evidence is committed under `benchmarks/results/m02-b5500ee/`. `decision/results.json` is the C6-only checkpoint with 200 successful rows. The remaining decision cohorts are held before launch. The full benchmark had recorded 351 of 4,140 successful cells at the checkpoint and continues in the detached `b5500ee` checkout. It writes its separate `full/` checkpoint and report on completion.
 - The maintainer chose plan mode. Claude Code 2.1.346 completed an independent read-only challenge at xhigh against `63be2b1`, exit 0. The output is stored locally in `.venv/arfs-m02/plan-challenge-63be2b1.md`. Its new simulation runs are challenge evidence and the draft does not use them to choose a default.
 - Plan challenge findings and dispositions.
   - **Confirmed.** Leshy's default reference is the configured percentile. At eight iterations, seven hits give a raw upper-tail probability of 0.03516 against the 0.00625 iteration cutoff. The revised draft specifies the actual rule, a feasible iteration cap and a separate default-settings panel.
@@ -130,4 +134,4 @@
   - **Confirmed with a different remedy.** Unequal widths can raise the shadow reference for singletons. The approved plan keeps the requested power check and compares to same-width shadows. It specifies multi-output aggregation, rejects missing members and counts both false groups and false features.
   - **Confirmed.** Fold index pairs carry no row-dependence metadata. Warn on custom folds, document Leshy's assumption and add benchmark cases with dependent predictors. Run the full benchmark with an installed wheel because the harness rejects editable installs.
   - **Kept as one PR.** Use sequential verification checkpoints within M02. M01 is merged, and 8.0.0 had no remote tag or release at plan review. Publication timing remains a separate maintainer decision.
-- Next action: finish the local installed-wheel matrix and registered benchmark runs, adjudicate independent review findings, and prepare the human PR gate.
+- Next action: record the maintainer's C6 decision and disposition of the four pre-existing Sphinx errors. Resume independent review after the limit resets or with a maintainer-approved substitute. Verify the completed full benchmark and remaining matrix runs, then complete the approved decision evidence and combined review before the human PR gate.
