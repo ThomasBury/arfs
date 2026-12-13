@@ -25,6 +25,13 @@ benchmark dependencies and a separate output directory. Generate its report
 with the same ``report.py`` command. The registered full and decision runs
 are manual.
 
+For feature-mode equivalence, run `python -I benchmarks/shadow_diagnostics.py
+OUTPUT.json` from each installed wheel with the same locked dependencies and
+single-thread settings. Compare the saved captures with
+`python -I benchmarks/shadow_diagnostics.py CANDIDATE.json --reference M01.json`.
+Names, masks, ranks and missing positions must match exactly. Numeric scores
+and thresholds use absolute tolerance `1e-12` and zero relative tolerance.
+
 ## Data and costs
 
 Each seed generates a fresh dataset. Clustered data use held-out groups and

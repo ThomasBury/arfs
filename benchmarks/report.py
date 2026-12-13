@@ -1,6 +1,7 @@
 """Summarize committed benchmark results with seed bootstrap intervals."""
 
 import argparse
+import hashlib
 import json
 import sys
 from collections import defaultdict
@@ -213,6 +214,8 @@ def compare_baseline(rows):
 def render_decision(directory, payload):
     protocol, rows = payload["protocol"], payload["results"]
     result = evaluate(rows, protocol["seeds"])
+    report_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    result["report_sha256"] = report_sha
     (directory / "decisions.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
     )
@@ -223,6 +226,7 @@ def render_decision(directory, payload):
             f"ARFS source `{protocol['git_sha']}`. {len(rows)} recorded fits across seeds "
             f"{protocol['seeds'][0]}–{protocol['seeds'][-1]}."
         ),
+        f"Report SHA-256 `{report_sha}`.",
         "",
         f"**R1 recommendation** {result['recommendation']}.",
         "",
@@ -294,6 +298,7 @@ def render_decision(directory, payload):
         lines.extend(["", "## Unmatched or missing cohorts", ""])
         lines.extend(f"- {' / '.join(key)}" for key in sorted(unmatched))
     lines.extend(decision_metrics(rows))
+    lines.extend(decision_exploratory(rows))
     lines.extend(null_rates(rows))
     path = directory / "summary.md"
     path.write_text("\n".join(lines))
@@ -333,8 +338,8 @@ def decision_metrics(rows):
             "Its runtime includes repeated validation scoring. Held-out losses use task-specific units."
         ),
         "",
-        "| Panel | Scenario | Task | Method | Seeds | Feature recall | Group recall | Singleton recall | False features | False groups | Loss | Seconds | Peak MiB | Trees |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Panel | Scenario | Task | Method | Seeds | Exploratory | Feature recall | Group recall | Singleton recall | False features | False groups | Loss | Seconds | Peak MiB | Trees |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for key, cohort in sorted(groups.items()):
         values = []
@@ -344,8 +349,39 @@ def decision_metrics(rows):
                 row[metric] / scale for row in cohort if row.get(metric) is not None
             ]
             values.append(format_interval(interval(data) if data else None))
-        lines.append("| " + " | ".join([*key, str(len(cohort)), *values]) + " |")
+        exploratory = "Yes" if any(row.get("exploratory") for row in cohort) else ""
+        lines.append(
+            "| " + " | ".join([*key, str(len(cohort)), exploratory, *values]) + " |"
+        )
     return [*lines, ""]
+
+
+def decision_exploratory(rows):
+    reasons = set()
+    for row in rows:
+        fitted = set(row.get("fit_exploratory_reasons", ()))
+        for reason in row.get("exploratory", ()):
+            source = "Fit" if reason in fitted else "Benchmark"
+            reasons.add(
+                (
+                    row["panel"],
+                    row["scenario"],
+                    row["task"],
+                    row["method"],
+                    source,
+                    reason,
+                )
+            )
+    if not reasons:
+        return []
+    return [
+        "## Exploratory conditions",
+        "",
+        "| Panel | Scenario | Task | Method | Source | Reason |",
+        "| --- | --- | --- | --- | --- | --- |",
+        *("| " + " | ".join(reason) + " |" for reason in sorted(reasons)),
+        "",
+    ]
 
 
 def main():

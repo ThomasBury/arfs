@@ -174,7 +174,18 @@ def extra_paths():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--reference", type=Path, help="Compare two existing diagnostic captures."
+    )
     args = parser.parse_args()
+    if args.reference is not None:
+        reference = json.loads(args.reference.read_text())
+        candidate = json.loads(args.output.read_text())
+        compare(reference, candidate)
+        print(
+            f"Matched {len(reference['diagnostics'])} diagnostic records against {args.reference}"
+        )
+        return
     if not Path(arfs.__file__).is_relative_to(Path(sys.prefix)):
         raise ValueError(f"Expected a wheel install, got {arfs.__file__}")
     records = {**dict(smoke()), **dict(known_truth()), **dict(extra_paths())}
@@ -198,6 +209,47 @@ def main():
         + "\n"
     )
     print(f"Captured {len(records)} selector fits in {args.output}")
+
+
+def compare(reference, candidate):
+    reference_versions = {
+        name: version
+        for name, version in reference["versions"].items()
+        if name != "arfs"
+    }
+    candidate_versions = {
+        name: version
+        for name, version in candidate["versions"].items()
+        if name != "arfs"
+    }
+    if reference_versions != candidate_versions:
+        raise ValueError(
+            "Compare diagnostics captured with the same dependency versions."
+        )
+    expected, actual = reference["diagnostics"], candidate["diagnostics"]
+    if expected.keys() != actual.keys():
+        raise ValueError("Diagnostic captures have different cases.")
+    numeric = {"history", "fold_scores", "threshold"}
+    for case, before in expected.items():
+        after = actual[case]
+        if before.keys() != after.keys():
+            raise ValueError(f"Diagnostic fields differ for {case}.")
+        for name, value in before.items():
+            if name in numeric:
+                reference_values = np.asarray(value, dtype=float)
+                actual_values = np.asarray(after[name], dtype=float)
+                if reference_values.shape != actual_values.shape:
+                    raise ValueError(f"Diagnostic shape differs for {case}/{name}.")
+                np.testing.assert_allclose(
+                    actual_values,
+                    reference_values,
+                    rtol=0,
+                    atol=1e-12,
+                    equal_nan=True,
+                    err_msg=f"{case}/{name}",
+                )
+            elif value != after[name]:
+                raise ValueError(f"Diagnostic values differ for {case}/{name}.")
 
 
 if __name__ == "__main__":

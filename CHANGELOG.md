@@ -6,6 +6,8 @@
   decisions, importances, shadow references and resample statistics. Use
   keyword-only `groups` for fixed groups of columns and read `exploratory_reasons_`
   for conditions that limit interpretation. [Statistical specification](docs/statistical_spec.rst)
+- Leshy and GrootCV emit a `UserWarning` for non-uniform observation weights
+  or unequal group widths. GrootCV also warns when supplied custom folds.
 - GrootCV keeps selected values under their original feature names when
   scikit-learn is configured for pandas or Polars output.
 
