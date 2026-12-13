@@ -2,6 +2,43 @@
 
 # Unreleased
 
+# 8.0.0
+
+## Upgrading to 8.0
+
+- ARFS requires Python 3.11 or later.
+- `make_fs_summary(pipeline)` returns a pandas DataFrame with features in its
+  index and nullable `Int8` step columns. Read the values directly from the
+  DataFrame in place of `summary.data`. Use `print_fs_summary(summary)` to print
+  the kept, dropped and absent labels with Rich.
+- `arfs.feature_selection.summary.highlight_discarded` has been removed. Use
+  `print_fs_summary` for terminal colors. For styled HTML, install Jinja2
+  separately and use the returned DataFrame's `.style` accessor.
+- `gower_topn` and `smallest_indices` have been removed. For nearest neighbors
+  without an identifier key, compute the query distances and sort the finite
+  locations in input order for ties. Pass a one-row frame or array, converting
+  a Series with `query.to_frame().T`. The old implementation is preserved on
+  `reference/gower-topn` at `8daac1eadaf8a50423b77e62e64523221856da99`.
+  The recipe returns fewer than `n` positions when too few distances are finite.
+
+  ```python
+  import numpy as np
+
+  from arfs.sampling import gower_matrix
+
+  distances = gower_matrix(X, query)[:, 0]
+  eligible = np.flatnonzero(np.isfinite(distances))
+  indices = eligible[np.argsort(distances[eligible], kind="stable")[:n]]
+  ```
+
+## Release details
+
+- `IntervalToMidpoint` and `PatsyTransformer` support pandas output through
+  `set_output(transform="pandas")`. `OrdinalEncoderPandas` can route sample
+  weights to the next pipeline step.
+- The benchmark suite includes a smoke profile and a committed 20-seed baseline
+  for comparing feature selectors. [Baseline report](benchmarks/results/baseline-8daac1e/summary.md).
+
 # 7.0.0
 
 ## Upgrading to 7.0

@@ -46,9 +46,9 @@ Scikit-learn can reuse its local cache on later runs.
 
 Check that the review copy shows five Titanic splits before updating the
 classification notebook. Use that enabled run for the saved outputs.
-For a first-fit smoke test outside the checkout, install the
-`ARFS 5.0.1 release wheel <https://github.com/ThomasBury/arfs/releases/tag/5.0.1>`_
-in a fresh Python 3.12 environment and run the tutorial through its first fit.
+For a first-fit smoke test outside the checkout, install ARFS with
+``python -m pip install arfs`` in a fresh Python 3.12 environment and run the
+tutorial through its first fit.
 The regression and classification notebooks print the ARFS and Python versions
 used for their saved runs.
 

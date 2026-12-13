@@ -11,7 +11,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from arfs.feature_selection import make_fs_summary
+from arfs.feature_selection import make_fs_summary, print_fs_summary
 from arfs.feature_selection.lasso import EnetGLM, LassoFeatureSelection
 
 
@@ -242,7 +242,7 @@ def test_inference_before_fit_is_actionable(selector):
             model.get_feature_names_out()
 
 
-def test_real_pipeline_feature_names_summary_and_pandas_output():
+def test_real_pipeline_feature_names_summary_and_pandas_output(capsys):
     X, y, w = data()
     pipe = Pipeline(
         [
@@ -256,10 +256,13 @@ def test_real_pipeline_feature_names_summary_and_pandas_output():
     output = pipe.transform(X)
     assert_array_equal(output.columns, pipe.get_feature_names_out())
     summary = make_fs_summary(pipe)
-    assert_array_equal(summary.data.predictor, X.columns)
+    assert_array_equal(summary.index, X.columns)
     selector = pipe.named_steps["select"]
-    assert_array_equal(summary.data["select"], selector.support_.astype(int))
-    assert "background-color" in summary.to_html()
+    assert_array_equal(summary["scale"], np.ones(X.shape[1], dtype=int))
+    assert_array_equal(summary["select"], selector.support_.astype(int))
+    print_fs_summary(summary)
+    text = capsys.readouterr().out
+    assert all(name in text for name in ["Feature", "scale", "select", "kept"])
     with pytest.raises(ValueError, match="input_features"):
         selector.get_feature_names_out(["wrong", "b", "c"])
 

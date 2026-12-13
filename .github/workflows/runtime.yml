@@ -11,17 +11,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - python: "3.9"
-            dependencies: locked
-          - python: "3.9"
-            dependencies: minimum
-          - python: "3.10"
-            dependencies: locked
           - python: "3.11"
             dependencies: locked
+          - python: "3.11"
+            dependencies: minimum
           - python: "3.12"
             dependencies: locked
-          - python: "3.12"
+          - python: "3.13"
+            dependencies: locked
+          - python: "3.14"
+            dependencies: locked
+          - python: "3.15"
             dependencies: newer
     env:
       MPLBACKEND: Agg
@@ -46,9 +46,9 @@ jobs:
           if [ "${{ matrix.dependencies }}" = locked ]; then
             uv export --locked --group test --no-emit-project --output-file "$RUNNER_TEMP/requirements.txt"
           elif [ "${{ matrix.dependencies }}" = minimum ]; then
-            cp .github/requirements/runtime-minimum-py39.txt "$RUNNER_TEMP/requirements.txt"
+            cp .github/requirements/runtime-minimum-py311.txt "$RUNNER_TEMP/requirements.txt"
           else
-            cp .github/requirements/runtime-newer-py312.txt "$RUNNER_TEMP/requirements.txt"
+            cp .github/requirements/runtime-newer-py315.txt "$RUNNER_TEMP/requirements.txt"
           fi
       - name: Install wheel in a clean environment
         run: |
@@ -59,7 +59,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/run"
           cp -r tests "$RUNNER_TEMP/run/tests"
-          cp -r docs README.md CHANGELOG.md logo.png "$RUNNER_TEMP/run/"
+          cp -r benchmarks docs README.md CHANGELOG.md logo.png "$RUNNER_TEMP/run/"
           cd "$RUNNER_TEMP/run"
           "$RUNNER_TEMP/runtime/bin/python" -I -c 'import arfs, importlib.metadata as m, importlib.util as u, pathlib, sys; assert pathlib.Path(arfs.__file__).is_relative_to(pathlib.Path(sys.prefix)); assert arfs.__version__ == m.version("arfs"); assert u.find_spec("setuptools") is None; print(arfs.__version__, arfs.__file__)'
           "$RUNNER_TEMP/runtime/bin/python" -I -m pytest tests -q --tb=short -p no:cacheprovider

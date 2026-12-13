@@ -1,6 +1,7 @@
 """Real caller regressions for the supported dependency APIs."""
 
 import warnings
+from io import StringIO
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -8,14 +9,20 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal, assert_series_equal
+from rich.console import Console
 from scipy.stats import f_oneway
-from sklearn.pipeline import Pipeline
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.exceptions import NotFittedError
+from sklearn.feature_selection import VarianceThreshold
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.tree import DecisionTreeRegressor
 
 from arfs import association
 from arfs import feature_selection as fs
 from arfs.benchmark import sklearn_pimp_bench
-from arfs.preprocessing import OrdinalEncoderPandas
+from arfs.preprocessing import OrdinalEncoderPandas, PatsyTransformer
 
 
 def test_public_lasso_selector_fits():
@@ -27,7 +34,7 @@ def test_public_lasso_selector_fits():
     assert np.isfinite(model.best_estimator_.predict(X)).all()
 
 
-def test_summary_real_pipeline_renders_html():
+def test_summary_real_pipeline_renders_table(capsys):
     X = pd.DataFrame(
         {
             "missing": [np.nan] * 4,
@@ -45,19 +52,151 @@ def test_summary_real_pipeline_renders_html():
         ]
     )
     assert pipe.fit_transform(X).shape == (4, 0)
-    style = fs.make_fs_summary(pipe)
+    summary = fs.make_fs_summary(pipe)
     expected = pd.DataFrame(
         {
-            "predictor": X.columns,
-            "missing": [0.0, 1, 1, 1],
-            "unique": [np.nan, 0, 1, 1],
-            "encoder": [np.nan] * 4,
-            "last": [np.nan, np.nan, 0, 0],
-        }
+            "missing": [0, 1, 1, 1],
+            "unique": [pd.NA, 0, 1, 1],
+            "encoder": [pd.NA, pd.NA, 1, 1],
+            "last": [pd.NA, pd.NA, 0, 0],
+        },
+        index=X.columns.rename("feature"),
+        dtype="Int8",
     )
-    assert_frame_equal(style.data, expected, check_dtype=False)
-    html = style.to_html()
-    assert all(color in html for color in ["#ba0202", "#0c8a30", "#f57505"])
+    assert_frame_equal(summary, expected)
+    fs.print_fs_summary(summary)
+    text = capsys.readouterr().out
+    assert all(state in text for state in ["kept", "dropped", "absent"])
+
+
+def test_summary_preserves_feature_names_through_an_array_step():
+    X = pd.DataFrame({"a": [0, 1, 2], "b": [3, 5, 4], "c": [1, 1, 1]})
+    pipeline = Pipeline(
+        [
+            ("scale", StandardScaler()),
+            ("select", VarianceThreshold()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["a"])
+    summary = fs.make_fs_summary(pipeline)
+    assert pipeline[:-1].get_feature_names_out().tolist() == ["a", "b"]
+    assert summary.index.tolist() == ["a", "b", "c"]
+    assert summary["select"].tolist() == [1, 1, 0]
+
+
+def test_summary_preserves_array_aliases_through_patsy_and_a_later_step():
+    X = pd.DataFrame({"a": [0, 1, 2], "b": [3, 5, 4], "c": [1, 1, 1]})
+    pipeline = Pipeline(
+        [
+            ("select", VarianceThreshold()),
+            ("patsy", PatsyTransformer()),
+            ("drop_intercept", VarianceThreshold()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["a"])
+
+    assert pipeline[:2].get_feature_names_out().tolist() == ["Intercept", "a", "b"]
+    summary = fs.make_fs_summary(pipeline)
+    assert summary.index.tolist() == ["a", "b", "c", "Intercept"]
+    assert summary.loc[["a", "b", "Intercept"], "patsy"].tolist() == [1, 1, 1]
+    assert summary.loc[["a", "b", "Intercept"], "drop_intercept"].tolist() == [1, 1, 0]
+    assert pd.isna(summary.loc["c", "patsy"])
+
+
+def test_summary_skips_nested_pipeline_without_output_names():
+    X = pd.DataFrame({"a": [0.0, 1, 2, 3], "b": [1.0] * 4, "c": [3.0, 1, 2, 0]})
+    pipeline = Pipeline(
+        [
+            (
+                "preprocess",
+                make_pipeline(
+                    FunctionTransformer(np.log1p), fs.MissingValueThreshold()
+                ),
+            ),
+            ("select", fs.UniqueValuesThreshold()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["a"])
+
+    expected = pd.DataFrame(
+        {"select": [1, 0, 1]}, index=X.columns.rename("feature"), dtype="Int8"
+    )
+    assert_frame_equal(fs.make_fs_summary(pipeline), expected)
+
+
+def test_summary_rejects_unfitted_pipeline_ending_with_stateless_step():
+    pipeline = make_pipeline(fs.MissingValueThreshold(), FunctionTransformer())
+
+    with pytest.raises(NotFittedError):
+        fs.make_fs_summary(pipeline)
+
+
+def test_summary_accepts_fitted_pipeline_with_custom_stateless_step():
+    class Double(TransformerMixin, BaseEstimator):
+        def fit(self, X, y=None):
+            return self
+
+        def transform(self, X):
+            return X * 2
+
+    X = pd.DataFrame({"signal": [0, 1, 2], "constant": [1, 1, 1]})
+    pipeline = Pipeline(
+        [
+            ("select", fs.UniqueValuesThreshold()),
+            ("double", Double()),
+            ("model", LinearRegression()),
+        ]
+    ).fit(X, X["signal"])
+
+    expected = pd.DataFrame(
+        {"select": [1, 0]}, index=X.columns.rename("feature"), dtype="Int8"
+    )
+    assert_frame_equal(fs.make_fs_summary(pipeline), expected)
+
+
+def test_summary_omits_placeholder_rows_for_unnamed_model_input():
+    X = pd.DataFrame({"a": [0, 1, 2], "b": [3, 5, 4], "c": [2, 1, 3], "d": [1, 1, 1]})
+    pipeline = make_pipeline(
+        fs.UniqueValuesThreshold(),
+        StandardScaler(),
+        FunctionTransformer(np.tanh),
+        LinearRegression(),
+    ).fit(X, X["a"])
+
+    assert fs.make_fs_summary(pipeline).index.tolist() == X.columns.tolist()
+
+
+@pytest.mark.parametrize("terminal", [False, True])
+def test_summary_rendering_preserves_long_labels_in_narrow_console(terminal):
+    features = [
+        f"customer_account_balance_last_{months}_months" for months in (3, 6, 12)
+    ]
+    steps = [
+        "missing",
+        "unique",
+        "cardinality",
+        "collinearity",
+        "encode",
+        "lowimp",
+        "leshy",
+        "grootcv",
+    ]
+    summary = pd.DataFrame(
+        {step: [1, 0, pd.NA] for step in steps},
+        index=features,
+        dtype="Int8",
+    )
+    buffer = StringIO()
+    console = Console(file=buffer, width=80, force_terminal=terminal, color_system=None)
+    fs.print_fs_summary(summary, console)
+
+    output = buffer.getvalue()
+    assert all(step in output for step in steps)
+    lines = output.splitlines()
+    for feature, state in zip(features, ("kept", "dropped", "absent"), strict=True):
+        matches = [line for line in lines if feature in line]
+        assert len(matches) == 1, buffer.getvalue()
+        assert matches[0].count(state) == len(summary.columns)
 
 
 def test_benchmark_real_permutation_plot():

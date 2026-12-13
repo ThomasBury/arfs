@@ -19,6 +19,52 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
 
+def test_readme_pipeline_refits_and_prints_feature_summary(capsys):
+    readme = (ROOT / "README.md").read_text()
+    section = readme.split("## A reproducible selection pipeline", 1)[1]
+    code = section.split("```python\n", 1)[1].split("```", 1)[0]
+    namespace = {}
+    exec(compile(code, "README.md", "exec"), namespace)
+    first, second = namespace["first"], namespace["second"]
+    X_test = namespace["X_test"]
+    assert set(first[:-1].transform(X_test).columns) == {"signal", "segment"}
+    np.testing.assert_array_equal(
+        first["select"].get_support(), second["select"].get_support()
+    )
+    np.testing.assert_array_equal(namespace["predictions"], second.predict(X_test))
+    text = capsys.readouterr().out
+    assert all(
+        value in text for value in ["empty", "constant", "kept", "dropped", "absent"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("candidates", "query", "n", "expected"),
+    [
+        ([np.nan, 0.0, 2.0], 0.0, 2, [1, 2]),
+        ([np.nan, 0.0, 2.0], 0.0, 3, [1, 2]),
+        ([0.0, 1.0], np.nan, 0, []),
+        ([0.0, 1.0], np.nan, 1, []),
+    ],
+)
+def test_gower_upgrade_recipe_filters_undefined_distances(
+    candidates, query, n, expected
+):
+    changelog = (ROOT / "CHANGELOG.md").read_text()
+    examples = re.findall(
+        r"^  ```python\n(.*?)^  ```", changelog, re.MULTILINE | re.DOTALL
+    )
+    (recipe,) = (example for example in examples if "gower_matrix(X, query)" in example)
+    namespace = {
+        "X": pd.DataFrame({"x": candidates}),
+        "query": pd.DataFrame({"x": [query]}),
+        "n": n,
+    }
+    code = "\n".join(line.removeprefix("  ") for line in recipe.splitlines())
+    exec(compile(code, "CHANGELOG.md", "exec"), namespace)
+    assert namespace["indices"].tolist() == expected
+
+
 @pytest.mark.parametrize("notebook", ["arfs_classification", "arfs_regression"])
 def test_core_imports_need_no_optional_comparison_backends(notebook):
     run_tagged(notebook, ["setup"])

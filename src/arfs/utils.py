@@ -3,11 +3,8 @@
 from importlib.resources import files
 
 import joblib
-import lightgbm as lgb
-import matplotlib as mpl
 import numpy as np
 import pandas as pd
-from matplotlib import pyplot as plt
 from sklearn.compose import make_column_transformer
 from sklearn.datasets import fetch_openml, load_breast_cancer
 from sklearn.impute import SimpleImputer
@@ -86,8 +83,9 @@ def concat_or_group(col, x, max_length=25):
 
 def reset_plot():
     """Reset plot style"""
-    # plt.rcParams = plt.rcParamsDefault
-    mpl.rcParams.update(plt.rcParamsDefault)
+    import matplotlib as mpl
+
+    mpl.rcParams.update(mpl.rcParamsDefault)
 
 
 def set_my_plt_style(height=3, width=5, linewidth=2):
@@ -103,6 +101,9 @@ def set_my_plt_style(height=3, width=5, linewidth=2):
         fig width in inches (yeah they're still struggling with the metric system)
 
     """
+    import matplotlib as mpl
+    from matplotlib import pyplot as plt
+
     plt.style.use("fivethirtyeight")
     my_colors_list = qualitative_colors
     myorder = [2, 3, 4, 1, 0, 6, 5, 8, 9, 7]
@@ -373,8 +374,10 @@ def LightForestRegressor(n_feat, n_estimators=10):
         sklearn random forest estimator based on lightgbm
     """
 
+    from lightgbm import LGBMRegressor
+
     feat_frac = n_feat / (3 * n_feat)
-    return lgb.LGBMRegressor(
+    return LGBMRegressor(
         verbose=-1,
         force_col_wise=True,
         n_estimators=n_estimators,
@@ -401,8 +404,10 @@ def LightForestClassifier(n_feat, n_estimators=10):
     lightgbm classifier
         sklearn random forest estimator based on lightgbm
     """
+    from lightgbm import LGBMClassifier
+
     feat_frac = np.sqrt(n_feat) / n_feat
-    return lgb.LGBMClassifier(
+    return LGBMClassifier(
         verbose=-1,
         force_col_wise=True,
         n_estimators=n_estimators,
@@ -648,6 +653,8 @@ def plot_y_vs_X(X, y, ncols=2, figsize=(10, 10)):
     plt.figure
         The univariate plots y vs pred_i.
     """
+    from matplotlib import pyplot as plt
+
     n_cols_to_plot = X.shape[1]
     if (
         isinstance(ncols, (bool, np.bool_))

@@ -179,8 +179,9 @@ def test_bounded_docstring_examples_execute(example):
         selected = namespace["feat_selector"].selected_features_
         assert list(namespace["X_filtered"].columns) == list(selected)
     else:
-        table = namespace["fs_summary_df"].data
-        assert table.predictor.tolist() == list(namespace["X"].columns)
+        table = namespace["fs_summary_df"]
+        assert isinstance(table, pd.DataFrame)
+        assert table.index.tolist() == list(namespace["X"].columns)
         assert "lowimp" in table.columns
 
 
