@@ -372,12 +372,14 @@ class Leshy(SelectorMixin, BaseEstimator):
         self.n_features_in_ = X.shape[1]
         if self.n_estimators is not None and self.n_estimators != "auto":
             self.estimator_.set_params(n_estimators=self.n_estimators)
-        decisions, thresholds, history, windows = self._select_features(
-            X, y, sample_weight, groups
+        windows = np.zeros(X.shape[1] if groups is None else len(groups), dtype=int)
+        decisions, thresholds, history, final_threshold = self._select_features(
+            X, y, sample_weight, groups, windows
         )
+        windows[windows == 0] = len(history)
         self.n_iter_ = len(history)
         self.imp_real_hist = history if groups is None else None
-        self.sha_max = thresholds[-1] if groups is None else None
+        self.sha_max = final_threshold if groups is None else None
         confirmed, tentative = _get_confirmed_and_tentative(decisions)
         tentative = _select_tentative(tentative, history, thresholds)
         support, support_weak = self._calculate_support(
@@ -418,7 +420,7 @@ class Leshy(SelectorMixin, BaseEstimator):
             decisions,
             tentative,
             history,
-            thresholds,
+            np.asarray(thresholds),
             windows,
             reasons,
         )
@@ -715,8 +717,8 @@ class Leshy(SelectorMixin, BaseEstimator):
             ):
                 raise ValueError(f"{name} must be finite and in (0, {maximum}].")
 
-    def _select_features(self, X, y, sample_weight, groups):
-        """Fit fresh shadows until decisions resolve or the iteration limit is reached."""
+    def _select_features(self, X, y, sample_weight, groups=None, windows=None):
+        """Fit fresh shadows and record the first decision iteration when requested."""
         positions = None if groups is None else list(groups.values())
         widths = (
             np.ones(X.shape[1], dtype=int)
@@ -725,7 +727,6 @@ class Leshy(SelectorMixin, BaseEstimator):
         )
         decisions = np.zeros(len(widths), dtype=int)
         hits = np.zeros_like(decisions)
-        windows = np.zeros_like(decisions)
         thresholds, history = [], []
         with tqdm(
             total=self.max_iter, desc="Leshy iteration", disable=self.verbose <= 0
@@ -755,10 +756,10 @@ class Leshy(SelectorMixin, BaseEstimator):
                 thresholds.append(threshold)
                 self._assign_hits(hits, (real, shadow), threshold)
                 self._do_tests(decisions, hits, iteration)
-                windows[(windows == 0) & (decisions != 0)] = iteration
+                if windows is not None:
+                    windows[(windows == 0) & (decisions != 0)] = iteration
                 progress.update(1)
-        windows[windows == 0] = len(history)
-        return decisions, np.asarray(thresholds), np.asarray(history), windows
+        return decisions, thresholds, np.asarray(history), thresholds[-1]
 
     def _calculate_support(self, confirmed, tentative, n_feat):
         """
