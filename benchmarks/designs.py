@@ -22,6 +22,11 @@ SCENARIOS = (
     "temporal",
     "rare",
 )
+STRESS_SCENARIOS = ("clustered_noise", "temporal_noise")
+GROUP_SCENARIOS = ("group_correlated", "group_null", "group_singletons", "group_mixed")
+CLUSTERED_SCENARIOS = {"clustered", "clustered_noise"}
+TEMPORAL_SCENARIOS = {"temporal", "temporal_noise"}
+DEPENDENT_SCENARIOS = CLUSTERED_SCENARIOS | TEMPORAL_SCENARIOS
 
 
 class Design(NamedTuple):
@@ -39,12 +44,12 @@ def data(task, scenario, seed, rows):
     relevant = ({"x0"}, {"x1"})
     weights = groups = None
     noise = rng.normal(size=rows)
-    if scenario == "null":
+    if scenario in {"null", "group_null"}:
         signal = np.zeros(rows)
         relevant = ()
     elif scenario == "weak":
         signal = 0.6 * X.x0 + 0.45 * X.x1
-    elif scenario == "correlated":
+    elif scenario in {"correlated", "group_correlated"}:
         X["x2"] = X.x0 + 0.1 * rng.normal(size=rows)
         relevant = ({"x0", "x2"}, {"x1"})
     elif scenario == "high_cardinality_noise":
@@ -62,17 +67,24 @@ def data(task, scenario, seed, rows):
         rate = np.exp(0.6 * X.x0 + 0.4 * X.x1)
         y = pd.Series(rng.poisson(rate * weights) / weights)
         return Design(X, y, weights, groups, tuple(map(frozenset, relevant)))
-    elif scenario == "clustered":
+    elif scenario in CLUSTERED_SCENARIOS:
         groups = np.arange(rows) // 10
         effects = rng.normal(scale=0.5, size=groups[-1] + 1)
         noise += effects[groups]
         if task == "classification":
             signal += effects[groups]
-    elif scenario == "temporal":
+        if scenario == "clustered_noise":
+            X["x11"] = rng.normal(size=len(effects))[groups]
+    elif scenario in TEMPORAL_SCENARIOS:
         for t in range(1, rows):
             noise[t] += 0.8 * noise[t - 1]
         if task == "classification":
             signal += 0.4 * noise
+        if scenario == "temporal_noise":
+            dependent = rng.normal(size=rows)
+            for t in range(1, rows):
+                dependent[t] += 0.8 * dependent[t - 1]
+            X["x11"] = dependent
     elif scenario == "rare":
         # Allocate signal rows in both chronological partitions before splitting.
         X["x0"] = 0.0
@@ -97,15 +109,15 @@ def data(task, scenario, seed, rows):
 
 def split(task, scenario, seed, design):
     X, y, _, groups, _ = design
-    if scenario in {"temporal", "clustered"}:
+    if scenario in DEPENDENT_SCENARIOS:
         cv = TimeSeriesSplit(n_splits=3) if groups is None else GroupKFold(n_splits=4)
         train, test = list(cv.split(X, y, groups))[-1]
     else:
         cut = len(X) * 3 // 4
         train, test = np.arange(cut), np.arange(cut, len(X))
-    if scenario == "temporal":
+    if scenario in TEMPORAL_SCENARIOS:
         cv = TimeSeriesSplit(n_splits=3)
-    elif scenario == "clustered":
+    elif scenario in CLUSTERED_SCENARIOS:
         cv = GroupKFold(n_splits=3)
     elif task == "classification":
         cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=seed)
@@ -117,6 +129,42 @@ def split(task, scenario, seed, design):
         )
     )
     return train, test, folds
+
+
+def fixed_groups(scenario, columns):
+    """Declare benchmark groups independently of the ground-truth blocks."""
+    if scenario == "group_correlated":
+        groups = {"substitutes": ("x0", "x2")}
+    elif scenario in {"group_null", "group_singletons"}:
+        groups = {"noise_block": tuple(columns[4:])}
+    else:
+        groups = {"mixed_block": ("x0", "x2", "x3"), "noise_block": ("x4", "x5")}
+
+    assigned = {column for members in groups.values() for column in members}
+    groups.update((column, (column,)) for column in columns if column not in assigned)
+    return dict(sorted(groups.items(), key=lambda item: columns.get_loc(item[1][0])))
+
+
+def group_metrics(selected, declared, relevant):
+    selected = set(selected)
+    truth = set().union(*relevant)
+    selected_groups = sum(selected.issuperset(members) for members in declared.values())
+    false_groups = sum(
+        selected.issuperset(members) and truth.isdisjoint(members)
+        for members in declared.values()
+    )
+    signal_singletons = {
+        members[0]
+        for members in declared.values()
+        if len(members) == 1 and members[0] in truth
+    }
+    return {
+        "selected_groups": selected_groups,
+        "false_groups": false_groups,
+        "singleton_recall": len(selected & signal_singletons) / len(signal_singletons)
+        if signal_singletons
+        else None,
+    }
 
 
 def selection_metrics(selected, relevant):

@@ -2,6 +2,11 @@
 
 # Unreleased
 
+- Leshy and GrootCV share shadow generation and expose `evidence_` with
+  decisions, importances, shadow references and resample statistics. Use
+  keyword-only `groups` for fixed groups of columns and read `exploratory_reasons_`
+  for conditions that limit interpretation. [Statistical specification](docs/statistical_spec.rst)
+
 # 8.0.0
 
 ## Upgrading to 8.0

@@ -2,10 +2,12 @@
 
 import argparse
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
-import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from decisions import evaluate, interval
 
 METRICS = (
     ("recall", "Recall"),
@@ -20,13 +22,8 @@ METRICS = (
 )
 
 
-def interval(values):
-    values = np.asarray(values, dtype=float)
-    boot = (
-        np.random.default_rng(42).choice(values, size=(2_000, len(values))).mean(axis=1)
-    )
-    low, high = np.quantile(boot, [0.025, 0.975])
-    return float(values.mean()), float(low), float(high)
+def format_interval(result):
+    return "NA" if result is None else "{:.3g} [{:.3g}, {:.3g}]".format(*result)
 
 
 def comparison_group(method, rows, seed_count, target):
@@ -43,6 +40,8 @@ def comparison_group(method, rows, seed_count, target):
 def render(directory):
     payload = json.loads((directory / "results.json").read_text())
     protocol = payload["protocol"]
+    if protocol["profile"] == "decision":
+        return render_decision(directory, payload)
     groups = defaultdict(list)
     unavailable = set()
     exploratory = set()
@@ -135,10 +134,218 @@ def render(directory):
             for scenario, method, reason in sorted(exploratory)
         )
         lines.append("")
+    lines.extend(null_rates(payload["results"]))
+    if protocol["profile"] == "full":
+        lines.extend(compare_baseline(payload["results"]))
 
     path = directory / "summary.md"
     path.write_text("\n".join(lines))
     return path
+
+
+def null_rates(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        if (
+            row["status"] == "ok"
+            and row["scenario"] in {"null", "group_null"}
+            and "false_selections" in row
+        ):
+            key = row.get("panel", ""), row["scenario"], row["task"], row["method"]
+            groups[key].append(row["false_selections"])
+    if not groups:
+        return []
+    lines = [
+        "## Null runs with a selection",
+        "",
+        "| Panel | Scenario | Task | Method | Runs with a selection | Runs | Share |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for (panel, scenario, task, method), counts in sorted(groups.items()):
+        any_selected = sum(count > 0 for count in counts)
+        lines.append(
+            f"| {panel or 'Established'} | {scenario} | {task} | {method} | {any_selected} | {len(counts)} | {any_selected / len(counts):.1%} |"
+        )
+    return [*lines, ""]
+
+
+def compare_baseline(rows):
+    baseline_path = (
+        Path(__file__).resolve().parent / "results/baseline-8daac1e/results.json"
+    )
+    baseline = json.loads(baseline_path.read_text())["results"]
+
+    def key(row):
+        return tuple(row[name] for name in ("method", "scenario", "task", "seed"))
+
+    before = {key(row): row for row in baseline if row["status"] == "ok"}
+    common = defaultdict(list)
+    for row in rows:
+        previous = before.get(key(row))
+        if row["status"] == "ok" and previous is not None:
+            common[row["method"], row["task"]].append((row, previous))
+
+    lines = [
+        "## Established M01 baseline",
+        "",
+        (
+            "Each row compares common scenario, task and seed cells with the M01 results. "
+            "The loss column uses the units of its task."
+        ),
+        "",
+        "| Method | Task | Common cells | Changed selections | Mean change in false selections | Mean change in loss |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for (method, task), pairs in sorted(common.items()):
+        changed = sum(a["selected"] != b["selected"] for a, b in pairs)
+        false = sum(
+            a["false_selections"] - b["false_selections"] for a, b in pairs
+        ) / len(pairs)
+        loss = sum(a["held_out_loss"] - b["held_out_loss"] for a, b in pairs) / len(
+            pairs
+        )
+        lines.append(
+            f"| {method} | {task} | {len(pairs)} | {changed} | {false:.3g} | {loss:.3g} |"
+        )
+    return [*lines, ""]
+
+
+def render_decision(directory, payload):
+    protocol, rows = payload["protocol"], payload["results"]
+    result = evaluate(rows, protocol["seeds"])
+    (directory / "decisions.json").write_text(
+        json.dumps(result, indent=2, allow_nan=False) + "\n"
+    )
+    lines = [
+        "# Shadow selection decisions",
+        "",
+        (
+            f"ARFS source `{protocol['git_sha']}`. {len(rows)} recorded fits across seeds "
+            f"{protocol['seeds'][0]}–{protocol['seeds'][-1]}."
+        ),
+        "",
+        f"**R1 recommendation** {result['recommendation']}.",
+        "",
+        (
+            "Each interval is paired by scenario, task and seed. Scenario-task differences "
+            "are averaged within each seed before bootstrapping. Differences are Leshy minus "
+            "GrootCV. Loss differences are divided by the common all-feature loss for each fit."
+        ),
+        "",
+        "| Panel | Decision | Recall | False features | Normalized loss | Serial seconds |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    unmatched = set()
+    for panel, outcome in result["panels"].items():
+        metrics = outcome.get("intervals", {})
+        values = [
+            format_interval(metrics.get(metric))
+            for metric in (
+                "recall",
+                "false_selections",
+                "held_out_loss",
+                "serial_wall_seconds",
+            )
+        ]
+        lines.append(
+            "| "
+            + " | ".join([panel, outcome.get("winner", outcome["status"]), *values])
+            + " |"
+        )
+        unmatched.update(tuple(key) for key in outcome.get("unmatched", ()))
+
+    retirement = result["retire_boostagroota"]
+    reason = retirement.get("reason", "registered margins and cohort comparisons")
+    action = (
+        "Deprecation meets the registered criteria"
+        if retirement["eligible"]
+        else "Keep BoostAGroota"
+    )
+    lines.extend(["", "## R2 BoostAGroota", "", f"{action} ({reason}).", ""])
+    if retirement.get("margins"):
+        lines.extend(
+            [
+                "| Trees | Family | Degradation metric | Paired interval | Margin | Met |",
+                "| --- | --- | --- | --- | --- | --- |",
+            ]
+        )
+        for panel, family, metric, summary, limit, passed in retirement["margins"]:
+            lines.append(
+                f"| {panel} | {family} | {metric} | {format_interval(summary)} | {limit} | {'Yes' if passed else 'No'} |"
+            )
+        lines.append("")
+    lines.extend(f"- {blocker}" for blocker in retirement.get("blockers", ()))
+    lines.extend(
+        [
+            "",
+            "## Singleton recall beside a large noise group",
+            "",
+            "Differences are grouped minus individual at 192 trees. The lower bound must reach −0.05.",
+            "",
+            "| Method | Paired interval | Decision |",
+            "| --- | --- | --- |",
+        ]
+    )
+    for method, power in result["group_power"].items():
+        status = "Pass" if power["passes"] else "Maintainer decision required"
+        lines.append(f"| {method} | {format_interval(power['interval'])} | {status} |")
+        unmatched.update(tuple(key) for key in power["unmatched"])
+    if unmatched:
+        lines.extend(["", "## Unmatched or missing cohorts", ""])
+        lines.extend(f"- {' / '.join(key)}" for key in sorted(unmatched))
+    lines.extend(decision_metrics(rows))
+    lines.extend(null_rates(rows))
+    path = directory / "summary.md"
+    path.write_text("\n".join(lines))
+    return path
+
+
+def decision_metrics(rows):
+    metrics = (
+        "recall",
+        "group_recall",
+        "singleton_recall",
+        "false_selections",
+        "false_groups",
+        "held_out_loss",
+        "wall_seconds",
+        "peak_rss_bytes",
+        "trees_fitted",
+    )
+    groups = defaultdict(list)
+    for row in rows:
+        if row["status"] != "ok":
+            continue
+        key = row["panel"], row["scenario"], row["task"], row["method"]
+        if row["method"] == "GroupedPermutation":
+            for mode, comparison in row["comparisons"].items():
+                groups[(*key[:3], f"GroupedPermutation ({mode} count)")].append(
+                    {**row, **comparison}
+                )
+        else:
+            groups[key].append(row)
+    lines = [
+        "",
+        "## Scenario and method results",
+        "",
+        (
+            "Grouped permutation takes the same number of ranked groups as the named SHAP fit. "
+            "Its runtime includes repeated validation scoring. Held-out losses use task-specific units."
+        ),
+        "",
+        "| Panel | Scenario | Task | Method | Seeds | Feature recall | Group recall | Singleton recall | False features | False groups | Loss | Seconds | Peak MiB | Trees |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for key, cohort in sorted(groups.items()):
+        values = []
+        for metric in metrics:
+            scale = 1024**2 if metric == "peak_rss_bytes" else 1
+            data = [
+                row[metric] / scale for row in cohort if row.get(metric) is not None
+            ]
+            values.append(format_interval(interval(data) if data else None))
+        lines.append("| " + " | ".join([*key, str(len(cohort)), *values]) + " |")
+    return [*lines, ""]
 
 
 def main():

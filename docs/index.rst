@@ -39,6 +39,7 @@ inside each training split and reuse them to transform held-out rows. Use
 
    Introduction
    Methods overview
+   statistical_spec
    workflows
    modules
 

@@ -1,0 +1,116 @@
+"""Shared operations for shadow columns and their evidence."""
+
+from collections.abc import Mapping, Sequence
+from numbers import Integral
+
+import numpy as np
+import pandas as pd
+
+
+def permute_groups(frame, groups, names, rng):
+    """Draw one positional row permutation per group, preserving column dtypes."""
+    names = iter(names)
+    columns = {}
+    for members in groups:
+        order = rng.permutation(len(frame))
+        for member in members:
+            columns[next(names)] = frame.iloc[:, member].array.take(order)
+    return pd.DataFrame(columns, index=frame.index)
+
+
+def resolve_groups(columns, groups):
+    """Validate declared groups and return their members as fitted positions."""
+    if groups is None:
+        return None
+    if not columns.is_unique or not isinstance(groups, Mapping):
+        raise ValueError(
+            "Group selection requires unique input columns and a group mapping."
+        )
+
+    resolved = {}
+    assigned = set()
+    for name, members in groups.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError("Group names must be nonempty strings.")
+        if (
+            not isinstance(members, Sequence)
+            or isinstance(members, (str, bytes, bytearray))
+            or not len(members)
+        ):
+            raise ValueError(
+                f"Group {name!r} must contain a nonempty sequence of columns."
+            )
+        positions = []
+        for member in members:
+            try:
+                position = columns.get_loc(member)
+            except (KeyError, TypeError, pd.errors.InvalidIndexError) as error:
+                raise ValueError(
+                    f"Group member {member!r} is absent from the fitted input."
+                ) from error
+            if not isinstance(position, Integral) or position in assigned:
+                raise ValueError(
+                    f"Group member {member!r} must identify one unassigned fitted column."
+                )
+            assigned.add(position)
+            positions.append(position)
+        resolved[name] = tuple(sorted(positions))
+
+    for position, column in enumerate(columns):
+        if position not in assigned:
+            if column in resolved:
+                raise ValueError(
+                    f"Group name {column!r} collides with an implicit singleton."
+                )
+            resolved[column] = (position,)
+    return dict(sorted(resolved.items(), key=lambda group: group[1][0]))
+
+
+def column_units(groups, n_columns):
+    """Map each fitted column to its group for expanding selection and ranks."""
+    units = np.empty(n_columns, dtype=int)
+    for unit, members in enumerate(groups.values()):
+        units[list(members)] = unit
+    return units
+
+
+def evidence_frame(columns, groups, **metrics):
+    if groups is None:
+        units = {"feature": columns}
+    else:
+        units = {
+            "group": list(groups),
+            "members": [tuple(columns.take(members)) for members in groups.values()],
+        }
+    return pd.DataFrame({**units, **metrics})
+
+
+def exploratory_reasons(weights, groups, *, custom_folds=False):
+    reasons = []
+    if custom_folds:
+        reasons.append("GrootCV uses custom folds. Row exchangeability is unverified.")
+    if weights is not None and np.ptp(weights) > 0:
+        reasons.append(
+            "Non-uniform observation weights can change the effect of row shuffling."
+        )
+    if groups is not None and len({len(members) for members in groups.values()}) > 1:
+        reasons.append("Unequal group widths use separate shadow references.")
+    return reasons
+
+
+def by_width(groups):
+    """Collect positions of groups having the same column count."""
+    widths = {}
+    for unit, members in enumerate(groups):
+        widths.setdefault(len(members), []).append(unit)
+    return widths
+
+
+def shadow_positions(groups, offset):
+    """Return the positions occupied by consecutive shadow groups."""
+    positions = []
+    for members in groups:
+        end = offset + len(members)
+        positions.append(tuple(range(offset, end)))
+        offset = end
+    return positions

@@ -17,6 +17,7 @@ from pathlib import Path
 from time import perf_counter
 from urllib.parse import unquote, urlsplit
 
+import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.inspection import permutation_importance
@@ -35,7 +36,18 @@ from arfs.preprocessing import OrdinalEncoderPandas
 HERE = Path(__file__).resolve().parent
 # Python -I excludes the script directory as well as PYTHONPATH.
 sys.path.insert(0, str(HERE))
-from designs import SCENARIOS, data, selection_metrics, split
+from decisions import MATCHED_PANELS, PANELS, SELECTORS, collect, recommendation
+from designs import (
+    DEPENDENT_SCENARIOS,
+    GROUP_SCENARIOS,
+    SCENARIOS,
+    STRESS_SCENARIOS,
+    data,
+    fixed_groups,
+    group_metrics,
+    selection_metrics,
+    split,
+)
 from learners import (
     TREE_BUDGET,
     estimator,
@@ -45,8 +57,10 @@ from learners import (
     tree_counts,
 )
 
-PROFILES = {"smoke": (2, 800), "full": (20, 2400)}
+PROFILES = {"smoke": (2, 800), "full": (20, 2400), "decision": (20, 2400)}
 SMOKE_SCENARIOS = ("null", "signal", "mixed", "poisson")
+DECISION_SEEDS = tuple(range(100, 120))
+LESHY_DECISION_ITERATIONS = 12
 METHODS = (
     "Leshy",
     "GrootCV",
@@ -76,7 +90,56 @@ SCORES = {
 }
 
 
+def decision_cells(seeds=DECISION_SEEDS):
+    rows = PROFILES["decision"][1]
+    for panel in PANELS:
+        for scenario in (*SCENARIOS, *STRESS_SCENARIOS):
+            if panel == "defaults" and scenario in STRESS_SCENARIOS:
+                continue
+            tasks = (
+                ("poisson",)
+                if scenario == "poisson"
+                else ("regression", "classification")
+            )
+            methods = (*SELECTORS, "BoostAGroota") if panel != "defaults" else SELECTORS
+            for task in tasks:
+                for seed in seeds:
+                    for method in methods:
+                        yield {
+                            "panel": panel,
+                            "scenario": scenario,
+                            "task": task,
+                            "seed": seed,
+                            "method": method,
+                            "rows": rows,
+                        }
+    for scenario in GROUP_SCENARIOS:
+        for task in ("regression", "classification"):
+            for seed in seeds:
+                for method in SELECTORS:
+                    yield {
+                        "panel": "groups",
+                        "scenario": scenario,
+                        "task": task,
+                        "seed": seed,
+                        "method": method,
+                        "rows": rows,
+                    }
+                    if scenario == "group_singletons":
+                        yield {
+                            "panel": "group_features",
+                            "scenario": scenario,
+                            "task": task,
+                            "seed": seed,
+                            "method": method,
+                            "rows": rows,
+                        }
+
+
 def cells(profile):
+    if profile == "decision":
+        yield from decision_cells()
+        return
     seeds, rows = PROFILES[profile]
     for scenario in SMOKE_SCENARIOS if profile == "smoke" else SCENARIOS:
         tasks = (
@@ -103,13 +166,49 @@ def predict_loss(
     else:
         model = DummyClassifier() if task == "classification" else DummyRegressor()
     model.fit(X_fit, y_train, sample_weight=w_train)
+    return score_loss(task, model, X_eval, y_test, w_test)
+
+
+def score_loss(task, model, X, y, weights):
     if task == "classification":
-        return log_loss(
-            y_test, model.predict_proba(X_eval), labels=[0, 1], sample_weight=w_test
-        )
-    predicted = model.predict(X_eval)
+        return log_loss(y, model.predict_proba(X), labels=[0, 1], sample_weight=weights)
+    predicted = model.predict(X)
     loss = mean_poisson_deviance if task == "poisson" else mean_squared_error
-    return loss(y_test, predicted, sample_weight=w_test)
+    return loss(y, predicted, sample_weight=weights)
+
+
+def permutation_loss(task, model, X, y, weights, members, rng, repeats):
+    """Mean loss after jointly permuting the supplied validation columns."""
+    shuffled = X.copy()
+    losses = []
+    for _ in range(repeats):
+        order = rng.permutation(len(X))
+        for column in members:
+            shuffled[column] = X[column].array.take(order)
+        losses.append(score_loss(task, model, shuffled, y, weights))
+    return float(np.mean(losses))
+
+
+def grouped_permutation(task, seed, X, y, weights, folds, groups, repeats=5):
+    """Rank declared groups by validation loss increase with fixed fold models."""
+    rng = np.random.default_rng(seed)
+    scores = dict.fromkeys(groups, 0.0)
+    for train, valid in folds:
+        model = estimator(task, seed, 192 // len(folds))
+        model.fit(
+            X.iloc[train],
+            y.iloc[train],
+            sample_weight=None if weights is None else weights[train],
+        )
+        X_val, y_val = X.iloc[valid], y.iloc[valid]
+        w_val = None if weights is None else weights[valid]
+        baseline = score_loss(task, model, X_val, y_val, w_val)
+        for group, members in groups.items():
+            perturbed = permutation_loss(
+                task, model, X_val, y_val, w_val, members, rng, repeats
+            )
+            scores[group] += (perturbed - baseline) / len(folds)
+    return dict(sorted(scores.items(), key=lambda item: -item[1]))
 
 
 def numeric_codes(X):
@@ -122,7 +221,43 @@ def numeric_codes(X):
     )
 
 
-def select(method, task, seed, X, y, weights, folds, n_relevant):
+def decision_selector(method, task, seed, panel, folds, groups):
+    if panel == "defaults":
+        if method == "Leshy":
+            return Leshy(estimator(task, seed, 100), random_state=seed)
+        return GrootCV(
+            objective=objective(task),
+            folds=folds,
+            n_jobs=1,
+            lgbm_params={"seed": seed},
+            random_state=seed,
+        )
+
+    budget = int(panel) if panel in MATCHED_PANELS else 192
+    if method == "Leshy":
+        return Leshy(
+            estimator(task, seed, budget // LESHY_DECISION_ITERATIONS),
+            max_iter=LESHY_DECISION_ITERATIONS,
+            random_state=seed,
+            groups=groups,
+        )
+    if method == "GrootCV":
+        options = dict(parameters(task, seed), num_iterations=budget // len(folds))
+        return GrootCV(
+            objective=objective(task),
+            folds=folds,
+            n_iter=1,
+            n_jobs=1,
+            lgbm_params=options,
+            random_state=seed,
+            groups=groups,
+        )
+    return BoostAGroota(
+        estimator(task, seed, budget // 6), iters=6, max_rounds=1, random_state=seed
+    )
+
+
+def select(method, task, seed, X, y, weights, folds, n_relevant, fit_reasons):
     if method == "Leshy":
         selector = Leshy(estimator(task, seed, 12), max_iter=8, random_state=seed)
     elif method == "GrootCV":
@@ -196,7 +331,9 @@ def select(method, task, seed, X, y, weights, folds, n_relevant):
             importance.importances_mean > 2 * importance.importances_std
         ].tolist()
 
-    return list(selector.fit(X, y, sample_weight=weights).get_feature_names_out())
+    selector.fit(X, y, sample_weight=weights)
+    fit_reasons.extend(getattr(selector, "exploratory_reasons_", ()))
+    return list(selector.get_feature_names_out())
 
 
 def powershap(task, seed, X, y, folds):
@@ -231,6 +368,7 @@ def run_cell(cell):
         cell[key] for key in ("scenario", "task", "seed", "method")
     )
     design = data(task, scenario, seed, cell["rows"])
+    panel = cell.get("panel")
     X, y, weights, _, relevant = design
     train, test, folds = split(task, scenario, seed, design)
     encoder = OrdinalEncoderPandas(return_pandas_categorical=True)
@@ -242,10 +380,11 @@ def run_cell(cell):
     y_train, y_test = y.iloc[train], y.iloc[test]
     truth = set().union(*relevant)
     exploratory = []
+    fit_reasons = []
     consumes_weights = method not in {"BorutaPy", "PowerShap", "ProbeFeatureSelection"}
     if weights is not None and not consumes_weights:
         exploratory.append("selector does not consume observation weights")
-    if scenario in {"clustered", "temporal"} and method not in {
+    if scenario in DEPENDENT_SCENARIOS and method not in {
         "MRMR",
         "VariableImportance",
     }:
@@ -259,18 +398,89 @@ def run_cell(cell):
             stacklevel=2,
         )
 
+    def loss(columns):
+        return predict_loss(
+            task, seed, X_train, X_test, y_train, y_test, w_train, w_test, columns
+        )
+
+    declared = (
+        fixed_groups(scenario, X_train.columns)
+        if panel in {"groups", "group_features"}
+        else None
+    )
     with redirect_stdout(sys.stderr):
+        if method == "GroupedPermutation":
+            started = perf_counter()
+            ranks = grouped_permutation(
+                task, seed, X_train, y_train, w_train, folds, declared
+            )
+            elapsed = perf_counter() - started
+            peak = peak_rss_bytes()
+            comparisons = {}
+            for selector, count in cell["selected_group_counts"].items():
+                kept = set().union(
+                    *(set(declared[group]) for group in list(ranks)[:count])
+                )
+                selected = [column for column in X_train if column in kept]
+                comparisons[selector] = {
+                    "selected": selected,
+                    **selection_metrics(selected, relevant),
+                    **group_metrics(selected, declared, relevant),
+                    "held_out_loss": loss(selected),
+                }
+            return {
+                **cell,
+                "status": "ok",
+                "ranks": ranks,
+                "wall_seconds": elapsed,
+                "peak_rss_bytes": peak,
+                "comparisons": comparisons,
+                "exploratory": exploratory,
+                "train_rows": len(train),
+                "inner_training_rows": [len(indices) for indices, _ in folds],
+                "declared_groups": declared,
+            }
         if method == "PowerShap":
             measurement = powershap(task, seed, X_train, y_train, folds)
         else:
+            shapes = set()
             with tree_counts(
-                fixed_rounds=method in {"GrootCV", "VariableImportance"}
+                fixed_rounds=panel != "defaults"
+                and method in {"GrootCV", "VariableImportance"},
+                training_shapes=shapes if panel else None,
             ) as counts:
                 started = perf_counter()
                 try:
-                    selected = select(
-                        method, task, seed, X_train, y_train, w_train, folds, len(truth)
-                    )
+                    if panel:
+                        fit_folds = (
+                            None
+                            if panel == "defaults"
+                            and scenario not in DEPENDENT_SCENARIOS
+                            else folds
+                        )
+                        fitted = decision_selector(
+                            method,
+                            task,
+                            seed,
+                            panel,
+                            fit_folds,
+                            declared if panel == "groups" else None,
+                        )
+                        fitted.fit(X_train, y_train, sample_weight=w_train)
+                        selected = list(fitted.get_feature_names_out())
+                        fit_reasons.extend(getattr(fitted, "exploratory_reasons_", ()))
+                    else:
+                        selected = select(
+                            method,
+                            task,
+                            seed,
+                            X_train,
+                            y_train,
+                            w_train,
+                            folds,
+                            len(truth),
+                            fit_reasons,
+                        )
                 except ModuleNotFoundError as error:
                     if error.name not in {"boruta", "feature_engine"}:
                         raise
@@ -281,18 +491,15 @@ def run_cell(cell):
                     "peak_rss_bytes": peak_rss_bytes(),
                     "trees_fitted": sum(counts),
                 }
+                if panel:
+                    measurement["fit_shapes"] = sorted(shapes)
         if measurement.get("status") == "unavailable":
             return {**cell, **measurement}
         selected = measurement["selected"]
         if len(set(selected)) != len(selected) or not set(selected).issubset(X.columns):
             raise ValueError(f"Invalid selection for {cell}: {selected}")
 
-        def loss(columns):
-            return predict_loss(
-                task, seed, X_train, X_test, y_train, y_test, w_train, w_test, columns
-            )
-
-        return {
+        result = {
             **cell,
             **measurement,
             **selection_metrics(selected, relevant),
@@ -300,8 +507,15 @@ def run_cell(cell):
             "held_out_loss": loss(selected),
             "all_features_loss": loss(X.columns.tolist()),
             "true_features_loss": loss([name for name in X if name in truth]),
-            "exploratory": exploratory,
+            "exploratory": exploratory + fit_reasons,
         }
+        if panel:
+            result.update(train_rows=len(train), fit_exploratory_reasons=fit_reasons)
+        if declared is not None:
+            result.update(
+                group_metrics(selected, declared, relevant), declared_groups=declared
+            )
+        return result
 
 
 def metadata(profile):
@@ -323,6 +537,8 @@ def metadata(profile):
         "selection.py",
         "designs.py",
         "learners.py",
+        "decisions.py",
+        "report.py",
         "powershap/runner.py",
         "powershap/uv.lock",
     )
@@ -338,11 +554,14 @@ def metadata(profile):
     module = Path(arfs.__file__).resolve()
     prefix = Path(sys.prefix).resolve()
     installed = module.is_relative_to(prefix)
-    if profile == "full" and not installed:
-        raise ValueError("The full benchmark requires an installed ARFS wheel.")
-    return {
+    if profile in {"full", "decision"} and not installed:
+        raise ValueError(f"The {profile} benchmark requires an installed ARFS wheel.")
+    protocol = {
         "profile": profile,
         "seeds_per_cell": PROFILES[profile][0],
+        "seeds": list(
+            DECISION_SEEDS if profile == "decision" else range(PROFILES[profile][0])
+        ),
         "git_sha": sha,
         "arfs_build": {
             "version": package.version,
@@ -364,6 +583,24 @@ def metadata(profile):
         "workers": 1 if profile == "smoke" else min(os.cpu_count() or 1, 4),
         "tree_budget": TREE_BUDGET,
     }
+    if profile == "decision":
+        protocol.update(
+            tree_budgets=list(map(int, MATCHED_PANELS)),
+            fit_settings={
+                "Leshy": {
+                    "max_iter": LESHY_DECISION_ITERATIONS,
+                    "alpha": 0.05,
+                    "perc": 90,
+                },
+                "GrootCV": {"folds_per_fit": 3, "fixed_rounds": True},
+                "BoostAGroota": {"iters": 6, "max_rounds": 1},
+                "GroupedPermutation": {"repeats": 5, "trees_per_fold": 64},
+            },
+            registration_sha256=hashlib.sha256(
+                (HERE / "DECISIONS.md").read_bytes()
+            ).hexdigest(),
+        )
+    return protocol
 
 
 def run(profile, output):
@@ -374,7 +611,13 @@ def run(profile, output):
     env = dict(os.environ, **THREADS)
 
     def cell_key(row):
-        return row["scenario"], row["task"], row["seed"], row["method"]
+        return (
+            row.get("panel"),
+            row["scenario"],
+            row["task"],
+            row["seed"],
+            row["method"],
+        )
 
     with (
         (output / "workers.log").open("a") as log,
@@ -410,28 +653,89 @@ def run(profile, output):
                 text=True,
                 capture_output=True,
                 env=env,
-                timeout=180,
+                timeout=900 if cell.get("panel") == "defaults" else 180,
                 check=False,
             )
 
-        pending = (cell for cell in cells(profile) if cell_key(cell) not in completed)
-        processed = len(records)
-        while batch := list(islice(pending, protocol["workers"])):
-            for cell, proc in zip(batch, executor.map(run_worker, batch), strict=True):
+        def execute(jobs):
+            pending = (cell for cell in jobs if cell_key(cell) not in completed)
+            processed = len(records)
+            while batch := list(islice(pending, protocol["workers"])):
+                for cell, proc in zip(
+                    batch, executor.map(run_worker, batch), strict=True
+                ):
+                    log.write(proc.stderr)
+                    key = cell_key(cell)
+                    if proc.returncode:
+                        log.flush()
+                        checkpoint()
+                        raise RuntimeError(
+                            f"Benchmark worker failed for {key}. See {log.name}."
+                        )
+                    records[key] = json.loads(proc.stdout)
+                    processed += 1
+                    if processed % len(METHODS) == 0:
+                        checkpoint()
+
+        execute(cells(profile))
+        if profile == "decision":
+            checkpoint()
+            execute(permutation_cells(records))
+            checkpoint()
+            cohorts = collect(records.values())
+            serial_panels = {
+                panel
+                for panel in PANELS
+                if recommendation(cohorts, protocol["seeds"], panel)["status"]
+                == "serial runtime required"
+            }
+            for cell in cells(profile):
+                if (
+                    cell["panel"] not in serial_panels
+                    or cell["method"] not in SELECTORS
+                    or cell["scenario"] not in SCENARIOS
+                ):
+                    continue
+                row = records[cell_key(cell)]
+                if "serial_wall_seconds" in row:
+                    continue
+                proc = run_worker(cell)
                 log.write(proc.stderr)
-                key = cell_key(cell)
                 if proc.returncode:
-                    log.flush()
-                    checkpoint()
                     raise RuntimeError(
-                        f"Benchmark worker failed for {key}. See {log.name}."
+                        f"Serial benchmark worker failed for {cell_key(cell)}. See {log.name}."
                     )
-                records[key] = json.loads(proc.stdout)
-                processed += 1
-                if processed % len(METHODS) == 0:
-                    checkpoint()
+                measured = json.loads(proc.stdout)
+                if any(
+                    measured[key] != row[key] for key in ("trees_fitted", "selected")
+                ):
+                    raise ValueError(
+                        f"Serial run changed the fitted outcome for {cell_key(cell)}."
+                    )
+                row["serial_wall_seconds"] = measured["wall_seconds"]
+                checkpoint()
         checkpoint()
     return destination
+
+
+def permutation_cells(records):
+    """Use each group's SHAP selection size to evaluate its paired ranking."""
+    for (panel, scenario, task, seed, method), row in list(records.items()):
+        if panel != "groups" or method != "Leshy":
+            continue
+        counts = {
+            name: records[(panel, scenario, task, seed, name)]["selected_groups"]
+            for name in SELECTORS
+        }
+        yield {
+            "panel": panel,
+            "scenario": scenario,
+            "task": task,
+            "seed": seed,
+            "method": "GroupedPermutation",
+            "rows": row["rows"],
+            "selected_group_counts": counts,
+        }
 
 
 def main():

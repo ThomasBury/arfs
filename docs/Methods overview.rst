@@ -110,6 +110,20 @@ selected features, so refit and check downstream results.
 - Shadows are drawn once per fit and shared by every fold.
 - This empirical comparison does not establish calibrated false-discovery control.
 
+Fixed groups and selection evidence
+-----------------------------------
+
+Leshy and GrootCV expose ``evidence_`` after fitting. Read the decision and
+shadow reference together with the importance and selection frequency.
+For columns that should enter or leave a model together, pass a mapping such
+as ``groups={"demographics": ["age", "income"]}``. Use the names that arrive
+at the selector after upstream pipeline steps. Each unlisted column forms a
+singleton. The selectors still transform individual columns, with a shared
+decision for every member of a group.
+
+Read :doc:`statistical_spec` for the decision rules, the interpretation of
+the evidence columns and the conditions that emit exploratory warnings.
+
 Pass an integer ``random_state`` to replay selector shadows and GrootCV's
 default repeated folds. Leshy also draws integer learner seeds. BoostAGroota
 preserves the learner's seed: set that seed separately for reproducible
