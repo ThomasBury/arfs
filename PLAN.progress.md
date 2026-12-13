@@ -2,7 +2,7 @@
 
 ## M01 — Reproducible pipelines, packaging and baseline benchmark
 
-- Status: ready-for-review
+- Status: merged
 - Risk: medium
 - Depends on: none
 - PR unit: M01
@@ -90,4 +90,24 @@
   - **Confirmed, fixed.** Polars output could assign renamed input columns to the wrong fitted names. The installed-wheel probe reproduced the swapped values with Polars 2.2.0. The transformer now checks fitted names before wrapping either pandas or Polars output. The same probe verifies correct output on matching inputs and the default output behavior. [Finding](https://github.com/ThomasBury/arfs/pull/85#discussion_r4900855422).
   - **Confirmed, fixed.** The previous Intel macOS Python 3.11 lock selected llvmlite 0.36.0 and Numba 0.53.1, and binary-only installation failed. The platform-specific lock constraint selects Numba 0.62.1, llvmlite 0.45.1 and NumPy 2.3.5. `uv lock --check` passed with uv 0.12.15. A binary-only install into a temporary target from Linux downloaded and installed all 35 locked Intel macOS runtime dependencies. The Linux probe did not execute Mac binaries. Runtime pins matched the previous lock across 24 other platform and Python combinations. [Finding](https://github.com/ThomasBury/arfs/pull/85#discussion_r4900855446), [Numba release notes](https://numba.readthedocs.io/en/stable/release/0.62.0-notes.html).
 - The rebuilt wheel passed 149 focused tests across the benchmark harness, transformers and frozen acceptance suites. Ruff lint passed, the formatter flagged the same 21 files as on the base, and the frozen test and baseline result diffs were empty.
-- Next action: verify the PR follow-up commit in GitHub and leave the merge decision to the maintainer. The reference branch `reference/gower-topn` is local.
+- [PR #85](https://github.com/ThomasBury/arfs/pull/85) merged into `main` at `63be2b1773f66b2b45f3e4c8c942457edc483ee7`. The merge tree matches the reviewed head `80b11b4b7c74554d951664892e3b2e4e9f811d44`, which passed all 16 CI jobs and the local Python 3.12 installed-wheel suite with 2,450 passed and two skips. All three review threads were resolved. The reference branch `reference/gower-topn` is local. [Checks](https://github.com/ThomasBury/arfs/pull/85/checks), [Codex](https://github.com/ThomasBury/arfs/pull/85#issuecomment-7660809808), [CodeRabbit](https://github.com/ThomasBury/arfs/runs/150817786108).
+
+## M02 — Shared shadow engine, evidence table and group selection
+
+- Status: in-progress
+- Risk: high
+- Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
+- PR unit: M02
+- Base and branch: `63be2b1773f66b2b45f3e4c8c942457edc483ee7`, `feat/m02-shared-shadow-engine`.
+- The maintainer approved M02 as written and authorized Claude to design acceptance tests from the approved M02 requirements, public interfaces and baseline test evidence, and to review the committed M02 and combined M01–M02 diffs and relevant source.
+- Checks on the prospective base: `uv lock --check --offline` with uv 0.12.15 → 0. `ruff check --no-cache .` with Ruff 0.17.0 → 0. `python -I -m pytest tests/test_known_truth.py -q --tb=short -p no:cacheprovider` against the installed 8.0.0 wheel with the same source tree → 0, 12 passed. The baseline files match `f3558d7`. [Installed wheels](https://github.com/ThomasBury/arfs/actions/runs/49099184440), [Ruff](https://github.com/ThomasBury/arfs/actions/runs/49099184412), [benchmark smoke](https://github.com/ThomasBury/arfs/actions/runs/49099184428).
+- The maintainer chose plan mode. Claude Code 2.1.346 completed an independent read-only challenge at xhigh against `63be2b1`, exit 0. The output is stored locally in `.venv/arfs-m02/plan-challenge-63be2b1.md`. Its new simulation runs are challenge evidence and the draft does not use them to choose a default.
+- Plan challenge findings and dispositions.
+  - **Confirmed.** Leshy's default reference is the configured percentile. At eight iterations, seven hits give a raw upper-tail probability of 0.03516 against the 0.00625 iteration cutoff. The revised draft specifies the actual rule, a feasible iteration cap and a separate default-settings panel.
+  - **Confirmed.** The current report uses per-method intervals. Across the original classification cells, a paired seed bootstrap of Leshy minus BoostAGroota loss gives a mean of about 0.00322 with an interval above zero. Restricting the same calculation to matched cohorts gives about −0.00021 with an interval spanning zero. BoostAGroota missed the budget in four cells, including both null cases. The revised draft registers cohorts and paired differences, holds out fresh seeds and requires complete matched evidence and explicit quality margins.
+  - **Confirmed.** Private helper patches in existing tests constrain the extraction, and the smoke JSON lacks full diagnostics. Keep the existing fit paths and test seams. Capture diagnostics in the same environment from the merged wheel and preserve the original assertions.
+  - **Confirmed.** The selector arguments and evidence window needed definitions. Propose keyword-only groups on the two named selectors, exact evidence rules and tests for both fit paths. In particular, Leshy's tentative state follows its weak-feature support and the p-value uses the deciding iteration.
+  - **Confirmed with a different remedy.** Unequal widths can raise the shadow reference for singletons. The approved plan keeps the requested power check and compares to same-width shadows. It specifies multi-output aggregation, rejects missing members and counts both false groups and false features.
+  - **Confirmed.** Fold index pairs carry no row-dependence metadata. Warn on custom folds, document Leshy's assumption and add benchmark cases with dependent predictors. Run the full benchmark with an installed wheel because the harness rejects editable installs.
+  - **Kept as one PR.** Use sequential verification checkpoints within M02. M01 is merged, and 8.0.0 had no remote tag or release at plan review. Publication timing remains a separate maintainer decision.
+- Next action: capture M01 diagnostics and freeze the independently written acceptance tests.
