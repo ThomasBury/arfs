@@ -436,6 +436,8 @@ class Leshy(SelectorMixin, BaseEstimator):
         check_is_fitted(self, "support_")
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        if self.imp_real_hist is None:
+            return X[pd.Index(self.selected_features_, dtype=object, tupleize_cols=False)]
         return X[self.selected_features_]
 
     @mpl.rc_context(PLT_PARAMS)
@@ -1857,11 +1859,12 @@ class GrootCV(SelectorMixin, BaseEstimator):
 
         feature_names = X.columns.to_numpy()
         selected_features = selected_features.to_numpy()
-        support = np.asarray([c in selected_features for c in feature_names])
         if groups is None:
+            support = np.asarray([c in selected_features for c in feature_names])
             units = cv_df.set_index("feature").loc[feature_names]
             ranking_absolutes = list(units["Med"].sort_values(ascending=False).index)
         else:
+            support = X.columns.isin(selected_features)
             units = cv_df
             expanded = units["Med"].to_numpy()[column_units(groups, len(feature_names))]
             ranking_absolutes = feature_names[
@@ -1924,6 +1927,8 @@ class GrootCV(SelectorMixin, BaseEstimator):
         check_is_fitted(self)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        if self.cv_df is None:
+            return X[pd.Index(self.selected_features_, dtype=object, tupleize_cols=False)]
         if _transform_output(self) in ("pandas", "polars"):
             # The output adapter assigns names in support-mask order.
             return X[self.get_feature_names_out()]
@@ -2199,7 +2204,7 @@ def _reduce_vars_lgb_cv(
         selected = X.columns[support[column_units(groups, X.shape[1])]]
         df = pd.DataFrame(scores[:, :n_groups].T, columns=fold_names)
         df["Med"] = real_medians
-        return pd.Series(selected), df, references
+        return selected, df, references
 
     df = (
         pd.DataFrame(

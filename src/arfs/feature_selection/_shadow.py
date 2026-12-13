@@ -76,10 +76,10 @@ def column_units(groups, n_columns):
 
 def evidence_frame(columns, groups, **metrics):
     if groups is None:
-        units = {"feature": columns}
+        units = {"feature": pd.Series(columns, dtype=object)}
     else:
         units = {
-            "group": list(groups),
+            "group": pd.Series(list(groups), dtype=object),
             "members": [tuple(columns.take(members)) for members in groups.values()],
         }
     return pd.DataFrame({**units, **metrics})
