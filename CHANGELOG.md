@@ -6,6 +6,8 @@
   decisions, importances, shadow references and resample statistics. Use
   keyword-only `groups` for fixed groups of columns and read `exploratory_reasons_`
   for conditions that limit interpretation. [Statistical specification](docs/statistical_spec.rst)
+- GrootCV keeps selected values under their original feature names when
+  scikit-learn is configured for pandas or Polars output.
 
 # 8.0.0
 

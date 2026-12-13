@@ -76,6 +76,7 @@ from statsmodels.stats.multitest import fdrcorrection
 from tqdm.auto import tqdm
 
 from ..utils import (
+    _transform_output,
     check_if_tree_based,
     get_pandas_cat_codes,
     is_catboost,
@@ -1923,6 +1924,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
         check_is_fitted(self)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        if _transform_output(self) in ("pandas", "polars"):
+            # The output adapter assigns names in support-mask order.
+            return X[self.get_feature_names_out()]
         return X[self.selected_features_]
 
     def __sklearn_tags__(self):
