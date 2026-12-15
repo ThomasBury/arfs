@@ -231,8 +231,7 @@ def test_real_groot_folds_and_plot_use_original_feature_identity(monkeypatch):
     ):
         assert frame.columns.equals(validation.columns)
         assert frame.columns.is_unique and len(frame.columns) == 2 * len(X.columns)
-        roles = [frame.columns.get_loc(col) for col in category_cols]
-        assert roles == [0, 2, 3, 5]
+        assert category_cols == [0, 2, 3, 5]
         for batch in [frame, validation]:
             positions = (batch.index.to_numpy() - 20) // 3
             assert_array_equal(batch.iloc[:, 0], encoded_cat[positions])
@@ -248,7 +247,7 @@ def test_real_groot_folds_and_plot_use_original_feature_identity(monkeypatch):
             **kwargs,
         )
         infos = result.dump_model()["feature_infos"]
-        assert all(infos[col]["values"] for col in category_cols)
+        assert all(infos[frame.columns[pos]]["values"] for pos in category_cols)
         assert infos["num"]["values"] == []
         recorded.append(list(category_cols))
         return result

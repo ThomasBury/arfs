@@ -1,6 +1,6 @@
 # ARFS plan: reproducible pipelines and a shared shadow engine
 
-Status: **M01 approved. M02 remains a draft awaiting maintainer approval.**
+Status: **M01 merged. M02 approved.**
 Source: maintainer decisions of 2026-12-11, after a Claude redesign proposal and one
 Codex (gpt-6.2-sol, high) review round. Base commit: `8daac1e` (ARFS 7.0.0).
 
@@ -192,115 +192,274 @@ Release note: C1 and E are breaking changes, so M01 needs a major version. The r
 
 ## M02: Shared shadow engine, evidence table and group selection
 
-Risk: **high**: core numerical logic and public API. Depends on: M01 merged,
-with its baseline results committed. PR unit: M02.
+**Approved by the maintainer.** M02 is high risk because it changes core
+numerical logic and the public API. It builds on merged M01 at
+`63be2b1773f66b2b45f3e4c8c942457edc483ee7`. M02 remains one PR unit.
 
 ### Order of work
-1. **Write the statistical specification first** (S1): `docs/statistical_spec.rst`.
-   It covers the Leshy mode (a binomial hit test of each feature against the maximum
-   shadow per iteration, with FDR or Bonferroni correction; the guarantee is nominal
-   because iterations reuse the same data), the GrootCV mode (an empirical rule:
-   median across folds ≥ max shadow median / cutoff; no error-rate guarantee, and
-   the error rate is reported empirically from the benchmark), and group mode (below).
-   It lists the exploratory conditions, at least: grouped or temporal folds with
-   row-wise shadows (as `allrelevant.py:1561` already warns), and native
-   importance in group mode.
-2. **Pre-register the decision rules below** in `benchmarks/DECISIONS.md`
-   before the full M02 benchmark runs. Changing them afterwards needs maintainer approval.
-3. Engine refactor, then the evidence table, then group mode, then the benchmark and the decisions.
 
-### Public interface (proposed: confirm at approval)
-- `arfs.feature_selection.ShadowSelector(mode=<benchmark winner>, ...,
-  groups=None, random_state=...)`: a single entry point. `mode` takes `"leshy"` or `"grootcv"`.
-  The exact parameter list is settled in `plan` mode. Alternative: keep only
-  the two classes and let "default" mean the documented recommendation.
-- `Leshy` and `GrootCV` keep their constructor signatures and defaults, and run on
-  the shared engine. `BoostAGroota` stays unchanged unless decision R2 retires it.
-- Fitted attribute `evidence_: pandas.DataFrame` on the engine-backed selectors.
-- `groups`: a mapping `{group_name: [column, ...]}`. Columns not listed are singleton groups.
-- Fitted attribute `exploratory_reasons_: list[str]`, empty when every assumption holds.
+1. Capture the merged M01 behavior from an installed wheel with the same locked
+   dependencies used for the candidate. Freeze independently authored acceptance
+   tests against this contract before changing production code.
+2. Write `docs/statistical_spec.rst` first. Describe each mode's permutation
+   scheme, null reference, decision rule, observed error metrics and assumptions.
+3. Share the common operations and demonstrate feature-mode equivalence.
+   Then add the evidence table, exploratory labels and group mode.
+4. Pre-register scenarios, seeds, fit parameters, eligibility checks and
+   decision rules in `benchmarks/DECISIONS.md` before running the fresh decision
+   seeds. Use development seeds for the budget and runtime pilot. Record a
+   duration estimate for the default-settings panel as well as the matched
+   runs. Changing the registered protocol requires maintainer approval and a
+   fresh decision seed range.
 
-### Acceptance criteria
+### Public interface
 
-**A. Shared engine (refactor)**
-1. A private module `arfs/feature_selection/_shadow.py` owns shadow creation (per
-   column and per group), fitting on each split, importance (SHAP through native
-   contributions, permutation and native importance), the SHAP row cap and
-   both decision rules. Leshy and GrootCV no longer duplicate this logic.
-2. Equivalence: for fixed seeds, refactored Leshy and GrootCV reproduce the base
-   commit's `support_`, ranking and importance arrays (to 1e-12) on the known-truth
-   designs and the smoke benchmark. Any divergence needs a written reason
-   (for example, a change in the order of RNG draws) and maintainer approval before merge.
-3. All existing Leshy and GrootCV tests pass unedited.
+- Keep `arfs.feature_selection.Leshy` and `arfs.feature_selection.GrootCV`.
+  Append `*, groups=None` to each constructor after its last current argument.
+  Keep the existing arguments, defaults and `fit(X, y, sample_weight=None)`
+  signatures. The benchmark determines the documented recommendation.
+- `groups=None` uses feature selection. A mapping of group names to sequences
+  of fitted column labels uses group selection. Unlisted columns become
+  singleton groups. An empty mapping requests all-singleton group mode.
+  Preserve the caller's mapping and member sequences. Validate them at fit.
+- Both selectors expose a fitted `evidence_: pandas.DataFrame` and
+  `exploratory_reasons_: list[str]` after a successful fit. `get_support()`,
+  `transform` and `get_feature_names_out()` continue to work on individual
+  columns. Keep each selector's failed-refit behavior and apply it to the new
+  fitted attributes.
+- In group mode, return selected columns in fitted input order and expand
+  `ranking_` and Leshy's `support_weak_` to the input columns in that order.
+  Use `evidence_` for grouped diagnostics.
+  `plot_importance()` raises a `ValueError` directing group users to that table.
+  The existing per-feature diagnostic histories stay available for feature fits.
+- `BoostAGroota` keeps its implementation and constructor. R2 can add a
+  deprecation warning and migration guidance.
 
-**B. Evidence table**
-1. `evidence_` has one row per feature, or per group in group mode, with columns `feature` (or
-   `group` and `members`), `decision` ∈ {confirmed, tentative, rejected},
-   `importance` (the mode's summary statistic), `shadow_reference` (the value it was
-   compared with), `selection_frequency` (the share of iterations or resamples beating the
-   shadow reference), `p_value` (Leshy mode; NaN in GrootCV mode), `n_resamples` and
-   `exploratory`.
-2. Invariant: `get_support()` equals the current `support_` semantics (confirmed
-   features, plus tentative ones when `keep_weak=True`), and is consistent row by row with
-   `decision`. In group mode, a feature is supported if and only if its group is.
-3. `evidence_` is identical across two fits with the same seed (single thread).
+### A. Shared engine and behavior preservation
 
-**C. Group selection (fixed groups)**
-1. Each group's shadow permutes the group's columns with one shared row
-   permutation, which keeps the dependence inside the group.
-2. A group's SHAP importance is the mean over explained rows of |Σ_{j∈g} φ_ij|,
-   compared with the same quantity for the shadow groups. The spec chooses the shadow
-   reference and justifies it, given that group sizes differ.
-3. Invalid input raises `ValueError`: an unknown column, a column in two groups, an empty group, or a
-   group made only of columns dropped by an earlier step.
-4. Benchmark scenarios added: blocks of correlated substitutes (group recall);
-   null data with one large noise group and many singleton noise columns; signal
-   singletons next to a large noise group (power must not drop below that of the run
-   without groups by more than the 95% interval); and mixed signal-plus-noise groups.
-5. Groups learned automatically from the association matrix are **out of scope**.
-   The docs name the open problems: asymmetric Theil's U, signed correlations, undefined pairs.
+1. Share shadow construction, SHAP reduction and group aggregation. Keep
+   mode-specific fitting, sampling and decisions. Leshy redraws shadows per
+   iteration and follows the current importance backend's split. GrootCV
+   draws shadows once per fit, slices them for each fold and explains a capped
+   sample of training rows. Preserve the existing SHAP, permutation and native
+   paths and the helper call sites used by existing tests.
+2. With fixed integer seeds and one thread, reproduce the M01 support masks,
+   selected names and order, rankings, Leshy importance histories and GrootCV
+   fold scores and medians on the known-truth and current smoke cases. Match masks,
+   labels, ranks and missing-value positions exactly. Use absolute tolerance
+   `1e-12` and relative tolerance zero for importance and threshold values.
+   Add same-environment comparisons for Leshy permutation, native importance,
+   early stopping and a non-LightGBM learner, and for multiclass contributions.
+   Capture diagnostic arrays separately because the benchmark stores selections.
+   Any divergence needs a cause and maintainer approval before merge.
+3. All existing Leshy, GrootCV and BoostAGroota tests pass unedited, including
+   the two frozen M01 test files.
 
-**D. Exploratory labelling**
-1. Each exploratory condition in the spec triggers a `UserWarning` naming the
-   assumption, adds an entry to `exploratory_reasons_` and sets `evidence_["exploratory"]`.
-   Each condition has a test.
+### B. Evidence table
 
-**E. Benchmark and decisions** (run the full profile on the M02 branch, compare with the M01 baseline)
-- **R1 Default mode.** Compare the Leshy and GrootCV modes at equal compute, with
-  lexicographic priority: (1) fewer false selections on null and noise columns; (2) higher
-  recall; (3) lower held-out loss; (4) lower runtime. A level counts only when its
-  difference is outside the 95% interval. The winner becomes the default `mode`. The
-  report, the docs method chooser and the CHANGELOG cite the result.
-- **R2 BoostAGroota.** Deprecate it (`FutureWarning`, removal planned for a later
-  major release, with a migration entry) only if, at equal compute, the default mode is not significantly worse
-  on false selections, recall or held-out loss in any scenario family (regression,
-  classification, weighted, clustered, temporal), and BoostAGroota is not
-  significantly better than both modes anywhere. Otherwise keep it, and record why.
-- Results are committed under `benchmarks/results/m02-<sha>/`, with `summary.md`.
+1. `evidence_` has one row per fitted feature in column order, or one row per
+   group ordered by its first fitted member. The columns are `feature` (or
+   `group` and `members`), `decision`, `importance`, `shadow_reference`,
+   `selection_frequency`, `p_value`, `n_resamples` and `exploratory`.
+   Store members as a tuple in fitted column order.
+2. In Leshy, use the iterations through the first formal accept or reject
+   decision, or the last iteration for a unit still undecided. In this window,
+   report median observed importance, median shadow percentile, iteration
+   count and the fraction of importances strictly above their iteration
+   reference. `p_value` is the raw upper tail
+   `binom.sf(hits - 1, n_resamples, 0.5)`. The specification covers the actual
+   `perc` threshold, both correction paths and the final median check.
+   Refits reuse data and exceeding the shadow percentile need not have
+   probability one half under the null. The probability is nominal. Report
+   observed false selections and the share of null runs selecting anything.
+3. In GrootCV, report the median normalized fold importance, the maximum
+   shadow median divided by `cutoff` and the number of folds actually used.
+   Frequency is the share of folds with positive importance at or above the
+   reported final reference. `p_value` is NaN. The empirical rule confirms a
+   unit with a positive median at or above the reference.
+4. Decisions are `confirmed`, `tentative` or `rejected`. Leshy labels the units
+   that pass the existing final weak-feature check as tentative. Other
+   unconfirmed units are rejected. GrootCV uses confirmed and rejected.
+   Support includes confirmed units and, when Leshy uses `keep_weak=True`,
+   tentative units. All members share their group's decision for support.
+   Identical single-thread fits with the same integer seed produce identical
+   evidence.
 
-### Invariants
-- The M01 pipeline contract tests pass for every engine-backed selector, including
-  `ShadowSelector` and group mode.
-- MRMR, VariableImportance, the threshold selectors, associations, EnetGLM and
-  LassoFeatureSelection do not change.
+### C. Fixed groups
 
-### Verification
+1. Draw one row permutation per shadow group and apply it positionally to
+   every member, preserving dtypes and dependence within the group. Leshy
+   doubles complete shadow groups within each width until at least five
+   shadows of that width are available, following the existing doubling rule.
+   GrootCV draws one shadow per group for the fit.
+2. Group selection uses SHAP. Sum signed member contributions within each
+   row and output, take the absolute value, sum across outputs and average
+   across explained rows. Reduce real and shadow groups the same way. GrootCV
+   normalizes their group scores by the combined fold total and preserves
+   finite zeros when the total is zero.
+3. Compare a group only with shadow groups of the same column count. Use the
+   Leshy percentile within that set on each iteration, or the largest
+   same-width shadow median divided by `cutoff` in GrootCV. Matching width
+   separates the singleton reference from large blocks. Dependence and the
+   learner can still affect the score distribution.
+4. Require a mapping with nonempty string group names and non-string sequences
+   of fitted column labels. A group fit raises `ValueError` before training for
+   nonunique input columns, malformed definitions, empty groups, duplicate
+   membership within or across groups, a group name colliding with an implicit
+   singleton, or any member absent from the fitted input, including a column
+   dropped upstream.
+   Leshy raises `ValueError` for `importance="native"` or `"pimp"` in group
+   mode. The same seed gives identical support in individual and
+   all-singleton group mode when using SHAP.
+5. Add known-truth designs with correlated substitutes, a large noise group
+   beside noise singletons, signal singletons next to a large noise group and
+   mixed signal-plus-noise groups. Retain the existing recall and false-feature
+   counts, including noise members in mixed selected groups. Report the false
+   group count as the number of selected declared groups with no true feature.
+   Keep the declared groups and ground-truth blocks distinct in the data.
+6. On the signal-singleton design, pair grouped and individual SHAP fits at
+   the 192-tree target on the fresh seeds. For each mode, require the lower
+   bound of the 95% interval for grouped minus individual singleton recall
+   to be at least −0.05. An inconclusive or failing comparison returns to the
+   maintainer.
+7. Leave association-based grouping for a later milestone. The docs describe
+   the open problems with asymmetric Theil's U, signs and undefined pairs.
+
+### D. Exploratory labelling
+
+1. Emit a `UserWarning` for each fitted condition, store its reason in
+   `exploratory_reasons_` and set `evidence_["exploratory"]` for the fit.
+   Conditions are user-supplied GrootCV folds, non-uniform sample weights and
+   unequal group widths. Custom fold index pairs carry no dependence metadata,
+   so the warning states that row exchangeability is unverified. Leshy
+   documents the exchangeability assumption for the rows passed to its
+   internal holdout.
+2. Test every warning and reason, including a default case with no extra
+   reasons. Document Leshy's nominal probability and GrootCV's empirical
+   cutoff for every fit. Add stress designs with a cluster-constant noise
+   predictor or an autocorrelated noise predictor, independent of the target
+   and true predictors. The benchmark reports the known row dependence
+   alongside the fitted labels.
+
+### E. Benchmark and decisions
+
+1. Run the existing full benchmark on the established designs and compare its
+   common cells against the committed [M01 baseline](benchmarks/results/baseline-8daac1e/summary.md).
+   Use a separate `--profile decision` for M02, with fresh seeds 100–119 and
+   only the methods involved in the decisions. Use the original 23
+   scenario-task pairs for R1. For R2, add the new stress designs to their
+   clustered and temporal families. Run the group comparisons separately.
+   Retain the existing outside comparators in the full profile.
+2. Use two target tree counts, 96 and 192. Retain the M01 match rule for each
+   target. Require each method to have exactly one successful row per
+   registered seed in each required cohort. Record trees, elapsed time and
+   peak RSS, along with train row counts and augmented feature widths to
+   contextualize the tree budget. Before registration, check that Leshy's
+   iteration cap `T` lets a feature with one non-hit pass both the
+   isolated-feature and iteration corrections. Require
+   `binom.sf(T - 2, T, 0.5) <= min(alpha / n_candidates, alpha / T)`.
+   Report unmatched cohorts separately. Insufficient matches leave the
+   relevant decision inconclusive.
+3. Compare the methods with their documented default selector settings in a
+   separate panel. Supply Leshy with a task-appropriate LightGBM learner and
+   record its settings. Keep the grouped or temporal evaluation splits on
+   those designs. This panel assesses sensitivity to selector settings.
+4. Pair by scenario, task and seed. Average paired differences with equal
+   weight over the applicable scenario-task pairs within each seed. Bootstrap
+   those seed averages with 2,000 draws and a fixed RNG seed of 42 for the
+   2.5th and 97.5th percentiles. Use raw false-feature counts and recall,
+   omitting null cells for recall only. Scale each paired loss difference
+   by the common all-feature loss for that cell. An unavailable or
+   nonpositive scale leaves that loss comparison inconclusive. Keep
+   regression, classification and Poisson loss units separate in reporting.
+5. **R1 documented recommendation.** A mode qualifies in a panel when the
+   lower bound of its recall difference versus the other mode is at least
+   −0.05. Among qualifying modes, prefer fewer false selections, higher
+   recall, lower held-out loss and then lower runtime, in that order. For
+   two qualifying modes, a metric separates them only if its paired interval
+   excludes zero. An unavailable interval at a reached priority makes that
+   panel inconclusive. If runtime is reached, measure serial runs with the
+   panel's settings in the same environment. Recommend a new winner only
+   when both matched panels and the default-settings panel agree. Otherwise
+   retain the current documented GrootCV recommendation and report the
+   inconclusive result.
+6. **R2 BoostAGroota.** Consider deprecation only after a decisive R1 result.
+   In both matched panels, require the upper bounds for the recommended
+   mode's degradation to be at most 0.25 false features per fit, 0.05 recall
+   and 0.01 normalized loss in each registered family. Use ordinary
+   regression, ordinary classification, weighted including Poisson, clustered
+   and temporal families. Keep BoostAGroota if any required cohort is
+   unmatched, any family fails a margin, or BoostAGroota beats both modes
+   on the same quality metric in any matched scenario-task cell with both
+   95% intervals excluding zero. Otherwise add a `FutureWarning`, a migration
+   entry and a removal plan for a later major release.
+7. **Grouped permutation benchmark comparator.** Extend the column-wise
+   permutation benchmark to the fixed-group designs in C5. Fit once per
+   inner split with the existing task-specific loss and sample weights. On
+   the validation fold, apply the same seeded row permutation to every
+   column in a group and average the increase in loss across shuffles and
+   folds, holding each fitted model fixed. The shuffle preserves relationships
+   within the group and can disrupt relationships with other groups. Interpret
+   the scores as model reliance and label results on dependent rows exploratory.
+   [Parr et al.](https://explained.ai/rf-importance/#dealing-with-collinear-features),
+   [Au et al.](https://link.springer.com/article/10.1007/s10618-022-00840-5).
+
+   Run this comparator on the same fresh seeds as the SHAP group comparisons.
+   For each SHAP selection, take the same number of top-ranked permutation
+   groups, breaking ties in fitted group order. Compare group recall, false
+   groups and singleton recall beside a large noise block. Score the selected
+   columns on the untouched outer test set and report runtime including the
+   repeated scoring. Keep these results in the group benchmark tables. C6
+   governs the SHAP power check, and R1 and R2 use their registered panels.
+   A production permutation option would require a separately approved
+   selection rule and null checks.
+8. Commit raw results and generated reports under
+   `benchmarks/results/m02-<sha>/`, with separate full and decision outputs.
+   Record the wheel and harness hashes, package versions, settings and
+   seed lists. Cite the applicable result in the method chooser and CHANGELOG.
+   Compare historical timing only when execution conditions match.
+
+### Invariants and verification
+
+New acceptance tests cover the M01 pipeline contract for both selectors in
+feature and group mode, including cloning, pandas output, weight routing
+and joblib round-trips. The original cases remain in the frozen M01 suite.
+Keep MRMR, VariableImportance, the threshold selectors, associations,
+EnetGLM and LassoFeatureSelection outside the implementation scope.
+
 ```sh
-uv run --frozen python -m pytest -q
-uv run --frozen python -m pytest tests/test_known_truth.py -q
-uv run --group benchmark python -I benchmarks/selection.py --profile full --output benchmarks/results/m02-<sha>
-uv run --group benchmark python -I benchmarks/report.py benchmarks/results/m02-<sha>
-uv run --no-sync python -m sphinx -W --keep-going -b html docs docs/_build/html
+uv lock --check
+uvx --from ruff==0.17.0 ruff check .
+m02_check=$(mktemp -d)
+uv build --out-dir "$m02_check/dist"
+uv export --locked --group benchmark --group test --no-emit-project -o "$m02_check/requirements.txt"
+uv venv --python 3.12 "$m02_check/runtime"
+uv pip install --python "$m02_check/runtime/bin/python" -r "$m02_check/requirements.txt" "$m02_check"/dist/*.whl
+uv pip check --python "$m02_check/runtime/bin/python"
+"$m02_check/runtime/bin/python" -I -m pytest tests -q --tb=short -p no:cacheprovider
+uv sync --project benchmarks/powershap --locked --python 3.12
+m02_sha=$(git rev-parse --short HEAD)
+m02_results="benchmarks/results/m02-$m02_sha"
+for m02_profile in smoke full decision; do
+  "$m02_check/runtime/bin/python" -I benchmarks/selection.py --profile "$m02_profile" --output "$m02_results/$m02_profile"
+  "$m02_check/runtime/bin/python" -I benchmarks/report.py "$m02_results/$m02_profile"
+done
+uv run --locked --group docs python -m sphinx -W --keep-going -b html docs "$m02_check/html"
 ```
-Review tier: xhigh reviewer. Add property-based tests for the shadow permutation
-(rows stay a permutation; group columns move together) and for the evidence and support
-consistency. Use a simple reference implementation of both decision rules to cross-check the engine.
+
+Add property tests for row permutations, group members moving together
+and agreement between evidence and support. Check both decision rules against
+simple reference calculations with ties and zero importance. Check the grouped
+permutation comparator on a small example with a known weighted loss increase
+and verify that it preserves validation inputs. Run the
+installed-wheel CI matrix and smoke profile. Full and decision profiles run
+manually from an installed wheel with committed outputs. An xhigh independent
+review checks M02, followed by review of the combined M01 and M02 diff and a
+full-suite run.
 
 ---
 
-## Open decisions for plan approval
-1. Public entry point: `ShadowSelector(mode=...)` (recommended) or two classes plus a documented default.
-2. The R1/R2 priority order and significance rule above. They must be fixed before the M02 benchmark runs.
-3. Releases: M01 and M02 are both breaking. Ship them as one major release or as two.
-4. Can the full M02 benchmark run in CI, or does it run manually with committed results?
-   The full profile is expected to take hours.
+## Release timing
+
+Decide separately whether to publish the prepared 8.0.0 before or after M02.
+Reassess versioning against the final public changes if the releases are separate.

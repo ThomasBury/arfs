@@ -52,7 +52,7 @@ def peak_rss_bytes():
 
 
 @contextmanager
-def tree_counts(*, fixed_rounds=False):
+def tree_counts(*, fixed_rounds=False, training_shapes=None):
     """Count fitted trees and optionally enforce the supplied boosting-round limit."""
     fitted = []
     early_stopping_callback = type(lgb.early_stopping(1, verbose=False))
@@ -61,6 +61,9 @@ def tree_counts(*, fixed_rounds=False):
         @wraps(train)
         def fit(*args, callbacks=None, **kwargs):
             maximum = 0
+            if training_shapes is not None:
+                train_set = args[1] if len(args) > 1 else kwargs["train_set"]
+                training_shapes.add(train_set.data.shape)
 
             def count(env):
                 nonlocal maximum

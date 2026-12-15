@@ -19,12 +19,16 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from patsy import INTERCEPT, EvalEnvironment, ModelDesc, dmatrix
-from sklearn import get_config
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.preprocessing import OrdinalEncoder
 from sklearn.utils.validation import check_is_fitted
 
-from .utils import create_dtype_dict, validate_sample_weight, validate_target
+from .utils import (
+    _transform_output,
+    create_dtype_dict,
+    validate_sample_weight,
+    validate_target,
+)
 
 
 class OrdinalEncoderPandas(OrdinalEncoder):
@@ -501,11 +505,6 @@ def _fitted_feature_names(estimator, input_features):
     ):
         raise ValueError("input_features must match feature_names_in_.")
     return estimator.feature_names_in_.copy()
-
-
-def _transform_output(estimator):
-    local_config = getattr(estimator, "_sklearn_output_config", {})
-    return local_config.get("transform", get_config()["transform_output"])
 
 
 class TreeDiscretizer(BaseEstimator, TransformerMixin):

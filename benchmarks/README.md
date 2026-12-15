@@ -19,6 +19,19 @@ Keep `results.json` and the generated `summary.md`. Rerunning the same command
 with the same inputs resumes from its last checkpoint. It reuses successful
 cells and retries unavailable ones.
 
+The M02 ``decision`` profile uses the seeds, settings and decision rules in
+[DECISIONS.md](DECISIONS.md). Run it from an installed wheel with the locked
+benchmark dependencies and a separate output directory. Generate its report
+with the same ``report.py`` command. The registered full and decision runs
+are manual.
+
+For feature-mode equivalence, run `python -I benchmarks/shadow_diagnostics.py
+OUTPUT.json` from each installed wheel with the same locked dependencies and
+single-thread settings. Compare the saved captures with
+`python -I benchmarks/shadow_diagnostics.py CANDIDATE.json --reference M01.json`.
+Names, masks, ranks and missing positions must match exactly. Numeric scores
+and thresholds use absolute tolerance `1e-12` and zero relative tolerance.
+
 ## Data and costs
 
 Each seed generates a fresh dataset. Clustered data use held-out groups and
@@ -59,7 +72,7 @@ The intervals resample seeds within each method, scenario and compute group.
 | Method | Null reference and decision | Interpretation |
 | --- | --- | --- |
 | Leshy | Independently shuffle each shadow column across rows. A real feature scores a hit when its importance exceeds the configured shadow percentile. The default tests hits against a binomial probability of one half, with feature-level FDR and an iteration correction. | The binomial reference is nominal. It assumes fair, independent hits under the null. Refits share data, and the percentile and fitted learner affect that assumption. |
-| GrootCV | Train on fold-specific row-wise shadows. Compare the median importance of each real feature to the largest shadow median divided by `cutoff`. | Empirical cutoff. The report measures observed false selections. There is no nominal per-feature error rate. |
+| GrootCV | Draw row-wise shadows once per fit and slice them across folds. Compare the median importance of each real feature to the largest shadow median divided by `cutoff`. | Empirical cutoff. The report measures observed false selections. There is no nominal per-feature error rate. |
 | BoostAGroota | Make independently shuffled shadow columns and compare mean importance to the largest shadow mean divided by `cutoff` each round. | Empirical cutoff with repeated fits. Report observed false selections. |
 | VariableImportance | Uses no permutation null. Sort features by held-out mean absolute SHAP contribution and keep the prefix that reaches the configured cumulative contribution threshold. | A ranking rule. Report observed false selections. |
 | MRMR | Uses no permutation null. Rank weighted relevance against redundancy and stop at `k`, supplied from the synthetic ground truth. | Fixed-budget baseline with information about the true feature count. Report observed false selections. |

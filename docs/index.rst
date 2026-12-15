@@ -20,7 +20,10 @@ Choose a method
   a downstream model with all features and show Leshy and BoostAGroota.
   Download the :download:`regression notebook <notebooks/arfs_regression.ipynb>`
   or :download:`classification notebook <notebooks/arfs_classification.ipynb>`
-  from this build.
+  from this build. The `M02 benchmark report
+  <https://github.com/ThomasBury/arfs/blob/main/benchmarks/results/m02-b5500ee/full/summary.md>`_
+  compares selectors on simulated data. The registered comparison for changing
+  the recommendation is still pending.
 * **Keep a fixed feature budget.** MRMR balances relevance to the target and
   redundancy with selected predictors. See :doc:`notebooks/mrmr_feature_selection`.
 * **Select terms in an encoded GLM.** Lasso selects individual terms and
@@ -39,6 +42,7 @@ inside each training split and reuse them to transform held-out rows. Use
 
    Introduction
    Methods overview
+   statistical_spec
    workflows
    modules
 

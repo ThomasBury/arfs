@@ -76,12 +76,23 @@ from statsmodels.stats.multitest import fdrcorrection
 from tqdm.auto import tqdm
 
 from ..utils import (
+    _transform_output,
     check_if_tree_based,
     get_pandas_cat_codes,
     is_catboost,
     is_lightgbm,
     validate_sample_weight,
     validate_target,
+)
+from ._shadow import (
+    by_width,
+    column_units,
+    evidence_frame,
+    exploratory_reasons,
+    permute_groups,
+    resolve_groups,
+    select_columns,
+    shadow_positions,
 )
 
 ########################################################################################
@@ -222,6 +233,9 @@ class Leshy(SelectorMixin, BaseEstimator):
     verbose : int, default=0
         Controls verbosity of output. 0: no output, 1: displays iteration number,
         2: which features have been selected already
+    groups : mapping or None, keyword-only, default=None
+        Group names mapped to fitted column labels. Unlisted columns become
+        singletons. Group selection requires SHAP importance.
 
 
     Attributes
@@ -261,6 +275,11 @@ class Leshy(SelectorMixin, BaseEstimator):
         array of the historical feature importance of the real predictors
     sha_max : float
         The shadow percentile threshold from the final iteration.
+    evidence_ : pandas.DataFrame
+        The decision, importance, shadow reference and resample statistics
+        for each feature or group. Use this table for group diagnostics.
+    exploratory_reasons_ : list of str
+        Conditions that limit interpretation of the current fit.
 
 
     Examples
@@ -299,6 +318,8 @@ class Leshy(SelectorMixin, BaseEstimator):
         verbose=0,
         keep_weak=False,
         early_stopping_rounds=None,
+        *,
+        groups=None,
     ):
         self.estimator = estimator
         self.n_estimators = n_estimators
@@ -311,6 +332,7 @@ class Leshy(SelectorMixin, BaseEstimator):
         self.verbose = verbose
         self.keep_weak = keep_weak
         self.importance = importance
+        self.groups = groups
 
     def fit(self, X, y, sample_weight=None):
         """Select features from a DataFrame, aligning targets and weights by position.
@@ -320,12 +342,17 @@ class Leshy(SelectorMixin, BaseEstimator):
         """
         start_time = time.time()
         # A failed refit must not expose the previous selection as fitted state.
-        self.__dict__.pop("support_", None)
+        for attr in ("support_", "evidence_", "exploratory_reasons_"):
+            self.__dict__.pop(attr, None)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
         y = validate_target(y, len(X))
         self._check_params(X, y)
         sample_weight = validate_sample_weight(sample_weight, len(X))
+        groups = resolve_groups(X.columns, self.groups)
+        if groups is not None and self.importance != "shap":
+            raise ValueError("Leshy requires importance='shap' for group selection.")
+        reasons = exploratory_reasons(sample_weight, groups)
         self.estimator_ = clone(self.estimator)
         self.importance_ = self.importance
         self._importance_getter = {
@@ -347,21 +374,28 @@ class Leshy(SelectorMixin, BaseEstimator):
         self.n_features_in_ = X.shape[1]
         if self.n_estimators is not None and self.n_estimators != "auto":
             self.estimator_.set_params(n_estimators=self.n_estimators)
-        decisions, thresholds, history, self.sha_max = self._select_features(
-            X, y, sample_weight
+        windows = np.zeros(X.shape[1] if groups is None else len(groups), dtype=int)
+        decisions, thresholds, history, final_threshold = self._select_features(
+            X, y, sample_weight, groups, windows
         )
+        windows[windows == 0] = len(history)
         self.n_iter_ = len(history)
-        self.imp_real_hist = history
+        self.imp_real_hist = history if groups is None else None
+        self.sha_max = final_threshold if groups is None else None
         confirmed, tentative = _get_confirmed_and_tentative(decisions)
         tentative = _select_tentative(tentative, history, thresholds)
         support, support_weak = self._calculate_support(
-            confirmed, tentative, self.n_features_in_
+            confirmed, tentative, len(decisions)
         )
-        self._calculate_relative_ranking(
-            self.n_features_in_, tentative, confirmed, history
-        )
+        self._calculate_relative_ranking(len(decisions), tentative, confirmed, history)
+        ranking_history = history
+        if groups is not None:
+            units = column_units(groups, self.n_features_in_)
+            support, support_weak = support[units], support_weak[units]
+            self.ranking_ = self.ranking_[units]
+            ranking_history = history[:, units]
         self.ranking_absolutes_ = list(
-            pd.DataFrame(history, columns=X.columns)
+            pd.DataFrame(ranking_history, columns=X.columns)
             .mean()
             .sort_values(ascending=False)
             .index
@@ -373,13 +407,26 @@ class Leshy(SelectorMixin, BaseEstimator):
         self.running_time = time.time() - start_time
         if self.verbose > 0:
             confirmed_count = np.count_nonzero(decisions == 1)
-            weak_count = np.count_nonzero(support_weak)
+            weak_count = len(tentative)
             print(
                 f"Leshy finished running using {self.importance_} var. imp.\n"
                 f"Iteration: {self.n_iter_} / {self.max_iter}\n"
                 f"Confirmed: {confirmed_count}\nTentative: {weak_count}\n"
-                f"Rejected: {self.n_features_in_ - confirmed_count - weak_count}"
+                f"Rejected: {len(decisions) - confirmed_count - weak_count}"
             )
+        for reason in reasons:
+            warnings.warn(reason, UserWarning, stacklevel=2)
+        self.evidence_ = _leshy_evidence(
+            X.columns,
+            groups,
+            decisions,
+            tentative,
+            history,
+            np.asarray(thresholds),
+            windows,
+            reasons,
+        )
+        self.exploratory_reasons_ = reasons
         self.support_ = support
         return self
 
@@ -390,7 +437,7 @@ class Leshy(SelectorMixin, BaseEstimator):
         check_is_fitted(self, "support_")
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
-        return X[self.selected_features_]
+        return select_columns(X, self.selected_features_)
 
     @mpl.rc_context(PLT_PARAMS)
     def plot_importance(self, n_feat_per_inch=5):
@@ -412,6 +459,9 @@ class Leshy(SelectorMixin, BaseEstimator):
         """
 
         check_is_fitted(self, "support_")
+
+        if self.imp_real_hist is None:
+            raise ValueError("Use evidence_ for group importance diagnostics.")
 
         vimp_df = pd.DataFrame(self.imp_real_hist, columns=self.feature_names_in_)
         vimp_df = vimp_df.reindex(
@@ -502,18 +552,13 @@ class Leshy(SelectorMixin, BaseEstimator):
         x_cur_ind = np.where(dec_reg >= 0)[0]
         x_cur = X.iloc[:, x_cur_ind].copy()
         x_cur_w = x_cur.shape[1]
-        # deep copy the matrix for the shadow matrix
-        x_sha = x_cur.copy()
-        # make sure there's at least 5 columns in the shadow matrix for
-        while x_sha.shape[1] < 5:
-            x_sha = pd.concat([x_sha, x_sha], axis=1)
-        x_sha.columns = _make_shadow_names(
-            X.columns, [f"Shadow_{i}" for i in range(x_sha.shape[1])]
+        shadow_groups = [(column,) for column in range(x_cur_w)]
+        while len(shadow_groups) < 5:
+            shadow_groups *= 2
+        shadow_names = _make_shadow_names(
+            X.columns, [f"Shadow_{i}" for i in range(len(shadow_groups))]
         )
-        for col in x_sha.columns:
-            x_sha[col] = x_sha[col].array.take(
-                self.random_state_.permutation(len(x_sha))
-            )
+        x_sha = permute_groups(x_cur, shadow_groups, shadow_names, self.random_state_)
         imp = self._importance_getter(
             self.estimator_, pd.concat([x_cur, x_sha], axis=1), y, sample_weight
         )
@@ -524,6 +569,44 @@ class Leshy(SelectorMixin, BaseEstimator):
         imp_real[x_cur_ind] = imp[:x_cur_w]
 
         return imp_real, imp_sha
+
+    def _group_importance(self, X, y, weights, positions, decisions):
+        active = np.flatnonzero(decisions >= 0)
+        columns = sorted(column for unit in active for column in positions[unit])
+        local = {column: index for index, column in enumerate(columns)}
+        real = X.iloc[:, columns]
+        real_groups = [
+            tuple(local[column] for column in positions[unit]) for unit in active
+        ]
+        shadows = []
+        width_slices = []
+        for units in by_width(real_groups).values():
+            source = [real_groups[unit] for unit in units]
+            while len(source) < 5:
+                source *= 2
+            width_slices.append(
+                (units, slice(len(shadows), len(shadows) + len(source)))
+            )
+            shadows.extend(source)
+
+        names = _make_shadow_names(
+            X.columns, [f"Shadow_{i}" for i in range(sum(map(len, shadows)))]
+        )
+        shadow = permute_groups(real, shadows, names, self.random_state_)
+        importance = self._importance_getter(
+            self.estimator_,
+            pd.concat([real, shadow], axis=1),
+            y,
+            weights,
+            groups=real_groups + shadow_positions(shadows, len(columns)),
+        )
+        values = np.full(len(decisions), np.nan)
+        values[active] = importance[: len(active)]
+        shadow_values = importance[len(active) :]
+        thresholds = np.full(len(decisions), np.nan)
+        for units, indices in width_slices:
+            thresholds[active[units]] = np.percentile(shadow_values[indices], self.perc)
+        return values, thresholds
 
     @staticmethod
     def _assign_hits(hit_reg, cur_imp, imp_sha_max):
@@ -636,10 +719,16 @@ class Leshy(SelectorMixin, BaseEstimator):
             ):
                 raise ValueError(f"{name} must be finite and in (0, {maximum}].")
 
-    def _select_features(self, X, y, sample_weight):
-        """Fit fresh shadows until decisions resolve or the iteration limit is reached."""
-        decisions = np.zeros(X.shape[1], dtype=int)
-        hits = np.zeros(X.shape[1], dtype=int)
+    def _select_features(self, X, y, sample_weight, groups=None, windows=None):
+        """Fit fresh shadows and record the first decision iteration when requested."""
+        positions = None if groups is None else list(groups.values())
+        widths = (
+            np.ones(X.shape[1], dtype=int)
+            if positions is None
+            else np.array(list(map(len, positions)))
+        )
+        decisions = np.zeros(len(widths), dtype=int)
+        hits = np.zeros_like(decisions)
         thresholds, history = [], []
         with tqdm(
             total=self.max_iter, desc="Leshy iteration", disable=self.verbose <= 0
@@ -649,22 +738,28 @@ class Leshy(SelectorMixin, BaseEstimator):
                     break
                 if self.n_estimators == "auto":
                     self.estimator_.set_params(
-                        n_estimators=self._get_tree_num(
-                            np.count_nonzero(decisions >= 0)
-                        )
+                        n_estimators=self._get_tree_num(widths[decisions >= 0].sum())
                     )
                 if not self.is_cat:
                     self.estimator_.set_params(
                         random_state=int(self.random_state_.randint(0, 10000))
                     )
-                real, shadow = self._add_shadows_get_imps(
-                    X, y, sample_weight, decisions
-                )
-                threshold = np.percentile(shadow, self.perc)
+                if positions is None:
+                    real, shadow = self._add_shadows_get_imps(
+                        X, y, sample_weight, decisions
+                    )
+                    threshold = np.percentile(shadow, self.perc)
+                else:
+                    real, threshold = self._group_importance(
+                        X, y, sample_weight, positions, decisions
+                    )
+                    shadow = None
                 history.append(real)
                 thresholds.append(threshold)
                 self._assign_hits(hits, (real, shadow), threshold)
                 self._do_tests(decisions, hits, iteration)
+                if windows is not None:
+                    windows[(windows == 0) & (decisions != 0)] = iteration
                 progress.update(1)
         return decisions, thresholds, np.asarray(history), thresholds[-1]
 
@@ -771,9 +866,35 @@ def _select_tentative(tentative, imp_history, sha_max_history):
     """
     tentative_median = np.median(imp_history[:, tentative], axis=0)
     # which tentative to keep
-    tentative_confirmed = np.where(tentative_median > np.median(sha_max_history))[0]
+    shadow_median = np.median(sha_max_history, axis=0)
+    if np.ndim(shadow_median):
+        shadow_median = shadow_median[tentative]
+    tentative_confirmed = np.where(tentative_median > shadow_median)[0]
     tentative = tentative[tentative_confirmed]
     return tentative
+
+
+def _leshy_evidence(
+    columns, groups, decisions, tentative, history, thresholds, windows, reasons
+):
+    if thresholds.ndim == 1:
+        thresholds = np.broadcast_to(thresholds[:, None], history.shape)
+    decision = np.where(decisions == 1, "confirmed", "rejected")
+    decision[tentative] = "tentative"
+    real = [history[:window, i] for i, window in enumerate(windows)]
+    references = [thresholds[:window, i] for i, window in enumerate(windows)]
+    hits = np.array([np.count_nonzero(a > b) for a, b in zip(real, references)])
+    return evidence_frame(
+        columns,
+        groups,
+        decision=decision,
+        importance=[np.median(scores) for scores in real],
+        shadow_reference=[np.median(scores) for scores in references],
+        selection_frequency=hits / windows,
+        p_value=sp.stats.binom.sf(hits - 1, windows, 0.5),
+        n_resamples=windows,
+        exploratory=bool(reasons),
+    )
 
 
 def _split_fit_estimator(
@@ -913,6 +1034,8 @@ def _get_shap_imp(
     cat_feature=None,
     random_state=42,
     early_stopping_rounds=None,
+    *,
+    groups=None,
 ):
     """Get SHAP feature importance from list or array contributions.
 
@@ -949,22 +1072,26 @@ def _get_shap_imp(
         early_stopping_rounds=early_stopping_rounds,
     )
 
+    group_options = {} if groups is None else {"groups": groups}
     if is_lightgbm(model):
         return _compute_importance(
-            X_tt, model.booster_.predict(X_tt, pred_contrib=True), native=True
+            X_tt,
+            model.booster_.predict(X_tt, pred_contrib=True),
+            native=True,
+            **group_options,
         )
 
     shap_values = shap.TreeExplainer(model).shap_values(X_tt)
     if not isinstance(shap_values, (list, np.ndarray)):
         raise ValueError(f"Unsupported SHAP values format: {type(shap_values)}")  # noqa: TRY004 - preserve the backend-output error contract.
-    if isinstance(shap_values, list):
+    if isinstance(shap_values, list) and groups is None:
         # Keep positive binary class and first regression output, as before.
         if is_classifier(estimator):
             if len(np.unique(y)) == 2:
                 shap_values = shap_values[1]
         else:
             shap_values = shap_values[0]
-    return _compute_importance(X_tt, shap_values)
+    return _compute_importance(X_tt, shap_values, **group_options)
 
 
 def _get_perm_imp(
@@ -1494,16 +1621,11 @@ def _create_shadow(X_train, random_state=None):
         A dataframe that is twice the width of X_train and contains the shadow features, along with a list of the shadow feature names.
     """
     rng = check_random_state(random_state)
-    X_shadow = pd.DataFrame(
-        {
-            c: X_train[c].array.take(rng.permutation(len(X_train)))
-            for c in X_train.columns
-        },
-        index=X_train.index,
-    )
-    # Rename the shadow variables
     shadow_names = _make_shadow_names(
         X_train.columns, [f"ShadowVar{i + 1}" for i in range(X_train.shape[1])]
+    )
+    X_shadow = permute_groups(
+        X_train, [(i,) for i in range(X_train.shape[1])], shadow_names, rng
     )
     X_shadow.columns = shadow_names
     # Combine to make one new dataframe
@@ -1596,6 +1718,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
         fit; a RandomState instance advances across fits; None uses NumPy's
         global RNG. Supplied splitters retain their own random-state policy.
         LightGBM learner seeds remain controlled by lgbm_params.
+    groups : mapping or None, keyword-only, default=None
+        Group names mapped to fitted column labels. Unlisted columns become
+        singletons. The group score uses signed SHAP contributions.
 
     Attributes
     ----------
@@ -1614,10 +1739,12 @@ class GrootCV(SelectorMixin, BaseEstimator):
         The absolute feature ranking as ordered by the selection process.
     ranking_ : ndarray
         The feature ranking, where 1 corresponds to selected features and 2 to rejected features.
+    evidence_ : pandas.DataFrame
+        The decision, importance, shadow reference and fold statistics for
+        each feature or group. Use this table for group diagnostics.
+    exploratory_reasons_ : list of str
+        Conditions that limit interpretation of the current fit.
 
-    Warnings
-    --------
-    If `sha_cutoff` is None, you should apply the fit method first.
     Examples
     -------
     >>> X = df[filtered_features].copy()
@@ -1641,6 +1768,8 @@ class GrootCV(SelectorMixin, BaseEstimator):
         lgbm_params=None,
         random_state=2652124,
         max_shap_rows=2000,
+        *,
+        groups=None,
     ):
         self.objective = objective
         self.cutoff = cutoff
@@ -1657,6 +1786,7 @@ class GrootCV(SelectorMixin, BaseEstimator):
         self.n_jobs = n_jobs
         self.random_state = random_state
         self.max_shap_rows = max_shap_rows
+        self.groups = groups
 
     def fit(self, X, y, sample_weight=None):
         """
@@ -1700,6 +1830,10 @@ class GrootCV(SelectorMixin, BaseEstimator):
 
         y = validate_target(y, len(X))
         sample_weight = validate_sample_weight(sample_weight, len(X))
+        groups = resolve_groups(X.columns, self.groups)
+        reasons = exploratory_reasons(
+            sample_weight, groups, custom_folds=self.folds is not None
+        )
         if sample_weight is not None:
             sample_weight = pd.Series(sample_weight)
 
@@ -1719,25 +1853,50 @@ class GrootCV(SelectorMixin, BaseEstimator):
             n_jobs=self.n_jobs,
             random_state=random_state,
             max_shap_rows=self.max_shap_rows,
+            groups=groups,
         )
 
         feature_names = X.columns.to_numpy()
         selected_features = selected_features.to_numpy()
-        support = np.asarray([c in selected_features for c in feature_names])
-        ranking_absolutes = list(
-            cv_df.set_index("feature")["Med"]
-            .loc[feature_names]
-            .sort_values(ascending=False)
-            .index
+        support = X.columns.isin(selected_features)
+        if groups is None:
+            units = cv_df.set_index("feature").loc[feature_names]
+            ranking_absolutes = list(units["Med"].sort_values(ascending=False).index)
+        else:
+            units = cv_df
+            expanded = units["Med"].to_numpy()[column_units(groups, len(feature_names))]
+            ranking_absolutes = feature_names[
+                np.argsort(-expanded, kind="stable")
+            ].tolist()
+        medians = units["Med"].to_numpy()
+        folds = units.drop(columns="Med").to_numpy()
+        evidence = evidence_frame(
+            X.columns,
+            groups,
+            decision=np.where(
+                _passes_shadow_reference(medians, sha_cutoff), "confirmed", "rejected"
+            ),
+            importance=medians,
+            shadow_reference=sha_cutoff,
+            selection_frequency=_passes_shadow_reference(folds.T, sha_cutoff).mean(
+                axis=0
+            ),
+            p_value=np.nan,
+            n_resamples=folds.shape[1],
+            exploratory=bool(reasons),
         )
+        for reason in reasons:
+            warnings.warn(reason, UserWarning, stacklevel=2)
         self.random_state_ = random_state
         self.feature_names_in_ = feature_names
         self.n_features_in_ = X.shape[1]
         self.selected_features_ = selected_features
-        self.cv_df = cv_df
-        self.sha_cutoff = sha_cutoff
+        self.cv_df = cv_df if groups is None else None
+        self.sha_cutoff = sha_cutoff if groups is None else None
         self.ranking_ = np.where(support, 1, 2)
         self.ranking_absolutes_ = ranking_absolutes
+        self.evidence_ = evidence
+        self.exploratory_reasons_ = reasons
         self.support_ = support
         return self
 
@@ -1766,7 +1925,10 @@ class GrootCV(SelectorMixin, BaseEstimator):
         check_is_fitted(self)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
-        return X[self.selected_features_]
+        if self.cv_df is not None and _transform_output(self) in ("pandas", "polars"):
+            # The output adapter assigns names in support-mask order.
+            return select_columns(X, self.get_feature_names_out())
+        return select_columns(X, self.selected_features_)
 
     def __sklearn_tags__(self):
         tags = super().__sklearn_tags__()
@@ -1790,6 +1952,8 @@ class GrootCV(SelectorMixin, BaseEstimator):
             The matplotlib figure containing the plot or None if no feature is selected.
         """
 
+        if self.cv_df is None and hasattr(self, "support_"):
+            raise ValueError("Use evidence_ for group importance diagnostics.")
         if self.sha_cutoff is None:
             raise ValueError("Apply fit method first")
 
@@ -1862,6 +2026,8 @@ def _reduce_vars_lgb_cv(
     n_jobs=0,
     random_state=2652124,
     max_shap_rows=None,
+    *,
+    groups=None,
 ):
     """
     Reduce the number of predictors using a lightgbm (python API)
@@ -1913,8 +2079,8 @@ def _reduce_vars_lgb_cv(
             the feature importance threshold, to reject or not the predictors
     """
 
-    X, category_cols, _ = get_pandas_cat_codes(X.copy())
-    category_cols = category_cols or []
+    X, _, categorical_positions = get_pandas_cat_codes(X.copy())
+    categorical_positions = categorical_positions or []
     params = _set_lgb_parameters(
         X=X,
         y=y,
@@ -1947,9 +2113,23 @@ def _reduce_vars_lgb_cv(
     # One permutation per fit: each fold slices the same shadows, as it slices
     # the same real columns. Fresh shadows per fold would average out their
     # chance associations while real noise columns kept theirs.
-    augmented, shadow_names = _create_shadow(X, random_state=rng)
-    category_cols = category_cols + [
-        shadow_names[X.columns.get_loc(col)] for col in category_cols
+    if groups is None:
+        augmented, shadow_names = _create_shadow(X, random_state=rng)
+        sources = range(X.shape[1])
+        group_options = {}
+    else:
+        positions = list(groups.values())
+        sources = [position for members in positions for position in members]
+        shadow_names = _make_shadow_names(
+            X.columns, [f"ShadowVar{i + 1}" for i in range(len(sources))]
+        )
+        shadow = permute_groups(X, positions, shadow_names, rng)
+        augmented = pd.concat([X, shadow], axis=1)
+        group_options = {"groups": positions + shadow_positions(positions, X.shape[1])}
+    category_cols = categorical_positions + [
+        X.shape[1] + offset
+        for offset, position in enumerate(sources)
+        if position in categorical_positions
     ]
     splits = folds.split(X, y) if hasattr(folds, "split") else folds
     total = folds.get_n_splits(X, y) if hasattr(folds, "get_n_splits") else None
@@ -1981,7 +2161,10 @@ def _reduce_vars_lgb_cv(
             rows = rng.choice(len(new_x_tr), size=max_shap_rows, replace=False)
             explained = new_x_tr.iloc[rows]
         importance = _compute_importance(
-            explained, bst.predict(explained, pred_contrib=True), native=True
+            explained,
+            bst.predict(explained, pred_contrib=True),
+            native=True,
+            **group_options,
         )
         importance_total = importance.sum()
         if not np.isfinite(importance_total):
@@ -2001,16 +2184,31 @@ def _reduce_vars_lgb_cv(
             "or a new iterator."
         )
 
+    scores = np.asarray(fold_scores)
+    medians = np.median(scores, axis=0)
+    fold_names = [f"fscore{i}" for i in range(len(scores))]
+    if groups is not None:
+        n_groups = len(groups)
+        references = np.empty(n_groups)
+        for units in by_width(positions).values():
+            references[units] = medians[n_groups:][units].max() / cutoff
+        real_medians = medians[:n_groups]
+        support = _passes_shadow_reference(real_medians, references)
+        selected = X.columns[support[column_units(groups, X.shape[1])]]
+        df = pd.DataFrame(scores[:, :n_groups].T, columns=fold_names)
+        df["Med"] = real_medians
+        return selected, df, references
+
     df = (
         pd.DataFrame(
-            np.asarray(fold_scores).T,
+            scores.T,
             index=augmented.columns,
-            columns=[f"fscore{i}" for i in range(len(fold_scores))],
+            columns=fold_names,
         )
         .rename_axis("feature")
         .reset_index()
     )
-    df["Med"] = np.median(fold_scores, axis=0)
+    df["Med"] = medians
     # Retain the historical outer-merge row order, including mixed feature labels.
     df = pd.merge(pd.DataFrame({"feature": X.columns}), df, on="feature", how="outer")
     # Split them back out
@@ -2018,11 +2216,13 @@ def _reduce_vars_lgb_cv(
     shadow_vars = df[df["feature"].isin(shadow_names)]
 
     cutoff_shadow = shadow_vars["Med"].max() / cutoff
-    real_vars = real_vars[
-        (real_vars.Med.values >= cutoff_shadow) & (real_vars.Med.values > 0)
-    ]
+    real_vars = real_vars[_passes_shadow_reference(real_vars.Med.values, cutoff_shadow)]
 
     return real_vars["feature"], df, cutoff_shadow
+
+
+def _passes_shadow_reference(scores, reference):
+    return (scores > 0) & (scores >= reference)
 
 
 def _set_lgb_parameters(
@@ -2251,7 +2451,7 @@ def _train_lgb_model(
     )
 
 
-def _compute_importance(new_x_tr, shap_matrix, *, native=False):
+def _compute_importance(new_x_tr, shap_matrix, *, native=False, groups=None):
     """Compute feature importance scores using SHAP values.
 
     Parameters
@@ -2297,6 +2497,16 @@ def _compute_importance(new_x_tr, shap_matrix, *, native=False):
         values = values.reshape(n_rows, -1, block_size)[:, :, :-1].transpose(0, 2, 1)
     if values.ndim not in (2, 3) or values.shape[:2] != new_x_tr.shape:
         raise ValueError("SHAP values must have shape (rows, features[, outputs]).")
+    if groups is not None:
+        values = np.stack(
+            [
+                values[:, members[0]]
+                if len(members) == 1
+                else values[:, members].sum(axis=1)
+                for members in groups
+            ],
+            axis=1,
+        )
     values = np.abs(values)
     if values.ndim == 3:
         values = values.sum(axis=2)

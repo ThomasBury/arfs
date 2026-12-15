@@ -1,6 +1,18 @@
 # Changes
 
-# Unreleased
+# 8.1.0
+
+- Leshy and GrootCV share shadow generation and expose `evidence_` with
+  decisions, importances, shadow references and resample statistics. Use
+  keyword-only `groups` for fixed groups of columns and read `exploratory_reasons_`
+  for conditions that limit interpretation. [Statistical specification](docs/statistical_spec.rst)
+- Leshy and GrootCV emit a `UserWarning` for non-uniform observation weights
+  or unequal group widths. GrootCV also warns when supplied custom folds.
+- GrootCV keeps selected values under their original feature names when
+  scikit-learn is configured for pandas or Polars output.
+- The [M02 benchmark report](benchmarks/results/m02-b5500ee/full/summary.md)
+  compares selectors across 4,140 fits on simulated data. The registered
+  comparison for changing the GrootCV recommendation is still pending.
 
 # 8.0.0
 

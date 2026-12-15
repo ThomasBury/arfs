@@ -5,6 +5,7 @@ from importlib.resources import files
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn import get_config
 from sklearn.compose import make_column_transformer
 from sklearn.datasets import fetch_openml, load_breast_cancer
 from sklearn.impute import SimpleImputer
@@ -237,6 +238,11 @@ def get_pandas_cat_codes(X):
         cat_idx = None
 
     return X, obj_feat, cat_idx
+
+
+def _transform_output(estimator):
+    local_config = getattr(estimator, "_sklearn_output_config", {})
+    return local_config.get("transform", get_config()["transform_output"])
 
 
 def validate_sample_weight(sample_weight, n_samples=None):

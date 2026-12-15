@@ -1,0 +1,119 @@
+Statistical specification for shadow selection
+==============================================
+
+Leshy and GrootCV compare the importance of observed predictors with the
+importance of shuffled copies called shadows. Their working null is that a
+unit carries no information about the target and that its shadow provides a
+comparable score under the chosen learner and fitting procedure. A unit is
+one input column in feature mode and one group of columns in group mode.
+Dependencies among predictors can move importance between units. The
+observed and shuffled columns need not have the same score distribution,
+even under this null.
+
+Leshy
+-----
+
+Each iteration draws fresh row permutations for the current candidate set.
+Confirmed units remain available to the learner. Rejected units leave the
+fit. The engine doubles the set of shadows until it has at least five.
+Each original score gets a hit if it strictly exceeds the ``perc``
+percentile of the shadow scores. A tie is a non-hit. The default score is
+SHAP importance. Feature mode also accepts permutation or native learner
+importance. Use an integer seed to replay the permutations and learner
+seeds. The importance helpers keep their existing internal holdout and
+assume its input rows are exchangeable under the shuffle.
+
+At iteration *t*, a unit with *h* hits is tested against
+:math:`H \sim \mathrm{Binomial}(t, 1/2)`. The unadjusted acceptance
+probability is :math:`P(H \ge h)` and the unadjusted rejection probability
+is :math:`P(H \le h)`. With ``two_step=True``, apply Benjamini–Hochberg
+separately to the two tails among active units. Each passing probability
+must also be at most ``alpha / t``. With ``two_step=False``, compare each
+tail with ``alpha`` divided by the original number of units. Both paths
+change only undecided units. The procedure stops once every unit has a
+decision or the iteration limit is reached.
+
+An undecided unit is tentative when its median importance strictly exceeds
+its median shadow reference. ``keep_weak=True`` includes these units in
+support alongside confirmed units. Repeated fits reuse data and the chance
+of beating the shadow percentile need not be one half. The binomial
+probability and any nominal error rate are conditional on assumptions that
+the procedure does not establish.
+
+``evidence_`` reports the median importance, median reference, number of
+iterations and hit fraction through the first formal accept or reject
+decision. A unit without a formal decision uses the full run. ``p_value``
+is the raw upper-tail probability over that window, also for rejected and
+tentative units. The support rule uses the full sequence of tests and the
+final median check.
+
+GrootCV
+-------
+
+Draw one shadow per unit at the beginning of the fit. Every fold slices
+those same shadows and their original columns. Train a LightGBM model on
+the training portion and explain its training rows, or a reproducible
+sample when ``max_shap_rows`` limits their number. Across each fold, divide
+all real and shadow scores by their combined total. A zero total leaves
+every score zero.
+
+Take each unit's median score across the folds. The reference is the
+largest shadow median divided by ``cutoff``. A positive real median at or
+above that reference is confirmed. This is an empirical decision rule
+with no calibrated error-rate guarantee.
+
+``evidence_`` reports those real medians and final references. Its
+``selection_frequency`` is the fraction of folds in which a unit scored
+positively and at or above its final reference. The reported resample
+count is the number of folds actually used, and ``p_value`` is NaN.
+
+Fixed groups
+------------
+
+Supply a mapping of group names to input columns. Each unlisted column
+forms a singleton. An empty mapping requests singleton group mode. Evidence
+rows use fitted column order, with groups ordered by their first member.
+Every member receives its group's decision. The support mask and the
+transformed data still describe individual columns.
+
+Each shadow group uses one row permutation shared across its members. This
+preserves the within-group relationships and can disrupt relationships with
+other groups. Only SHAP is supported in group mode. For each explained row
+and each output, sum the signed contributions of the group's columns.
+Take the absolute value, sum across outputs and average across rows. The
+same calculation applies to real and shadow groups. Opposing contributions
+can cancel within a group. GrootCV normalizes the group scores with the
+combined fold total described above.
+
+Compare a group with shadows that have the same number of columns. Leshy
+doubles complete shadow groups separately at each width until at least
+five are available at that width, then uses their percentile. GrootCV uses
+the largest same-width shadow median divided by ``cutoff``. Matching widths
+controls the number of summed contributions. Dependence and the learner
+can still affect the score distribution.
+
+Association-based grouping is outside this procedure. Defining it would
+require decisions about asymmetric measures such as Theil's U, signed
+associations and pairs for which the measure is undefined.
+
+Exploratory results and observed errors
+---------------------------------------
+
+Each fit records applicable conditions in ``exploratory_reasons_``, emits a
+``UserWarning`` for each, and marks the evidence rows as exploratory.
+
+* For user-supplied GrootCV folds, row exchangeability is unverified. Index
+  pairs and splitters do not identify which permutations would preserve
+  dependence within clusters or over time.
+* Non-uniform observation weights allow shadows to move feature values
+  between differently weighted rows.
+* Unequal group widths use separate shadow references. Width matching does
+  not establish comparable score distributions across groups.
+
+The benchmark measures the number of false features and the share of null
+runs with any selection. With fixed groups it also reports selected declared
+groups with no relevant member. A noise column in a selected mixed group
+still counts as a false feature. Cluster-constant and autocorrelated noise
+designs show what happens when row-wise shuffles break known dependence.
+The benchmark also reports held-out loss, recall and compute, separately
+from any nominal probability in the evidence table.
