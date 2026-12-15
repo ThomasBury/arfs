@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn import config_context
+from sklearn.ensemble import RandomForestRegressor
 
 from arfs.feature_selection import GrootCV, Leshy
 from arfs.feature_selection._shadow import resolve_groups, select_columns
@@ -95,6 +96,27 @@ def test_select_columns_preserves_nanosecond_labels(columns):
     X = pd.DataFrame([[2, 3]], columns=columns)
     pd.testing.assert_frame_equal(
         select_columns(X, columns[::-1].to_numpy()), X.iloc[:, ::-1]
+    )
+
+
+def test_leshy_records_evidence_for_multiindex_columns():
+    class ArrayRandomForestRegressor(RandomForestRegressor):
+        def fit(self, X, y, sample_weight=None):
+            return super().fit(X.to_numpy(), y, sample_weight=sample_weight)
+
+    rng = np.random.default_rng(7)
+    columns = pd.MultiIndex.from_tuples([("first", "signal"), ("second", "signal")])
+    X = pd.DataFrame(rng.normal(size=(240, 2)), columns=columns)
+    selector = Leshy(
+        ArrayRandomForestRegressor(n_estimators=12, n_jobs=1),
+        importance="native",
+        random_state=7,
+    ).fit(X, X.sum(axis=1))
+
+    assert selector.evidence_["feature"].tolist() == list(columns)
+    assert selector.get_support().any()
+    pd.testing.assert_frame_equal(
+        selector.transform(X), X.iloc[:, selector.get_support()]
     )
 
 

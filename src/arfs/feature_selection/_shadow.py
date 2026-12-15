@@ -93,7 +93,7 @@ def column_units(groups, n_columns):
 
 def evidence_frame(columns, groups, **metrics):
     if groups is None:
-        units = {"feature": pd.Series(columns, dtype=object)}
+        units = {"feature": pd.Series(_label_index(columns), dtype=object)}
     else:
         units = {
             "group": pd.Series(list(groups), dtype=object),
