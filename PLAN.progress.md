@@ -94,7 +94,7 @@
 
 ## M02 — Shared shadow engine, evidence table and group selection
 
-- Status: blocked at the maintainer and follow-up review gates
+- Status: full benchmark verified. Maintainer and follow-up independent review gates are pending.
 - Risk: high
 - Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
 - PR unit: M02
@@ -134,4 +134,6 @@
   - **Confirmed with a different remedy.** Unequal widths can raise the shadow reference for singletons. The approved plan keeps the requested power check and compares to same-width shadows. It specifies multi-output aggregation, rejects missing members and counts both false groups and false features.
   - **Confirmed.** Fold index pairs carry no row-dependence metadata. Warn on custom folds, document Leshy's assumption and add benchmark cases with dependent predictors. Run the full benchmark with an installed wheel because the harness rejects editable installs.
   - **Kept as one PR.** Use sequential verification checkpoints within M02. M01 is merged, and 8.0.0 had no remote tag or release at plan review. Publication timing remains a separate maintainer decision.
-- Next action: record the maintainer's C6 decision and disposition of the four pre-existing Sphinx errors. Resume independent review after the limit resets or with a maintainer-approved substitute. Verify the completed full benchmark and remaining matrix runs, then complete the approved decision evidence and combined review before the human PR gate.
+- The [full benchmark](benchmarks/results/m02-b5500ee/full/summary.md) completed all 4,140 cells successfully on the registered `b5500ee` wheel and seeds 0–19. The raw results cover every expected scenario, task, method and seed exactly once. The harness hashes match the pinned checkout and the report regenerates byte for byte. Concurrent timings are descriptive. The C6-only decision checkpoint remains separate.
+- The full Linux Python 3.12 installed-wheel suite on `0368508` completed with 2,614 passes and two skips.
+- Next action: record the maintainer's C6 decision and disposition of the four pre-existing Sphinx errors. Complete the remaining decision evidence and the follow-up and combined independent reviews before marking M02 complete.
