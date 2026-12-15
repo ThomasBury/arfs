@@ -215,14 +215,15 @@ def _check_support(selector, X, expected=None):
 # ------------------------------------------------------------- shadow recorder
 @pytest.fixture
 def recorded(monkeypatch):
-    """Copies of the matrices handed to LightGBM."""
+    """Copies of the matrices and targets handed to LightGBM."""
     frames = []
     original = lgb.Dataset.__init__
 
     def spy(self, *args, **kwargs):
         data = args[0] if args else kwargs.get("data")
         if len(getattr(data, "shape", ())) == 2:
-            frames.append(data.copy())
+            target = args[1] if len(args) > 1 else kwargs.get("label")
+            frames.append((data.copy(), np.asarray(target).copy()))
         return original(self, *args, **kwargs)
 
     monkeypatch.setattr(lgb.Dataset, "__init__", spy)
@@ -239,12 +240,8 @@ def _coded_data(seed=0, n=120, p=6):
     return X, y, np.argsort(codes, axis=1)
 
 
-def _decode(data, X, row_of_code, check_dtypes):
-    """Return (rows, {feature: [source rows of each shadow]}) for one matrix.
-
-    ``None`` means that the observed rows cannot be told apart from a shadow,
-    which happens once a single unit is left in the matrix.
-    """
+def _decode(data, X, real, row_of_code, check_dtypes):
+    """Return the real rows and each shadow's source rows for one matrix."""
     n = len(X)
     sources = {}
     for k in range(data.shape[1]):
@@ -258,21 +255,32 @@ def _decode(data, X, row_of_code, check_dtypes):
         rows = tuple(row_of_code[origin[0]][values % n].tolist())
         assert len(set(rows)) == len(rows), "rows are resampled, not permuted"
         sources.setdefault(name, []).append(rows)
-    shared = set.intersection(*(set(v) for v in sources.values()))
-    if len(shared) != 1:
-        return None
-    real = shared.pop()
     for shadows in sources.values():
+        assert real in shadows, "an observed column does not match the target rows"
         shadows.remove(real)
         assert real not in shadows, "a shadow equals its source column"
     return real, sources
 
 
-def _decoded_frames(recorded, X, row_of_code, check_dtypes=False):
-    frames = [_decode(data, X, row_of_code, check_dtypes) for data in recorded]
-    frames = [frame for frame in frames if frame is not None]
+def _decoded_frames(recorded, X, y, row_of_code, check_dtypes=False):
+    row_by_target = {target: row for row, target in enumerate(y)}
+    assert len(row_by_target) == len(X), "fixture targets must identify rows uniquely"
+    frames = [
+        _decode(
+            data, X, tuple(row_by_target[v] for v in targets), row_of_code, check_dtypes
+        )
+        for data, targets in recorded
+    ]
     assert frames
     return frames
+
+
+def test_shadow_recorder_keeps_matrices_with_shared_shadow_draws():
+    X, y, row_of_code = _coded_data(n=8, p=2)
+    draw = tuple(range(len(X) - 1, -1, -1))
+    augmented = np.column_stack([X, X.iloc[list(draw)]])
+    frames = _decoded_frames([(augmented, y.to_numpy())], X, y, row_of_code)
+    assert frames == [(tuple(range(len(X))), {"x0": [draw], "x1": [draw]})]
 
 
 def _check_single_draw(frames):
@@ -377,7 +385,7 @@ def test_preserved_leshy_redraws_row_permutations(recorded):
     X, y, row_of_code = _coded_data()
     _fit(_selector("leshy"), X, y)
     draw, redrawn = {}, False
-    for rows, shadows in _decoded_frames(recorded, X, row_of_code):
+    for rows, shadows in _decoded_frames(recorded, X, y, row_of_code):
         assert all(len(columns) >= 1 for columns in shadows.values())
         if len(shadows.get("x0", ())) != 1:
             continue
@@ -390,7 +398,7 @@ def test_preserved_leshy_redraws_row_permutations(recorded):
 def test_preserved_grootcv_slices_one_shadow_draw_per_fit(recorded):
     X, y, row_of_code = _coded_data()
     _fit(_selector("grootcv"), X, y)
-    _check_single_draw(_decoded_frames(recorded, X, row_of_code))
+    _check_single_draw(_decoded_frames(recorded, X, y, row_of_code))
 
 
 def _switch_data():
@@ -648,7 +656,7 @@ def test_new_group_members_move_together(mode, recorded):
     groups = {"pair": ["x4", "x1"], "triple": ["x7", "x2", "x5"]}
     _fit(_selector(mode, groups=groups), X, y)
     units = _units(X, groups)
-    frames = _decoded_frames(recorded, X, row_of_code, check_dtypes=True)
+    frames = _decoded_frames(recorded, X, y, row_of_code, check_dtypes=True)
     for _, shadows in frames:
         draws, per_width = [], {}
         for members in units.values():

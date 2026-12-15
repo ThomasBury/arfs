@@ -166,6 +166,28 @@ def test_boostagroota_cell_veto_applies_even_when_family_margins_pass(harness):
     ]
 
 
+def test_unmatched_stress_cohort_blocks_boostagroota_deprecation(harness):
+    decisions = importlib.import_module("decisions")
+    seeds = [100, 101]
+    rows = [
+        decision_row(panel, scenario, task, method, seed)
+        for panel in decisions.MATCHED_PANELS
+        for family in decisions.FAMILIES.values()
+        for scenario, task in family
+        for method in (*decisions.SELECTORS, "BoostAGroota")
+        for seed in seeds
+        if (panel, scenario, task, method, seed)
+        != ("192", "clustered_noise", "classification", "Leshy", seeds[0])
+    ]
+
+    outcome = decisions.retirement(decisions.collect(rows), seeds, "GrootCV")
+    assert all(margin[-1] for margin in outcome["margins"])
+    assert not outcome["eligible"]
+    assert outcome["blockers"] == [
+        "Unmatched 192 / clustered_noise / classification / Leshy"
+    ]
+
+
 def test_group_power_requires_complete_tree_matched_pairs(harness):
     decisions = importlib.import_module("decisions")
     seeds = [100, 101]

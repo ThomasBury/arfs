@@ -203,7 +203,9 @@ def retirement(cohorts, seeds, winner):
                 )
                 for mode in SELECTORS
             ]
-            if any(missing for _, missing in modes):
+            missing = {key for _, unmatched in modes for key in unmatched}
+            if missing:
+                blockers.extend(f"Unmatched {' / '.join(key)}" for key in missing)
                 continue
             for metric in R2_LIMITS:
                 results = [degradation(pairs, metric) for pairs, _ in modes]

@@ -18,6 +18,22 @@ def permute_groups(frame, groups, names, rng):
     return pd.DataFrame(columns, index=frame.index)
 
 
+def _label_index(columns):
+    # Specialized indexes can accept partial labels, such as a point in an interval.
+    return pd.Index(np.asarray(columns, dtype=object), dtype=object, tupleize_cols=False)
+
+
+def select_columns(frame, labels):
+    """Select fitted labels on the column axis, preserving their order."""
+    columns = _label_index(frame.columns)
+    labels = _label_index(labels)
+    positions = columns.get_indexer_for(labels)
+    if (positions < 0).any():
+        missing = labels[~labels.isin(columns)].tolist()
+        raise KeyError(f"Selected columns are missing from the input: {missing!r}")
+    return frame.iloc[:, positions]
+
+
 def resolve_groups(columns, groups):
     """Validate declared groups and return their members as fitted positions."""
     if groups is None:
@@ -27,6 +43,7 @@ def resolve_groups(columns, groups):
             "Group selection requires unique input columns and a group mapping."
         )
 
+    labels = _label_index(columns)
     resolved = {}
     assigned = set()
     for name, members in groups.items():
@@ -43,7 +60,7 @@ def resolve_groups(columns, groups):
         positions = []
         for member in members:
             try:
-                position = columns.get_loc(member)
+                position = labels.get_loc(member)
             except (KeyError, TypeError, pd.errors.InvalidIndexError) as error:
                 raise ValueError(
                     f"Group member {member!r} is absent from the fitted input."

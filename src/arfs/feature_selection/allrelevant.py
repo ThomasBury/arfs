@@ -91,6 +91,7 @@ from ._shadow import (
     exploratory_reasons,
     permute_groups,
     resolve_groups,
+    select_columns,
     shadow_positions,
 )
 
@@ -436,9 +437,7 @@ class Leshy(SelectorMixin, BaseEstimator):
         check_is_fitted(self, "support_")
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
-        if self.imp_real_hist is None:
-            return X[pd.Index(self.selected_features_, dtype=object, tupleize_cols=False)]
-        return X[self.selected_features_]
+        return select_columns(X, self.selected_features_)
 
     @mpl.rc_context(PLT_PARAMS)
     def plot_importance(self, n_feat_per_inch=5):
@@ -1859,12 +1858,11 @@ class GrootCV(SelectorMixin, BaseEstimator):
 
         feature_names = X.columns.to_numpy()
         selected_features = selected_features.to_numpy()
+        support = X.columns.isin(selected_features)
         if groups is None:
-            support = np.asarray([c in selected_features for c in feature_names])
             units = cv_df.set_index("feature").loc[feature_names]
             ranking_absolutes = list(units["Med"].sort_values(ascending=False).index)
         else:
-            support = X.columns.isin(selected_features)
             units = cv_df
             expanded = units["Med"].to_numpy()[column_units(groups, len(feature_names))]
             ranking_absolutes = feature_names[
@@ -1927,12 +1925,10 @@ class GrootCV(SelectorMixin, BaseEstimator):
         check_is_fitted(self)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
-        if self.cv_df is None:
-            return X[pd.Index(self.selected_features_, dtype=object, tupleize_cols=False)]
-        if _transform_output(self) in ("pandas", "polars"):
+        if self.cv_df is not None and _transform_output(self) in ("pandas", "polars"):
             # The output adapter assigns names in support-mask order.
-            return X[self.get_feature_names_out()]
-        return X[self.selected_features_]
+            return select_columns(X, self.get_feature_names_out())
+        return select_columns(X, self.selected_features_)
 
     def __sklearn_tags__(self):
         tags = super().__sklearn_tags__()
@@ -2083,8 +2079,8 @@ def _reduce_vars_lgb_cv(
             the feature importance threshold, to reject or not the predictors
     """
 
-    X, category_cols, _ = get_pandas_cat_codes(X.copy())
-    category_cols = category_cols or []
+    X, _, categorical_positions = get_pandas_cat_codes(X.copy())
+    categorical_positions = categorical_positions or []
     params = _set_lgb_parameters(
         X=X,
         y=y,
@@ -2119,9 +2115,7 @@ def _reduce_vars_lgb_cv(
     # chance associations while real noise columns kept theirs.
     if groups is None:
         augmented, shadow_names = _create_shadow(X, random_state=rng)
-        shadow_category_cols = [
-            shadow_names[X.columns.get_loc(col)] for col in category_cols
-        ]
+        sources = range(X.shape[1])
         group_options = {}
     else:
         positions = list(groups.values())
@@ -2131,13 +2125,12 @@ def _reduce_vars_lgb_cv(
         )
         shadow = permute_groups(X, positions, shadow_names, rng)
         augmented = pd.concat([X, shadow], axis=1)
-        shadow_category_cols = [
-            name
-            for name, pos in zip(shadow_names, sources)
-            if X.columns[pos] in category_cols
-        ]
         group_options = {"groups": positions + shadow_positions(positions, X.shape[1])}
-    category_cols = category_cols + shadow_category_cols
+    category_cols = categorical_positions + [
+        X.shape[1] + offset
+        for offset, position in enumerate(sources)
+        if position in categorical_positions
+    ]
     splits = folds.split(X, y) if hasattr(folds, "split") else folds
     total = folds.get_n_splits(X, y) if hasattr(folds, "get_n_splits") else None
     fold_scores = []

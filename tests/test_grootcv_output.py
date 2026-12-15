@@ -7,6 +7,7 @@ import pytest
 from sklearn import config_context
 
 from arfs.feature_selection import GrootCV, Leshy
+from arfs.feature_selection._shadow import resolve_groups
 
 
 @pytest.mark.parametrize("local_config", [False, True])
@@ -38,13 +39,14 @@ def test_pandas_output_preserves_values_when_selection_order_differs(local_confi
     pd.testing.assert_frame_equal(result, X)
 
 
-@pytest.mark.parametrize("label", [None, pd.NA, np.nan])
+@pytest.mark.parametrize(
+    "columns", [[None, "a"], [pd.NA, "a"], [np.nan, "a"], [True, False]]
+)
 @pytest.mark.parametrize("mode", ["leshy", "grootcv"])
-def test_group_support_and_transform_include_a_member_with_a_missing_label(label, mode):
+def test_group_support_and_transform_use_fitted_column_labels(columns, mode):
     rng = np.random.default_rng(7)
-    columns = pd.Index([label, "a"], dtype=object)
-    X = pd.DataFrame(rng.normal(size=(240, 2)), columns=columns)
-    groups = {"both": [label, "a"]}
+    X = pd.DataFrame(rng.normal(size=(240, 2)), columns=pd.Index(columns, dtype=object))
+    groups = {"both": columns}
     if mode == "leshy":
         selector = Leshy(
             lgb.LGBMRegressor(n_estimators=12, n_jobs=1, verbosity=-1),
@@ -70,3 +72,68 @@ def test_group_support_and_transform_include_a_member_with_a_missing_label(label
         pd.Index(selector.selected_features_, dtype=object), X.columns
     )
     pd.testing.assert_frame_equal(selector.transform(X), X)
+    pd.testing.assert_frame_equal(selector.transform(X.iloc[:2, ::-1]), X.iloc[:2])
+    with pytest.raises(KeyError):
+        selector.transform(X.iloc[:, :1])
+
+
+def test_group_members_require_exact_interval_labels():
+    columns = pd.IntervalIndex.from_breaks([0, 1, 2])
+    with pytest.raises(ValueError, match="absent from the fitted input"):
+        resolve_groups(columns, {"pair": [0.5, columns[1]]})
+    assert resolve_groups(columns, {"pair": list(columns)}) == {"pair": (0, 1)}
+
+
+def test_grootcv_pandas_output_keeps_selected_nan_label():
+    rng = np.random.default_rng(7)
+    X = pd.DataFrame(rng.normal(size=(240, 2)), columns=[np.nan, "a"])
+    selector = GrootCV(
+        objective="l2",
+        n_folds=2,
+        n_iter=1,
+        n_jobs=1,
+        cutoff=1e6,
+        lgbm_params={"num_iterations": 12, "min_data_in_leaf": 5},
+        random_state=7,
+    ).set_output(transform="pandas")
+    selector.fit(X, X.sum(axis=1))
+
+    assert selector.evidence_["decision"].tolist() == ["confirmed", "confirmed"]
+    np.testing.assert_array_equal(selector.get_support(), [True, True])
+    pd.testing.assert_frame_equal(selector.transform(X), X)
+
+
+@pytest.mark.parametrize(
+    "groups, expected", [(None, [1, 4]), ({"pair": [0, 1]}, [1, 5])]
+)
+def test_grootcv_passes_categorical_positions_for_reordered_shadows(
+    groups, expected, monkeypatch
+):
+    rng = np.random.default_rng(7)
+    X = pd.DataFrame(
+        {0: rng.normal(size=60), 2: ["a", "b", "c"] * 20, 1: rng.normal(size=60)}
+    )
+    calls = []
+    set_categorical = lgb.Dataset.set_categorical_feature
+
+    def record(dataset, categorical_feature):
+        calls.append(categorical_feature)
+        return set_categorical(dataset, categorical_feature)
+
+    monkeypatch.setattr(lgb.Dataset, "set_categorical_feature", record)
+    selector = GrootCV(
+        objective="l2",
+        n_folds=2,
+        n_iter=1,
+        n_jobs=1,
+        lgbm_params={"num_iterations": 2, "min_data_in_leaf": 5},
+        groups=groups,
+    )
+    if groups is None:
+        selector.fit(X, X[0] + X[1])
+    else:
+        with pytest.warns(UserWarning, match="Unequal group widths"):
+            selector.fit(X, X[0] + X[1])
+
+    assert len(calls) >= 4
+    assert all(call == expected for call in calls)
