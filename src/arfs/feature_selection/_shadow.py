@@ -20,7 +20,7 @@ def permute_groups(frame, groups, names, rng):
 
 def _label_index(columns):
     # Specialized indexes can accept partial labels, such as a point in an interval.
-    return pd.Index(np.asarray(columns, dtype=object), dtype=object, tupleize_cols=False)
+    return pd.Index(columns, dtype=object, tupleize_cols=False)
 
 
 def select_columns(frame, labels):

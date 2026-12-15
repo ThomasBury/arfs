@@ -7,7 +7,7 @@ import pytest
 from sklearn import config_context
 
 from arfs.feature_selection import GrootCV, Leshy
-from arfs.feature_selection._shadow import resolve_groups
+from arfs.feature_selection._shadow import resolve_groups, select_columns
 
 
 @pytest.mark.parametrize("local_config", [False, True])
@@ -82,6 +82,20 @@ def test_group_members_require_exact_interval_labels():
     with pytest.raises(ValueError, match="absent from the fitted input"):
         resolve_groups(columns, {"pair": [0.5, columns[1]]})
     assert resolve_groups(columns, {"pair": list(columns)}) == {"pair": (0, 1)}
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        pd.date_range("2020-01-01", periods=2).as_unit("ns"),
+        pd.to_timedelta([1, 2], unit="s").as_unit("ns"),
+    ],
+)
+def test_select_columns_preserves_nanosecond_labels(columns):
+    X = pd.DataFrame([[2, 3]], columns=columns)
+    pd.testing.assert_frame_equal(
+        select_columns(X, columns[::-1].to_numpy()), X.iloc[:, ::-1]
+    )
 
 
 def test_grootcv_pandas_output_keeps_selected_nan_label():
