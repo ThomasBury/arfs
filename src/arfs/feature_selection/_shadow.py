@@ -23,9 +23,20 @@ def _label_index(columns):
     return pd.Index(columns, dtype=object, tupleize_cols=False)
 
 
+def _exact_label(columns, label):
+    # Equal NumPy and pandas temporal scalars can have different hashes.
+    if isinstance(label, np.datetime64) and isinstance(columns, pd.DatetimeIndex):
+        return pd.Timestamp(label)
+    if isinstance(label, np.timedelta64) and isinstance(columns, pd.TimedeltaIndex):
+        return pd.Timedelta(label)
+    return label
+
+
 def select_columns(frame, labels):
     """Select fitted labels on the column axis, preserving their order."""
     columns = _label_index(frame.columns)
+    if isinstance(frame.columns, (pd.DatetimeIndex, pd.TimedeltaIndex)):
+        labels = [_exact_label(frame.columns, label) for label in labels]
     labels = _label_index(labels)
     positions = columns.get_indexer_for(labels)
     if (positions < 0).any():
@@ -60,7 +71,7 @@ def resolve_groups(columns, groups):
         positions = []
         for member in members:
             try:
-                position = labels.get_loc(member)
+                position = labels.get_loc(_exact_label(columns, member))
             except (KeyError, TypeError, pd.errors.InvalidIndexError) as error:
                 raise ValueError(
                     f"Group member {member!r} is absent from the fitted input."

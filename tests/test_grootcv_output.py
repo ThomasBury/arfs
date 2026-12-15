@@ -92,11 +92,12 @@ def test_group_members_require_exact_interval_labels():
         pd.to_timedelta([1, 2], unit="s").as_unit("ns"),
     ],
 )
-def test_select_columns_preserves_nanosecond_labels(columns):
+def test_shadow_lookups_preserve_nanosecond_labels(columns):
     X = pd.DataFrame([[2, 3]], columns=columns)
-    pd.testing.assert_frame_equal(
-        select_columns(X, columns[::-1].to_numpy()), X.iloc[:, ::-1]
-    )
+    for members in (columns.tolist(), list(columns.to_numpy())):
+        assert resolve_groups(columns, {"pair": members}) == {"pair": (0, 1)}
+        pd.testing.assert_frame_equal(select_columns(X, members[::-1]), X.iloc[:, ::-1])
+    pd.testing.assert_frame_equal(select_columns(X, columns.to_numpy()), X)
 
 
 def test_leshy_records_evidence_for_multiindex_columns():
