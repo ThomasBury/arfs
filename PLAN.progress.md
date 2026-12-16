@@ -94,7 +94,7 @@
 
 ## M02 — Shared shadow engine, evidence table and group selection
 
-- Status: implementation merged in PR #86. Decision benchmark validated. Combined review remediation in progress.
+- Status: implementation merged in PR #86. Decision benchmark validated. Combined review sign-off is blocked on the MRMR scope decision.
 - Risk: high
 - Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
 - PR unit: M02
@@ -170,4 +170,5 @@
   - **Confirmed, fixed.** The legacy Gower changelog entry links to the reachable source commit and identifies the recorded reference branch as local.
   - **Confirmed, fixed.** The classification and regression tutorials link to version-independent installation instructions. Their saved outputs still identify the version that produced them.
 - The pipeline-summary and tutorial-link regressions failed before the corrections. The rebuilt wheel passed all 138 focused tests, including the unchanged M01 acceptance suite and pipeline contract suite. The strict Sphinx build with the corrected tutorials passed. The wheel SHA-256 is `757c7f9a2aaa15c0832c2861d488f3e33bb9412e01ee93ea449abec491c2c572`. The logs are under `.venv/arfs-m02/integration-review.3OobZ4/`.
+- All 20 installed package files in that wheel match `7140027` byte for byte. The full isolated Python 3.12.7 suite on that commit returned 0 with 2,630 passed and two skips. The full log is under `.venv/arfs-m02/combined-7140027.CU7eCN/`. The offline lock check, pinned Ruff lint and frozen-test diffs passed. The previously validated benchmark artifacts are unchanged.
 - Next action: resolve the MRMR scope decision and independently verify the combined-review corrections before the human PR gate.
