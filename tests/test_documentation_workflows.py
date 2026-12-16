@@ -151,6 +151,14 @@ def test_documentation_launcher_points_to_configuration(launcher):
     assert (DOCS / match[1] / "conf.py").is_file()
 
 
+@pytest.mark.parametrize("notebook", ["arfs_classification", "arfs_regression"])
+def test_grootcv_tutorials_link_to_version_independent_installation(notebook):
+    data = json.loads((DOCS / "notebooks" / f"{notebook}.ipynb").read_text())
+    intro = "".join(data["cells"][0]["source"])
+    assert "https://github.com/ThomasBury/arfs#installation" in intro
+    assert "https://github.com/ThomasBury/arfs/releases/tag/" not in intro
+
+
 def test_readme_and_documentation_local_links_exist():
     text = (ROOT / "README.md").read_text()
     targets = re.findall(r"\]\((\.[^ )]+)\)", text)

@@ -56,7 +56,9 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
             fitted_names is not None
             and previous_output is not None
             and len(fitted_names) == len(previous_output)
+            and set(fitted_names) != set(previous_output)
         ):
+            # An array-returning step can replace logical names with placeholders.
             incoming = previous_output
             aliases = dict(zip(fitted_names, previous_output, strict=True))
         if incoming is not None:

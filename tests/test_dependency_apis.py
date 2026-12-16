@@ -84,6 +84,35 @@ def test_summary_preserves_feature_names_through_an_array_step():
     assert summary["select"].tolist() == [1, 1, 0]
 
 
+def test_summary_uses_feature_identity_after_grootcv_reorders_columns():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({name: rng.normal(size=400) for name in ("z", "m", "a")})
+    y = 3 * X.z + 2 * X.a + 1.5 * X.m + rng.normal(size=len(X)) * 0.1
+    X.loc[:50, "a"] = np.nan
+    pipeline = Pipeline(
+        [
+            (
+                "grootcv",
+                fs.GrootCV(
+                    objective="rmse",
+                    n_iter=1,
+                    n_folds=3,
+                    n_jobs=1,
+                    lgbm_params={"num_iterations": 30},
+                ),
+            ),
+            ("missing", fs.MissingValueThreshold(0.05)),
+        ]
+    ).set_output(transform="default")
+    pipeline.fit(X, y)
+
+    selected = pipeline["grootcv"].transform(X).columns
+    assert set(selected) == set(X.columns) and not selected.equals(X.columns)
+    assert set(pipeline.transform(X).columns) == {"m", "z"}
+    summary = fs.make_fs_summary(pipeline)
+    assert summary["missing"].to_dict() == {"z": 1, "m": 1, "a": 0}
+
+
 def test_summary_preserves_array_aliases_through_patsy_and_a_later_step():
     X = pd.DataFrame({"a": [0, 1, 2], "b": [3, 5, 4], "c": [1, 1, 1]})
     pipeline = Pipeline(

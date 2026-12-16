@@ -23,6 +23,8 @@ Choose a method
   from this build. GrootCV was favored under default settings. Some fits
   missed the registered tree budgets, leaving both tree-budget comparisons
   inconclusive. The feature-selection recommendation stays with GrootCV.
+  In rare-signal regression under defaults, GrootCV recovered the signal
+  in 0 of 20 fits, compared with 20 of 20 for Leshy.
   `Decision benchmark report
   <https://github.com/ThomasBury/arfs/blob/main/benchmarks/results/m02-b5500ee/decision/summary.md>`_.
 * **Keep a fixed feature budget.** MRMR balances relevance to the target and

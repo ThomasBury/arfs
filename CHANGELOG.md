@@ -18,7 +18,9 @@
 - GrootCV remains the recommendation for feature selection, and BoostAGroota
   remains available. The default-settings comparison favored GrootCV. Some fits
   missed the registered tree budgets, leaving both tree-budget comparisons
-  inconclusive. [Decision benchmark report](benchmarks/results/m02-b5500ee/decision/summary.md).
+  inconclusive. In rare-signal regression under defaults, GrootCV recovered the
+  signal in 0 of 20 fits, compared with 20 of 20 for Leshy.
+  [Decision benchmark report](benchmarks/results/m02-b5500ee/decision/summary.md).
 
 # 8.0.0
 
@@ -35,8 +37,9 @@
 - `gower_topn` and `smallest_indices` have been removed. For nearest neighbors
   without an identifier key, compute the query distances and sort the finite
   locations in input order for ties. Pass a one-row frame or array, converting
-  a Series with `query.to_frame().T`. The old implementation is preserved on
-  `reference/gower-topn` at `8daac1eadaf8a50423b77e62e64523221856da99`.
+  a Series with `query.to_frame().T`. The old implementation is available at
+  [commit `8daac1e`](https://github.com/ThomasBury/arfs/blob/8daac1eadaf8a50423b77e62e64523221856da99/src/arfs/sampling.py#L396).
+  The maintainer's local `reference/gower-topn` branch points to that commit.
   The recipe returns fewer than `n` positions when too few distances are finite.
 
   ```python
