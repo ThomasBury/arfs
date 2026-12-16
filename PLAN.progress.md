@@ -94,7 +94,7 @@
 
 ## M02 — Shared shadow engine, evidence table and group selection
 
-- Status: implementation merged in PR #86. Benchmark and independent review sign-off in progress.
+- Status: implementation merged in PR #86. Decision benchmark validated. Combined independent review pending.
 - Risk: high
 - Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
 - PR unit: M02
@@ -160,4 +160,7 @@
 - The warning regression failed on the previous wheel and passed on the rebuilt wheel with 21 other targeted checks, including the frozen exploratory-warning cases. The wheel SHA-256 is `e2f0a8428b18d0c32ca216c458bdaac81cfae793acea5616f6ce490d0361a7cf`. The dependency and pinned Ruff lint checks passed. The logs are under `.venv/arfs-m02/unique-width-warning.xsUpp3/`.
 - The rebuilt wheel's 20 installed package files match `7366e55` byte for byte. The full isolated Python 3.12.7 suite for that commit, `python -I -m pytest tests -q --tb=short -p no:cacheprovider`, returned 0 with 2,627 passed and two skips. The full test log is in the same verification directory.
 - The decision driver exited on a 180-second worker timeout during the 192-tree panel. It had saved 2,682 successful rows. The original command resumed from that checkpoint without changes to the protocol, inputs or worker timeout and continued beyond the stopping point. The first attempt's traceback is recorded in `.venv/arfs-m02/decision-resume-b5500ee/run-first-timeout.log`.
-- Next action: validate the resumed decision results and finish the follow-up and combined independent reviews before marking M02 complete.
+- The resumed decision driver returned 0. The final [decision results](benchmarks/results/m02-b5500ee/decision/results.json) contain all 4,720 registered rows, all successful and unique, with the original 200-row C6 checkpoint unchanged. This comprises 1,620 fits for each budget panel, 920 defaults, 400 group or individual SHAP fits and 160 grouped-permutation fits. The protocol is identical to the checkpoint. The raw results SHA-256 is `2fa1b26051724888503051e96f7bbc8a59d9de4ca9ec9904cf4d10304b1928c0`. The [decision report](benchmarks/results/m02-b5500ee/decision/summary.md) and [machine-readable decisions](benchmarks/results/m02-b5500ee/decision/decisions.json) regenerate byte for byte. The verification log is under `.venv/arfs-m02/decision-resume-b5500ee/`.
+- R1 is inconclusive. GrootCV won the default-settings panel, and 18 cohorts in the 96-tree panel and 11 in the 192-tree panel failed the registered budget matching. GrootCV remains the recommendation for ordinary feature mode. R2 retains BoostAGroota. GrootCV met the C6 singleton recall margin with an interval of `[0, 0]`. Leshy remains inconclusive, as accepted by the maintainer. The report distinguishes that statistical outcome from an approval status. The method chooser and changelog cite the decision report.
+- The final report, benchmark harness and documentation workflow checks passed all 66 selected tests on the installed wheel. The strict Sphinx build passed again with the updated method chooser. The recorded versions of both M01 acceptance files and both approved M02 test amendments have empty diffs.
+- Next action: finish the combined independent review and record the disposition of its findings at the human PR gate.

@@ -221,6 +221,9 @@ def render_decision(directory, payload):
     (directory / "decisions.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
     )
+    recommendation = result["recommendation"]
+    if not result["decisive"]:
+        recommendation = f"Retain {recommendation} (inconclusive comparison)"
     lines = [
         "# Shadow selection decisions",
         "",
@@ -231,7 +234,7 @@ def render_decision(directory, payload):
         f"Report SHA-256 `{report_sha}`.",
         f"Evaluator SHA-256 `{evaluator_sha}`.",
         "",
-        f"**R1 recommendation** {result['recommendation']}.",
+        f"**R1 recommendation** {recommendation}.",
         "",
         (
             "Each interval is paired by scenario, task and seed. Scenario-task differences "
@@ -294,7 +297,10 @@ def render_decision(directory, payload):
         ]
     )
     for method, power in result["group_power"].items():
-        status = "Pass" if power["passes"] else "Maintainer decision required"
+        if power["interval"] is None:
+            status = "Inconclusive"
+        else:
+            status = "Pass" if power["passes"] else "Below recall margin"
         lines.append(f"| {method} | {format_interval(power['interval'])} | {status} |")
         unmatched.update(tuple(key) for key in power["unmatched"])
     if unmatched:

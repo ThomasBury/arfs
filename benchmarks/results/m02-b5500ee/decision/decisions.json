@@ -1,0 +1,247 @@
+{
+  "recommendation": "GrootCV",
+  "decisive": false,
+  "panels": {
+    "96": {
+      "status": "unmatched",
+      "unmatched": [
+        [
+          "96",
+          "clustered",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "clustered",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "correlated",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "correlated",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "high_cardinality_noise",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "high_cardinality_noise",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "interaction",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "mixed",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "mixed",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "poisson",
+          "poisson",
+          "Leshy"
+        ],
+        [
+          "96",
+          "signal",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "signal",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "temporal",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "temporal",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "weak",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "weak",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "96",
+          "weighted",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "96",
+          "weighted",
+          "regression",
+          "Leshy"
+        ]
+      ]
+    },
+    "192": {
+      "status": "unmatched",
+      "unmatched": [
+        [
+          "192",
+          "clustered",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "192",
+          "clustered",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "192",
+          "correlated",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "192",
+          "correlated",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "192",
+          "high_cardinality_noise",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "192",
+          "high_cardinality_noise",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "192",
+          "mixed",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "192",
+          "poisson",
+          "poisson",
+          "Leshy"
+        ],
+        [
+          "192",
+          "signal",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "192",
+          "temporal",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "192",
+          "weighted",
+          "regression",
+          "Leshy"
+        ]
+      ]
+    },
+    "defaults": {
+      "status": "decisive",
+      "winner": "GrootCV",
+      "intervals": {
+        "recall": [
+          0.04761904761904763,
+          0.04761904761904763,
+          0.04761904761904763
+        ],
+        "false_selections": [
+          0.3456521739130434,
+          0.16956521739130437,
+          0.49565217391304356
+        ]
+      }
+    }
+  },
+  "retire_boostagroota": {
+    "eligible": false,
+    "reason": "R1 inconclusive"
+  },
+  "group_power": {
+    "Leshy": {
+      "interval": null,
+      "passes": false,
+      "unmatched": [
+        [
+          "group_features",
+          "group_singletons",
+          "regression",
+          "Leshy"
+        ],
+        [
+          "groups",
+          "group_singletons",
+          "classification",
+          "Leshy"
+        ],
+        [
+          "groups",
+          "group_singletons",
+          "regression",
+          "Leshy"
+        ]
+      ]
+    },
+    "GrootCV": {
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "passes": true,
+      "unmatched": []
+    }
+  },
+  "report_sha256": "a17fd4d0c0d2303bd3ca83a87dd66f18a597333d870037ded6db13ce0e5839e5",
+  "evaluator_sha256": "0a04668dd5a9b831f13746e0416817c0fe2a3858f43d679b6d751fd7744539cb"
+}

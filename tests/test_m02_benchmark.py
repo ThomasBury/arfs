@@ -227,6 +227,8 @@ def test_report_distinguishes_benchmark_dependence_from_fit_conditions(
     assert "| 192 | clustered_noise | regression | GrootCV | 1 | Yes |" in text
     assert f"| Benchmark | {warnings[0]} |" in text
     assert f"| Fit | {warnings[1]} |" in text
+    assert "**R1 recommendation** Retain GrootCV (inconclusive comparison)." in text
+    assert "| Leshy | NA | Inconclusive |" in text
     evaluator_sha = hashlib.sha256(Path(decisions.__file__).read_bytes()).hexdigest()
     result = json.loads((tmp_path / "decisions.json").read_text())
     assert result["evaluator_sha256"] == evaluator_sha

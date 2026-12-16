@@ -13,9 +13,12 @@
 - GrootCV identifies categorical features by position even when integer column
   labels differ from their positions. Refitting on such inputs can change the
   selected features.
-- The [M02 benchmark report](benchmarks/results/m02-b5500ee/full/summary.md)
-  compares selectors across 4,140 fits on simulated data. The registered
-  comparison for changing the GrootCV recommendation is still pending.
+- The full benchmark compares selectors across 4,140 fits on simulated data.
+  [Full benchmark report](benchmarks/results/m02-b5500ee/full/summary.md).
+- GrootCV remains the recommendation for feature selection, and BoostAGroota
+  remains available. The default-settings comparison favored GrootCV. Some fits
+  missed the registered tree budgets, leaving both tree-budget comparisons
+  inconclusive. [Decision benchmark report](benchmarks/results/m02-b5500ee/decision/summary.md).
 
 # 8.0.0
 
