@@ -89,9 +89,18 @@ combined fold total described above.
 Compare a group with shadows that have the same number of columns. Leshy
 doubles complete shadow groups separately at each width until at least
 five are available at that width, then uses their percentile. GrootCV uses
-the largest same-width shadow median divided by ``cutoff``. Matching widths
-controls the number of summed contributions. Dependence and the learner
-can still affect the score distribution.
+the largest same-width shadow median divided by ``cutoff``. A GrootCV group
+that is the only one of its width has a reference based on a single shadow
+draw. This gives a weak reference against chance selection of a noise group.
+Matching widths controls the number of summed contributions. Dependence and
+the learner can still affect the score distribution.
+
+In the `registered singleton-recall benchmark
+<https://github.com/ThomasBury/arfs/blob/ce99aece085bc14df066538eedb89db0e1c07cc8/benchmarks/results/m02-b5500ee/decision/results.json>`_,
+GrootCV kept the eight-column noise block in 16 of 40 fits with fixed groups.
+The recorded singleton-recall result measures recall for the neighboring
+individual signal columns. The false-group counts describe selection of
+noise groups.
 
 Association-based grouping is outside this procedure. Defining it would
 require decisions about asymmetric measures such as Theil's U, signed

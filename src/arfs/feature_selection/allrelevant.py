@@ -1722,7 +1722,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
     groups : mapping or None, keyword-only, default=None
         Group names mapped to sequences of fitted column labels, including pandas
         indexes and one-dimensional arrays. Unlisted columns become singletons.
-        The group score uses signed SHAP contributions.
+        The group score uses signed SHAP contributions. A group that is the only
+        one of its width is compared with a single shadow draw, giving a weak
+        reference against chance selection.
 
     Attributes
     ----------
