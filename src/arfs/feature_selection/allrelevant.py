@@ -234,8 +234,9 @@ class Leshy(SelectorMixin, BaseEstimator):
         Controls verbosity of output. 0: no output, 1: displays iteration number,
         2: which features have been selected already
     groups : mapping or None, keyword-only, default=None
-        Group names mapped to fitted column labels. Unlisted columns become
-        singletons. Group selection requires SHAP importance.
+        Group names mapped to sequences of fitted column labels, including pandas
+        indexes and one-dimensional arrays. Unlisted columns become singletons.
+        Group selection requires SHAP importance.
 
 
     Attributes
@@ -1719,8 +1720,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
         global RNG. Supplied splitters retain their own random-state policy.
         LightGBM learner seeds remain controlled by lgbm_params.
     groups : mapping or None, keyword-only, default=None
-        Group names mapped to fitted column labels. Unlisted columns become
-        singletons. The group score uses signed SHAP contributions.
+        Group names mapped to sequences of fitted column labels, including pandas
+        indexes and one-dimensional arrays. Unlisted columns become singletons.
+        The group score uses signed SHAP contributions.
 
     Attributes
     ----------

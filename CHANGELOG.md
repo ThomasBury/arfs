@@ -10,6 +10,9 @@
   or unequal group widths. GrootCV also warns when supplied custom folds.
 - GrootCV keeps selected values under their original feature names when
   scikit-learn is configured for pandas or Polars output.
+- GrootCV identifies categorical features by position even when integer column
+  labels differ from their positions. Refitting on such inputs can change the
+  selected features.
 - The [M02 benchmark report](benchmarks/results/m02-b5500ee/full/summary.md)
   compares selectors across 4,140 fits on simulated data. The registered
   comparison for changing the GrootCV recommendation is still pending.

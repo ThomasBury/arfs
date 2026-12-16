@@ -1,6 +1,8 @@
 """Reference cases for the registered shadow-selection comparisons."""
 
+import hashlib
 import importlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -210,6 +212,7 @@ def test_report_distinguishes_benchmark_dependence_from_fit_conditions(
     harness, tmp_path
 ):
     report = importlib.import_module("report")
+    decisions = importlib.import_module("decisions")
     row = decision_row("192", "clustered_noise", "regression", "GrootCV", 100)
     warnings = [
         "row-wise perturbations do not preserve group or time dependence",
@@ -224,6 +227,10 @@ def test_report_distinguishes_benchmark_dependence_from_fit_conditions(
     assert "| 192 | clustered_noise | regression | GrootCV | 1 | Yes |" in text
     assert f"| Benchmark | {warnings[0]} |" in text
     assert f"| Fit | {warnings[1]} |" in text
+    evaluator_sha = hashlib.sha256(Path(decisions.__file__).read_bytes()).hexdigest()
+    result = json.loads((tmp_path / "decisions.json").read_text())
+    assert result["evaluator_sha256"] == evaluator_sha
+    assert f"Evaluator SHA-256 `{evaluator_sha}`." in text
 
 
 def test_diagnostics_comparison_checks_values_and_missing_positions(harness):

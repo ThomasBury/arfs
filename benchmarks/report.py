@@ -8,7 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from decisions import evaluate, interval
+import decisions
 
 METRICS = (
     ("recall", "Recall"),
@@ -118,7 +118,7 @@ def render(directory):
                     row[metric] / scale for row in rows if row[metric] is not None
                 ]
                 cells.append(
-                    "{:.3g} [{:.3g}, {:.3g}]".format(*interval(values))
+                    "{:.3g} [{:.3g}, {:.3g}]".format(*decisions.interval(values))
                     if values
                     else "NA"
                 )
@@ -213,9 +213,11 @@ def compare_baseline(rows):
 
 def render_decision(directory, payload):
     protocol, rows = payload["protocol"], payload["results"]
-    result = evaluate(rows, protocol["seeds"])
+    result = decisions.evaluate(rows, protocol["seeds"])
     report_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    evaluator_sha = hashlib.sha256(Path(decisions.__file__).read_bytes()).hexdigest()
     result["report_sha256"] = report_sha
+    result["evaluator_sha256"] = evaluator_sha
     (directory / "decisions.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
     )
@@ -227,6 +229,7 @@ def render_decision(directory, payload):
             f"{protocol['seeds'][0]}–{protocol['seeds'][-1]}."
         ),
         f"Report SHA-256 `{report_sha}`.",
+        f"Evaluator SHA-256 `{evaluator_sha}`.",
         "",
         f"**R1 recommendation** {result['recommendation']}.",
         "",
@@ -348,7 +351,7 @@ def decision_metrics(rows):
             data = [
                 row[metric] / scale for row in cohort if row.get(metric) is not None
             ]
-            values.append(format_interval(interval(data) if data else None))
+            values.append(format_interval(decisions.interval(data) if data else None))
         exploratory = "Yes" if any(row.get("exploratory") for row in cohort) else ""
         lines.append(
             "| " + " | ".join([*key, str(len(cohort)), exploratory, *values]) + " |"

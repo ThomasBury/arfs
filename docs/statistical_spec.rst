@@ -70,8 +70,9 @@ count is the number of folds actually used, and ``p_value`` is NaN.
 Fixed groups
 ------------
 
-Supply a mapping of group names to input columns. Each unlisted column
-forms a singleton. An empty mapping requests singleton group mode. Evidence
+Supply a mapping of group names to sequences of input column labels. A pandas
+index or one-dimensional NumPy array can supply the labels. Each unlisted
+column forms a singleton. An empty mapping requests singleton group mode. Evidence
 rows use fitted column order, with groups ordered by their first member.
 Every member receives its group's decision. The support mask and the
 transformed data still describe individual columns.

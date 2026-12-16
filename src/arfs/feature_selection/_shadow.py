@@ -60,13 +60,16 @@ def resolve_groups(columns, groups):
     for name, members in groups.items():
         if not isinstance(name, str) or not name:
             raise ValueError("Group names must be nonempty strings.")
-        if (
-            not isinstance(members, Sequence)
-            or isinstance(members, (str, bytes, bytearray))
-            or not len(members)
-        ):
+        if isinstance(members, (pd.Index, np.ndarray)):
+            is_sequence = members.ndim == 1
+        else:
+            is_sequence = isinstance(members, Sequence) and not isinstance(
+                members, (str, bytes, bytearray)
+            )
+        if not is_sequence or not len(members):
             raise ValueError(
-                f"Group {name!r} must contain a nonempty sequence of columns."
+                f"Group {name!r} must contain a nonempty one-dimensional sequence "
+                "of column labels."
             )
         positions = []
         for member in members:

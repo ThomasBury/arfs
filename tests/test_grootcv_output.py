@@ -85,6 +85,19 @@ def test_group_members_require_exact_interval_labels():
     assert resolve_groups(columns, {"pair": list(columns)}) == {"pair": (0, 1)}
 
 
+def test_group_members_accept_index_and_one_dimensional_array():
+    columns = pd.Index(["a", "b", "c"])
+    pair = columns[[2, 0]]
+    for members in (pair, pair.to_numpy()):
+        assert resolve_groups(columns, {"pair": members}) == {
+            "pair": (0, 2),
+            "b": (1,),
+        }
+    for invalid in (np.array("a"), np.array([["a", "c"]]), pair[:0]):
+        with pytest.raises(ValueError, match="nonempty one-dimensional sequence"):
+            resolve_groups(columns, {"pair": invalid})
+
+
 @pytest.mark.parametrize(
     "columns",
     [
