@@ -118,7 +118,8 @@ Each fit records applicable conditions in ``exploratory_reasons_``, emits a
 * Non-uniform observation weights allow shadows to move feature values
   between differently weighted rows.
 * Unequal group widths use separate shadow references. Width matching does
-  not establish comparable score distributions across groups.
+  not establish comparable score distributions across groups. GrootCV's
+  warning explains the single-shadow reference for groups of a unique width.
 
 The benchmark measures the number of false features and the share of null
 runs with any selection. With fixed groups it also reports selected declared

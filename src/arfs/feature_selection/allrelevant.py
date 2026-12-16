@@ -1836,7 +1836,10 @@ class GrootCV(SelectorMixin, BaseEstimator):
         sample_weight = validate_sample_weight(sample_weight, len(X))
         groups = resolve_groups(X.columns, self.groups)
         reasons = exploratory_reasons(
-            sample_weight, groups, custom_folds=self.folds is not None
+            sample_weight,
+            groups,
+            custom_folds=self.folds is not None,
+            one_shadow_per_group=True,
         )
         if sample_weight is not None:
             sample_weight = pd.Series(sample_weight)

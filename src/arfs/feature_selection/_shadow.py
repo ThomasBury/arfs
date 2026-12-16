@@ -116,7 +116,9 @@ def evidence_frame(columns, groups, **metrics):
     return pd.DataFrame({**units, **metrics})
 
 
-def exploratory_reasons(weights, groups, *, custom_folds=False):
+def exploratory_reasons(
+    weights, groups, *, custom_folds=False, one_shadow_per_group=False
+):
     reasons = []
     if custom_folds:
         reasons.append("GrootCV uses custom folds. Row exchangeability is unverified.")
@@ -125,7 +127,13 @@ def exploratory_reasons(weights, groups, *, custom_folds=False):
             "Non-uniform observation weights can change the effect of row shuffling."
         )
     if groups is not None and len({len(members) for members in groups.values()}) > 1:
-        reasons.append("Unequal group widths use separate shadow references.")
+        reason = "Unequal group widths use separate shadow references."
+        if one_shadow_per_group:
+            reason += (
+                " A group that is the only one of its width has only one shadow draw,"
+                " so a noise group can be selected by chance."
+            )
+        reasons.append(reason)
     return reasons
 
 
