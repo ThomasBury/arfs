@@ -2398,9 +2398,9 @@ def _mrmr_relevance(X, y, sample_weight=None, task="regression", n_jobs=1):
 def _mrmr_redundancy(X, target, features, sample_weight=None, n_jobs=1):
     """Absolute association of each feature with ``target`` on a correlation scale.
 
-    Uses |Pearson r| between numeric columns, the correlation ratio between a
+    Uses ``|Pearson r|`` between numeric columns, the correlation ratio between a
     nominal and a numeric column, and uncorrected Cramér's V between nominal
-    columns. All are symmetric, lie in [0, 1], and equal |Pearson r| of the
+    columns. All are symmetric, lie in [0, 1], and equal ``|Pearson r|`` of the
     dummy when a nominal column has two levels. Each pair uses the
     positive-weight rows where both are observed. As for relevance, a pair is
     NaN when those rows leave the matching F fewer than 10 residual degrees of

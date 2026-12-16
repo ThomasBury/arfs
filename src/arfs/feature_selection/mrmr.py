@@ -48,7 +48,7 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
     Greedy forward selection: each step picks the candidate with the largest
     relevance divided by its redundancy with the features already selected.
     The defaults implement the FCQ criterion of Zhao, Anand and Wang (2019),
-    F(Y, X_i) / mean_{s in S} |rho(X_s, X_i)|. For a classification task the
+    ``F(Y, X_i) / mean_{s in S} |rho(X_s, X_i)|``. For a classification task the
     target should be of object or pandas category dtype; for a regression
     task it should be numeric. Predictors can be numeric or nominal, without
     encoding.
@@ -138,7 +138,7 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
     classes for numeric predictors in classification, the one-way ANOVA F of the
     response across levels for nominal predictors in regression, and the
     Pillai-trace F of the contingency table for nominal predictors in
-    classification. Redundancy is |Pearson r| between numeric features (as in
+    classification. Redundancy is ``|Pearson r|`` between numeric features (as in
     the paper), the correlation ratio between a nominal and a numeric feature,
     and uncorrected Cramer's V between nominal features. Each pair is computed
     on the positive-weight rows where both values are observed. Weights are

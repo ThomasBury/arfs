@@ -94,7 +94,7 @@
 
 ## M02 — Shared shadow engine, evidence table and group selection
 
-- Status: full benchmark verified. Maintainer and follow-up independent review gates are pending.
+- Status: implementation merged in PR #86. Benchmark and independent review sign-off in progress.
 - Risk: high
 - Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
 - PR unit: M02
@@ -142,4 +142,8 @@
 - Further label checks reproduced a conversion of nanosecond datetime and timedelta labels to integers. The lookup now constructs the object index directly in pandas. The rebuilt wheel passed 57 shadow, output and benchmark tests, and exact temporal and Boolean lookups also passed with pandas 2.2.3.
 - Codex reproduced a failure when Leshy built evidence from MultiIndex columns after fitting. The evidence table now preserves the tuple labels through the shared label index. The rebuilt wheel passed all 58 focused tests, including a real Leshy fit and transform with MultiIndex columns.
 - The CodeRabbit follow-up exposed a pandas 2.2.3 lookup failure when a NumPy datetime scalar compared equal to a fitted pandas timestamp but had a different hash. Temporal labels are normalized before exact lookup. Group validation and transform passed with both NumPy and pandas representations of datetime and timedelta labels on the minimum dependency environment.
-- Next action: record the maintainer's C6 decision and disposition of the four pre-existing Sphinx errors. Complete the remaining decision evidence and the follow-up and combined independent reviews before marking M02 complete.
+- [PR #86](https://github.com/ThomasBury/arfs/pull/86) merged at `dd29d24319856e3ab1343f7f617b04935c832ec3`. Its tree matches the PR head `ce99aece085bc14df066538eedb89db0e1c07cc8`. The installed-wheel matrix, Ruff and benchmark smoke workflows succeeded on the PR head and the merge commit. Local closeout branch `feat/m02-closeout` starts at the merge commit.
+- The maintainer accepted the inconclusive Leshy C6 result and approved running the remaining registered benchmarks. The GrootCV pass and the Leshy tree-budget mismatch remain the recorded C6 results. The resumed decision run uses the original `b5500ee` wheel and harness, seeds 100–119, and all 200 completed rows. The runner's complete protocol matched the committed checkpoint before launch. The working checkpoint and log are under `.venv/arfs-m02/decision-resume-b5500ee/`.
+- The maintainer approved the merged acceptance-recorder correction at `bff5d1585e98b39a26f47240d6b2e1297ae0fd77` as an amendment to the frozen M02 suite. The correction identifies input rows by target value, so matrices with a shadow permutation shared across columns are checked. `git diff --exit-code bff5d15 -- tests/test_m02_acceptance.py` returned 0, as did the equivalent comparisons for the two M01 freezes.
+- The maintainer approved a documentation-only fix for the four pre-existing Sphinx substitution errors. The affected absolute-value expressions are now literal text in the association and MRMR docstrings. `uv build --offline --no-build-isolation` with cached build tools produced an sdist and a wheel after isolated offline resolution could not find `wheel`. The dependency check and `python -I -m sphinx -W --keep-going -b html` using the rebuilt wheel and locked docs dependencies passed. The build logs are under `.venv/arfs-m02/docs-fix.pT40AP/`.
+- Next action: validate the resumed decision results and finish the follow-up and combined independent reviews before marking M02 complete.
