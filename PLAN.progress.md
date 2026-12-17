@@ -94,7 +94,7 @@
 
 ## M02 — Shared shadow engine, evidence table and group selection
 
-- Status: implementation merged in PR #86. Decision benchmark validated. Combined review corrections verified locally. Independent re-review pending.
+- Status: implementation merged in PR #86. Decision benchmark validated. MRMR correction independently reviewed. The combined review records two minor follow-ups.
 - Risk: high
 - Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
 - PR unit: M02
@@ -172,4 +172,8 @@
 - The pipeline-summary and tutorial-link regressions failed before the corrections. The rebuilt wheel passed all 138 focused tests, including the unchanged M01 acceptance suite and pipeline contract suite. The strict Sphinx build with the corrected tutorials passed. The wheel SHA-256 is `757c7f9a2aaa15c0832c2861d488f3e33bb9412e01ee93ea449abec491c2c572`. The logs are under `.venv/arfs-m02/integration-review.3OobZ4/`.
 - All 20 installed package files in that wheel match `7140027` byte for byte. The full isolated Python 3.12.7 suite on that commit returned 0 with 2,630 passed and two skips. The full log is under `.venv/arfs-m02/combined-7140027.CU7eCN/`. The offline lock check, pinned Ruff lint and frozen-test diffs passed. The previously validated benchmark artifacts are unchanged.
 - The MRMR regression first failed against the prior wheel because the values under `a` were wrong. On the rebuilt wheel, all 225 focused MRMR, pipeline, M01 acceptance and documentation tests and the strict Sphinx build passed. The regression also passed with the Python 3.11 minimum dependencies. A separate Polars 2.2.0 probe checked names and values through `fit_transform` and through `transform` with reordered input columns. The wheel SHA-256 is `3545b37e36610a4f3e34a42c3973131ce8eea220eb91339253a24b0a0497a08e`. Logs are under `.venv/arfs-m02/mrmr-output.Z61tHT/`. The benchmark files and frozen tests are unchanged.
-- Next action: complete the full installed-wheel suite and independently verify the combined-review corrections before the human PR gate.
+- All 20 installed package files match `15c6234` byte for byte. The full isolated Python 3.12.7 suite on that commit returned 0 with 2,631 passed and two skips. The full test log is under `.venv/arfs-m02/combined-15c6234.1x8JfL/`. Ruff 0.17.0, the offline lock check and the recorded frozen-test comparisons passed.
+- The combined Claude `xhigh` re-review of `8daac1e...15c6234` exited 0 with no blocking or major findings. The report is stored in `.venv/arfs-m02/review-15c6234-combined.md`. It verified the locked and frozen-test state and regenerated the results of the 4,720 registered decision fits.
+  - **Confirmed, deferred.** With integer column labels, a default rank-ordered selector followed by a step that lacks `feature_names_in_` can make `make_fs_summary` report the wrong dropped feature. The host reproduced `VarianceThreshold` dropping column `1` while the summary marked column `2` as dropped. The actual transformed values and selection are correct. Repairing this separate summary path is outside the configured MRMR output correction.
+  - **Confirmed duplication, legacy script retained.** `benchmarks/selection.py` is the current registered harness. `tests/selection_screen.py` and its test still support reproducing the historical R33 review evidence. The plan describes the new harness as superseding the old one and does not specify removal of the earlier evidence workflow.
+- Next action: maintainer review of the local closeout branch and disposition of the deferred integer-label summary finding.
