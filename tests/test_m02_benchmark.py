@@ -1,6 +1,8 @@
 """Reference cases for the registered shadow-selection comparisons."""
 
+import hashlib
 import importlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -210,20 +212,43 @@ def test_report_distinguishes_benchmark_dependence_from_fit_conditions(
     harness, tmp_path
 ):
     report = importlib.import_module("report")
+    decisions = importlib.import_module("decisions")
     row = decision_row("192", "clustered_noise", "regression", "GrootCV", 100)
     warnings = [
         "row-wise perturbations do not preserve group or time dependence",
         "GrootCV uses custom folds. Row exchangeability is unverified.",
     ]
     row.update(exploratory=warnings, fit_exploratory_reasons=warnings[1:])
+    random_split = decision_row("192", "clustered_noise", "regression", "Leshy", 100)
+    temporal_split = decision_row("192", "temporal", "regression", "BoostAGroota", 100)
+    weighted_fits = [
+        decision_row("192", scenario, task, "BoostAGroota", 100)
+        for scenario, task in (("weighted", "regression"), ("poisson", "poisson"))
+    ]
     payload = {
         "protocol": {"profile": "decision", "git_sha": "test", "seeds": [100]},
-        "results": [row],
+        "results": [row, random_split, temporal_split, *weighted_fits],
     }
     text = report.render_decision(tmp_path, payload).read_text()
     assert "| 192 | clustered_noise | regression | GrootCV | 1 | Yes |" in text
     assert f"| Benchmark | {warnings[0]} |" in text
     assert f"| Fit | {warnings[1]} |" in text
+    for fit in (random_split, temporal_split):
+        cohort = " | ".join(fit[key] for key in ("panel", "scenario", "task", "method"))
+        assert f"| {cohort} | 1 | Yes |" in text
+        assert f"| {cohort} | Benchmark | random internal validation splits" in text
+        assert not fit.get("exploratory")
+    for fit in weighted_fits:
+        cohort = " | ".join(fit[key] for key in ("panel", "scenario", "task", "method"))
+        assert f"| {cohort} | 1 | Yes |" in text
+        assert f"| {cohort} | Benchmark | shadow columns shuffle feature values" in text
+        assert not fit.get("exploratory")
+    assert "**R1 recommendation** Retain GrootCV (inconclusive comparison)." in text
+    assert "| Leshy | NA | Inconclusive |" in text
+    evaluator_sha = hashlib.sha256(Path(decisions.__file__).read_bytes()).hexdigest()
+    result = json.loads((tmp_path / "decisions.json").read_text())
+    assert result["evaluator_sha256"] == evaluator_sha
+    assert f"Evaluator SHA-256 `{evaluator_sha}`." in text
 
 
 def test_diagnostics_comparison_checks_values_and_missing_positions(harness):

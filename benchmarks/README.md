@@ -34,11 +34,14 @@ and thresholds use absolute tolerance `1e-12` and zero relative tolerance.
 
 ## Data and costs
 
-Each seed generates a fresh dataset. Clustered data use held-out groups and
-GroupKFold. Temporal data use later observations for the final test and use
-TimeSeriesSplit for inner validation. All other final test sets are independent
-rows. Permutation importance uses an inner held-out fold. The final test rows
-are used only to score the downstream model. Correlated substitutes count as
+Each seed generates a fresh dataset. Clustered data hold out whole groups for
+the final test, and temporal data hold out later observations. Selectors that
+accept the supplied inner folds use GroupKFold for clustered data and
+TimeSeriesSplit for temporal data. Leshy and BoostAGroota draw their own random
+inner splits, stratified by class for classification, across groups or time.
+All other final test sets are independent rows. Permutation importance uses an
+inner held-out fold. The final test rows are used only to score the downstream
+model. Correlated substitutes count as
 relevant features and as one group. The rare-signal design places signal on at
 most 1% of the rows. The Poisson design models count divided by exposure and
 uses exposure weights in fitting and scoring.
@@ -85,3 +88,7 @@ Row-wise perturbations break dependence in the clustered and time-series
 designs. The benchmark flags those results as exploratory in the worker log and
 the output. It also flags weighted designs for selectors that cannot consume
 weights. Downstream fits and losses still use the design's weights.
+In weighted and Poisson fits, BoostAGroota uses the supplied weights to fit the
+model, but its shadows shuffle feature values across rows with different
+weights. The M02 decision report flags this condition alongside the random
+inner splits on dependent data.

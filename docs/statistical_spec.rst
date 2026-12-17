@@ -70,8 +70,9 @@ count is the number of folds actually used, and ``p_value`` is NaN.
 Fixed groups
 ------------
 
-Supply a mapping of group names to input columns. Each unlisted column
-forms a singleton. An empty mapping requests singleton group mode. Evidence
+Supply a mapping of group names to sequences of input column labels. A pandas
+index or one-dimensional NumPy array can supply the labels. Each unlisted
+column forms a singleton. An empty mapping requests singleton group mode. Evidence
 rows use fitted column order, with groups ordered by their first member.
 Every member receives its group's decision. The support mask and the
 transformed data still describe individual columns.
@@ -88,9 +89,18 @@ combined fold total described above.
 Compare a group with shadows that have the same number of columns. Leshy
 doubles complete shadow groups separately at each width until at least
 five are available at that width, then uses their percentile. GrootCV uses
-the largest same-width shadow median divided by ``cutoff``. Matching widths
-controls the number of summed contributions. Dependence and the learner
-can still affect the score distribution.
+the largest same-width shadow median divided by ``cutoff``. A GrootCV group
+that is the only one of its width has a reference based on a single shadow
+draw. This gives a weak reference against chance selection of a noise group.
+Matching widths controls the number of summed contributions. Dependence and
+the learner can still affect the score distribution.
+
+In the `registered singleton-recall benchmark
+<https://github.com/ThomasBury/arfs/blob/ce99aece085bc14df066538eedb89db0e1c07cc8/benchmarks/results/m02-b5500ee/decision/results.json>`_,
+GrootCV kept the eight-column noise block in 16 of 40 fits with fixed groups.
+The recorded singleton-recall result measures recall for the neighboring
+individual signal columns. The false-group counts describe selection of
+noise groups.
 
 Association-based grouping is outside this procedure. Defining it would
 require decisions about asymmetric measures such as Theil's U, signed
@@ -108,7 +118,8 @@ Each fit records applicable conditions in ``exploratory_reasons_``, emits a
 * Non-uniform observation weights allow shadows to move feature values
   between differently weighted rows.
 * Unequal group widths use separate shadow references. Width matching does
-  not establish comparable score distributions across groups.
+  not establish comparable score distributions across groups. GrootCV's
+  warning explains the single-shadow reference for groups of a unique width.
 
 The benchmark measures the number of false features and the share of null
 runs with any selection. With fixed groups it also reports selected declared

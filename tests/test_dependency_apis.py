@@ -11,6 +11,7 @@ from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal, assert_series_equal
 from rich.console import Console
 from scipy.stats import f_oneway
+from sklearn import config_context
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.exceptions import NotFittedError
 from sklearn.feature_selection import VarianceThreshold
@@ -82,6 +83,67 @@ def test_summary_preserves_feature_names_through_an_array_step():
     assert pipeline[:-1].get_feature_names_out().tolist() == ["a", "b"]
     assert summary.index.tolist() == ["a", "b", "c"]
     assert summary["select"].tolist() == [1, 1, 0]
+
+
+def test_summary_preserves_aliases_when_generated_names_collide():
+    X = pd.DataFrame({"x1": [0.0, 1.0, 2.0], "x0": [1.0, 1.0, 1.0]})
+    pipeline = Pipeline(
+        [
+            ("array", StandardScaler().set_output(transform="default")),
+            ("frame", StandardScaler().set_output(transform="pandas")),
+            ("select", VarianceThreshold().set_output(transform="pandas")),
+        ]
+    ).fit(X)
+
+    assert pipeline.transform(X).columns.tolist() == ["x0"]
+    assert fs.make_fs_summary(pipeline)["select"].to_dict() == {"x1": 1, "x0": 0}
+
+
+def test_summary_recovers_aliases_after_output_context_exits():
+    X = pd.DataFrame({"x1": [0.0, 1.0, 2.0], "x0": [1.0, 1.0, 1.0]})
+    pipeline = Pipeline(
+        [
+            ("array", StandardScaler().set_output(transform="default")),
+            ("frame", StandardScaler()),
+            ("select", VarianceThreshold()),
+        ]
+    )
+    with config_context(transform_output="pandas"):
+        pipeline.fit(X)
+        assert pipeline.transform(X).columns.tolist() == ["x0"]
+        in_context = fs.make_fs_summary(pipeline)
+
+    assert in_context["select"].to_dict() == {"x1": 1, "x0": 0}
+    assert_frame_equal(fs.make_fs_summary(pipeline), in_context)
+
+
+def test_summary_uses_feature_identity_after_grootcv_reorders_columns():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({name: rng.normal(size=400) for name in ("z", "m", "a")})
+    y = 3 * X.z + 2 * X.a + 1.5 * X.m + rng.normal(size=len(X)) * 0.1
+    X.loc[:50, "a"] = np.nan
+    pipeline = Pipeline(
+        [
+            (
+                "grootcv",
+                fs.GrootCV(
+                    objective="rmse",
+                    n_iter=1,
+                    n_folds=3,
+                    n_jobs=1,
+                    lgbm_params={"num_iterations": 30},
+                ),
+            ),
+            ("missing", fs.MissingValueThreshold(0.05)),
+        ]
+    ).set_output(transform="default")
+    pipeline.fit(X, y)
+
+    selected = pipeline["grootcv"].transform(X).columns
+    assert set(selected) == set(X.columns) and not selected.equals(X.columns)
+    assert set(pipeline.transform(X).columns) == {"m", "z"}
+    summary = fs.make_fs_summary(pipeline)
+    assert summary["missing"].to_dict() == {"z": 1, "m": 1, "a": 0}
 
 
 def test_summary_preserves_array_aliases_through_patsy_and_a_later_step():

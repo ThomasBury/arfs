@@ -25,7 +25,8 @@ from sklearn.utils.validation import check_is_fitted
 from tqdm.auto import tqdm
 
 from ..association import _PERFECT, _mrmr_redundancy, _mrmr_relevance
-from ..utils import validate_sample_weight, validate_target
+from ..utils import _transform_output, validate_sample_weight, validate_target
+from ._shadow import select_columns
 
 FLOOR = 0.001
 
@@ -48,7 +49,7 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
     Greedy forward selection: each step picks the candidate with the largest
     relevance divided by its redundancy with the features already selected.
     The defaults implement the FCQ criterion of Zhao, Anand and Wang (2019),
-    F(Y, X_i) / mean_{s in S} |rho(X_s, X_i)|. For a classification task the
+    ``F(Y, X_i) / mean_{s in S} |rho(X_s, X_i)|``. For a classification task the
     target should be of object or pandas category dtype; for a regression
     task it should be numeric. Predictors can be numeric or nominal, without
     encoding.
@@ -138,7 +139,7 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
     classes for numeric predictors in classification, the one-way ANOVA F of the
     response across levels for nominal predictors in regression, and the
     Pillai-trace F of the contingency table for nominal predictors in
-    classification. Redundancy is |Pearson r| between numeric features (as in
+    classification. Redundancy is ``|Pearson r|`` between numeric features (as in
     the paper), the correlation ratio between a nominal and a numeric feature,
     and uncorrected Cramer's V between nominal features. Each pair is computed
     on the positive-weight rows where both values are observed. Weights are
@@ -454,16 +455,20 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
 
         Parameters
         ----------
-        X : array-like of shape (n_samples, n_features)
+        X : pandas.DataFrame of shape (n_samples, n_features)
             Input samples.
 
         Returns
         -------
-        X_new : ndarray array of shape (n_samples, n_features_new)
-            Transformed array.
+        X_new : pandas.DataFrame or polars.DataFrame
+            Selected columns in rank order by default. With configured pandas
+            or Polars output, columns follow ``get_feature_names_out()``.
         """
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        if _transform_output(self) in ("pandas", "polars"):
+            # The output adapter assigns names in support-mask order.
+            return select_columns(X, self.get_feature_names_out())
         return X[self.selected_features_]
 
     def fit_transform(self, X, y, sample_weight=None, **fit_params):
@@ -488,8 +493,8 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             
         Returns
         -------
-        X_new : ndarray array of shape (n_samples, n_features_new)
-            Transformed array.
+        X_new : pandas.DataFrame or polars.DataFrame
+            Selected columns in the order described by ``transform``.
         """
         return self.fit(X=X, y=y, sample_weight=sample_weight).transform(X)
 
