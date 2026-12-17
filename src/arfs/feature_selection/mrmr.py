@@ -25,7 +25,8 @@ from sklearn.utils.validation import check_is_fitted
 from tqdm.auto import tqdm
 
 from ..association import _PERFECT, _mrmr_redundancy, _mrmr_relevance
-from ..utils import validate_sample_weight, validate_target
+from ..utils import _transform_output, validate_sample_weight, validate_target
+from ._shadow import select_columns
 
 FLOOR = 0.001
 
@@ -454,16 +455,20 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
 
         Parameters
         ----------
-        X : array-like of shape (n_samples, n_features)
+        X : pandas.DataFrame of shape (n_samples, n_features)
             Input samples.
 
         Returns
         -------
-        X_new : ndarray array of shape (n_samples, n_features_new)
-            Transformed array.
+        X_new : pandas.DataFrame or polars.DataFrame
+            Selected columns in rank order by default. With configured pandas
+            or Polars output, columns follow ``get_feature_names_out()``.
         """
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        if _transform_output(self) in ("pandas", "polars"):
+            # The output adapter assigns names in support-mask order.
+            return select_columns(X, self.get_feature_names_out())
         return X[self.selected_features_]
 
     def fit_transform(self, X, y, sample_weight=None, **fit_params):
@@ -488,8 +493,8 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             
         Returns
         -------
-        X_new : ndarray array of shape (n_samples, n_features_new)
-            Transformed array.
+        X_new : pandas.DataFrame or polars.DataFrame
+            Selected columns in the order described by ``transform``.
         """
         return self.fit(X=X, y=y, sample_weight=sample_weight).transform(X)
 
