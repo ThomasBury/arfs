@@ -10,6 +10,8 @@ from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
 from sklearn.utils.validation import check_is_fitted
 
+from ..utils import _transform_output
+
 
 def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
     """Return a feature-by-step table for a fitted pipeline.
@@ -46,13 +48,19 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
     features = {}
     step_values = {}
     previous_output = None
+    previous_aliases = {}
     for name, step in pipeline.steps:
         if step is None or isinstance(step, str) and step == "passthrough":
             continue
         fitted_names = getattr(step, "feature_names_in_", None)
         incoming = fitted_names if fitted_names is not None else previous_output
         aliases = {}
-        if (
+        if fitted_names is not None and previous_aliases and all(
+            feature in previous_aliases for feature in fitted_names
+        ):
+            aliases = previous_aliases
+            incoming = [aliases[feature] for feature in fitted_names]
+        elif (
             fitted_names is not None
             and previous_output is not None
             and len(fitted_names) == len(previous_output)
@@ -73,11 +81,25 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
             raise
         except AttributeError:
             previous_output = None
+            previous_aliases = {}
             continue
         if incoming is None:
             incoming = [f"x{i}" for i in range(getattr(step, "n_features_in_", 0))]
             features.update(dict.fromkeys(incoming))
+        output_names = outgoing
+        if (
+            fitted_names is None
+            and previous_output is not None
+            and _transform_output(step) in ("pandas", "polars")
+        ):
+            # The output adapter calls this without inherited input names.
+            output_names = step.get_feature_names_out()
         outgoing = [aliases.get(feature, feature) for feature in outgoing]
+        previous_aliases = (
+            dict(zip(output_names, outgoing, strict=True))
+            if len(output_names) == len(outgoing)
+            else {}
+        )
         values = dict.fromkeys(incoming, 0)
         values.update(dict.fromkeys(outgoing, 1))
         step_values[name] = values

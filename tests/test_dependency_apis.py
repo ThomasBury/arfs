@@ -84,6 +84,20 @@ def test_summary_preserves_feature_names_through_an_array_step():
     assert summary["select"].tolist() == [1, 1, 0]
 
 
+def test_summary_preserves_aliases_when_generated_names_collide():
+    X = pd.DataFrame({"x1": [0.0, 1.0, 2.0], "x0": [1.0, 1.0, 1.0]})
+    pipeline = Pipeline(
+        [
+            ("array", StandardScaler().set_output(transform="default")),
+            ("frame", StandardScaler().set_output(transform="pandas")),
+            ("select", VarianceThreshold().set_output(transform="pandas")),
+        ]
+    ).fit(X)
+
+    assert pipeline.transform(X).columns.tolist() == ["x0"]
+    assert fs.make_fs_summary(pipeline)["select"].to_dict() == {"x1": 1, "x0": 0}
+
+
 def test_summary_uses_feature_identity_after_grootcv_reorders_columns():
     rng = np.random.default_rng(0)
     X = pd.DataFrame({name: rng.normal(size=400) for name in ("z", "m", "a")})
