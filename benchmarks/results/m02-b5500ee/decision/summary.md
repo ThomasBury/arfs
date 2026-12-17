@@ -1,7 +1,7 @@
 # Shadow selection decisions
 
 ARFS source `b5500eec34defe0867b25ee7f5d0a47255552ea1`. 4720 recorded fits across seeds 100–119.
-Report SHA-256 `a17fd4d0c0d2303bd3ca83a87dd66f18a597333d870037ded6db13ce0e5839e5`.
+Report SHA-256 `bc37ceeff97c213f6bd95f8f3096bea3f21f04f3b921509045b7682ab7de20e8`.
 Evaluator SHA-256 `0a04668dd5a9b831f13746e0416817c0fe2a3858f43d679b6d751fd7744539cb`.
 
 **R1 recommendation** Retain GrootCV (inconclusive comparison).
@@ -111,7 +111,7 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 192 | null | regression | BoostAGroota | 20 |  | NA | NA | NA | 1 [0.6, 1.4] | NA | 1.01 [0.991, 1.04] | 0.682 [0.595, 0.78] | 239 [239, 239] | 192 [192, 192] |
 | 192 | null | regression | GrootCV | 20 | Yes | NA | NA | NA | 0.45 [0.15, 0.8] | NA | 1.01 [0.984, 1.03] | 0.799 [0.684, 0.938] | 241 [241, 241] | 192 [192, 192] |
 | 192 | null | regression | Leshy | 20 |  | NA | NA | NA | 0.6 [0.3, 0.9] | NA | 1.01 [0.984, 1.04] | 0.807 [0.673, 0.974] | 240 [240, 240] | 192 [192, 192] |
-| 192 | poisson | poisson | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.75 [0.3, 1.3] | NA | 0.675 [0.661, 0.69] | 0.584 [0.533, 0.633] | 238 [238, 238] | 192 [192, 192] |
+| 192 | poisson | poisson | BoostAGroota | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.75 [0.3, 1.3] | NA | 0.675 [0.661, 0.69] | 0.584 [0.533, 0.633] | 238 [238, 238] | 192 [192, 192] |
 | 192 | poisson | poisson | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.95 [0.45, 1.55] | NA | 0.675 [0.661, 0.689] | 0.709 [0.655, 0.769] | 239 [239, 239] | 192 [192, 192] |
 | 192 | poisson | poisson | Leshy | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.25 [0.05, 0.45] | NA | 0.675 [0.66, 0.689] | 0.66 [0.609, 0.717] | 239 [239, 239] | 170 [157, 182] |
 | 192 | rare | classification | BoostAGroota | 20 |  | 0.35 [0.15, 0.55] | 0.35 [0.15, 0.55] | NA | 1.45 [0.8, 2.15] | NA | 0.583 [0.574, 0.591] | 0.557 [0.514, 0.61] | 238 [238, 239] | 192 [192, 192] |
@@ -144,10 +144,10 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 192 | weak | regression | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.85 [0.4, 1.4] | NA | 1.04 [1.02, 1.06] | 0.71 [0.611, 0.823] | 239 [239, 239] | 192 [192, 192] |
 | 192 | weak | regression | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.4 [0.15, 0.7] | NA | 1.04 [1.01, 1.06] | 0.844 [0.75, 0.952] | 241 [241, 241] | 192 [192, 192] |
 | 192 | weak | regression | Leshy | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.55 [0.3, 0.85] | NA | 1.04 [1.01, 1.06] | 0.791 [0.68, 0.977] | 240 [240, 240] | 192 [192, 192] |
-| 192 | weighted | classification | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.55 [0.25, 0.95] | NA | 0.334 [0.324, 0.344] | 0.642 [0.56, 0.737] | 238 [238, 239] | 192 [192, 192] |
+| 192 | weighted | classification | BoostAGroota | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.55 [0.25, 0.95] | NA | 0.334 [0.324, 0.344] | 0.642 [0.56, 0.737] | 238 [238, 239] | 192 [192, 192] |
 | 192 | weighted | classification | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 1 [0.55, 1.5] | NA | 0.334 [0.325, 0.344] | 0.713 [0.654, 0.779] | 240 [240, 240] | 192 [192, 192] |
 | 192 | weighted | classification | Leshy | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.25 [0.05, 0.45] | NA | 0.333 [0.324, 0.344] | 0.87 [0.797, 0.951] | 239 [239, 239] | 192 [192, 192] |
-| 192 | weighted | regression | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.6 [0.15, 1.25] | NA | 1.2 [1.17, 1.24] | 0.684 [0.552, 0.866] | 235 [229, 238] | 192 [192, 192] |
+| 192 | weighted | regression | BoostAGroota | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.6 [0.15, 1.25] | NA | 1.2 [1.17, 1.24] | 0.684 [0.552, 0.866] | 235 [229, 238] | 192 [192, 192] |
 | 192 | weighted | regression | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.7 [0.3, 1.15] | NA | 1.2 [1.17, 1.24] | 0.901 [0.708, 1.13] | 239 [237, 240] | 192 [192, 192] |
 | 192 | weighted | regression | Leshy | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0 [0, 0] | NA | 1.2 [1.17, 1.24] | 0.659 [0.534, 0.806] | 236 [230, 239] | 128 [128, 128] |
 | 96 | clustered | classification | BoostAGroota | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.75 [0.35, 1.15] | NA | 0.342 [0.334, 0.352] | 0.825 [0.673, 0.99] | 240 [240, 240] | 96 [96, 96] |
@@ -192,7 +192,7 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 96 | null | regression | BoostAGroota | 20 |  | NA | NA | NA | 1 [0.55, 1.5] | NA | 1.01 [0.991, 1.04] | 0.47 [0.376, 0.585] | 239 [239, 239] | 96 [96, 96] |
 | 96 | null | regression | GrootCV | 20 | Yes | NA | NA | NA | 0.75 [0.3, 1.25] | NA | 1.01 [0.984, 1.03] | 0.439 [0.393, 0.484] | 240 [240, 241] | 96 [96, 96] |
 | 96 | null | regression | Leshy | 20 |  | NA | NA | NA | 0.6 [0.35, 0.85] | NA | 1.01 [0.987, 1.04] | 0.603 [0.555, 0.655] | 240 [239, 240] | 96 [96, 96] |
-| 96 | poisson | poisson | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.65 [0.25, 1.15] | NA | 0.675 [0.661, 0.69] | 0.53 [0.47, 0.589] | 239 [239, 239] | 96 [96, 96] |
+| 96 | poisson | poisson | BoostAGroota | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.65 [0.25, 1.15] | NA | 0.675 [0.661, 0.69] | 0.53 [0.47, 0.589] | 239 [239, 239] | 96 [96, 96] |
 | 96 | poisson | poisson | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.75 [0.35, 1.2] | NA | 0.675 [0.661, 0.689] | 0.647 [0.551, 0.746] | 240 [240, 240] | 96 [96, 96] |
 | 96 | poisson | poisson | Leshy | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.15 [0, 0.3] | NA | 0.675 [0.66, 0.689] | 0.66 [0.535, 0.808] | 240 [240, 240] | 70.4 [65.6, 76.8] |
 | 96 | rare | classification | BoostAGroota | 20 |  | 0.5 [0.3, 0.701] | 0.5 [0.3, 0.701] | NA | 1.35 [0.75, 2] | NA | 0.58 [0.57, 0.588] | 0.401 [0.362, 0.444] | 240 [240, 240] | 96 [96, 96] |
@@ -225,10 +225,10 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 96 | weak | regression | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.85 [0.3, 1.5] | NA | 1.04 [1.01, 1.06] | 0.641 [0.49, 0.812] | 240 [240, 240] | 96 [96, 96] |
 | 96 | weak | regression | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.75 [0.35, 1.2] | NA | 1.04 [1.02, 1.06] | 0.659 [0.524, 0.814] | 241 [241, 241] | 96 [96, 96] |
 | 96 | weak | regression | Leshy | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.3 [0.1, 0.5] | NA | 1.04 [1.01, 1.06] | 0.783 [0.617, 0.981] | 240 [240, 240] | 76.8 [70.4, 83.2] |
-| 96 | weighted | classification | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.6 [0.2, 1] | NA | 0.332 [0.323, 0.342] | 0.641 [0.541, 0.747] | 240 [240, 240] | 96 [96, 96] |
+| 96 | weighted | classification | BoostAGroota | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.6 [0.2, 1] | NA | 0.332 [0.323, 0.342] | 0.641 [0.541, 0.747] | 240 [240, 240] | 96 [96, 96] |
 | 96 | weighted | classification | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.8 [0.4, 1.25] | NA | 0.334 [0.325, 0.344] | 0.697 [0.603, 0.797] | 241 [241, 241] | 96 [96, 96] |
 | 96 | weighted | classification | Leshy | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.3 [0.0988, 0.55] | NA | 0.333 [0.324, 0.344] | 0.812 [0.678, 0.971] | 240 [240, 240] | 84.8 [76.8, 91.2] |
-| 96 | weighted | regression | BoostAGroota | 20 |  | 1 [1, 1] | 1 [1, 1] | NA | 0.05 [0, 0.15] | NA | 1.2 [1.17, 1.24] | 0.478 [0.417, 0.543] | 239 [239, 239] | 96 [96, 96] |
+| 96 | weighted | regression | BoostAGroota | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.05 [0, 0.15] | NA | 1.2 [1.17, 1.24] | 0.478 [0.417, 0.543] | 239 [239, 239] | 96 [96, 96] |
 | 96 | weighted | regression | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.35 [0.1, 0.65] | NA | 1.2 [1.17, 1.24] | 0.592 [0.507, 0.678] | 240 [240, 240] | 96 [96, 96] |
 | 96 | weighted | regression | Leshy | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0 [0, 0] | NA | 1.2 [1.17, 1.24] | 0.548 [0.466, 0.642] | 240 [240, 240] | 64 [64, 64] |
 | defaults | clustered | classification | GrootCV | 20 | Yes | 1 [1, 1] | 1 [1, 1] | NA | 0.45 [0.2, 0.7] | NA | 0.342 [0.334, 0.352] | 2.06 [1.95, 2.17] | 242 [242, 242] | 151 [147, 155] |
@@ -318,21 +318,29 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 
 | Panel | Scenario | Task | Method | Source | Reason |
 | --- | --- | --- | --- | --- | --- |
+| 192 | clustered | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | clustered | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 192 | clustered | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | clustered | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 192 | clustered_noise | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered_noise | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered_noise | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered_noise | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | clustered_noise | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered_noise | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 192 | clustered_noise | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered_noise | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered_noise | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | clustered_noise | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | clustered_noise | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | clustered_noise | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | correlated | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | correlated | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
@@ -344,6 +352,7 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 192 | mixed | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | null | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | null | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | poisson | poisson | BoostAGroota | Benchmark | shadow columns shuffle feature values across differently weighted rows |
 | 192 | poisson | poisson | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | poisson | poisson | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | 192 | poisson | poisson | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |
@@ -351,45 +360,63 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 192 | rare | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | signal | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | signal | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | temporal | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | temporal | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 192 | temporal | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | temporal | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 192 | temporal_noise | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal_noise | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal_noise | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal_noise | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | temporal_noise | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal_noise | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 192 | temporal_noise | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal_noise | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal_noise | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | temporal_noise | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | temporal_noise | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 192 | temporal_noise | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 192 | weak | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | weak | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 192 | weighted | classification | BoostAGroota | Benchmark | shadow columns shuffle feature values across differently weighted rows |
 | 192 | weighted | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | weighted | classification | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | 192 | weighted | classification | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |
+| 192 | weighted | regression | BoostAGroota | Benchmark | shadow columns shuffle feature values across differently weighted rows |
 | 192 | weighted | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 192 | weighted | regression | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | 192 | weighted | regression | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |
+| 96 | clustered | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | clustered | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 96 | clustered | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | clustered | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 96 | clustered_noise | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered_noise | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered_noise | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered_noise | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | clustered_noise | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered_noise | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 96 | clustered_noise | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered_noise | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered_noise | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | clustered_noise | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | clustered_noise | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | clustered_noise | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | correlated | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | correlated | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
@@ -401,6 +428,7 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 96 | mixed | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | null | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | null | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | poisson | poisson | BoostAGroota | Benchmark | shadow columns shuffle feature values across differently weighted rows |
 | 96 | poisson | poisson | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | poisson | poisson | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | 96 | poisson | poisson | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |
@@ -408,43 +436,57 @@ Grouped permutation takes the same number of ranked groups as the named SHAP fit
 | 96 | rare | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | signal | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | signal | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | temporal | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | temporal | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 96 | temporal | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | temporal | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 96 | temporal_noise | classification | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal_noise | classification | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal_noise | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal_noise | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | temporal_noise | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal_noise | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
+| 96 | temporal_noise | regression | BoostAGroota | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal_noise | regression | BoostAGroota | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal_noise | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | temporal_noise | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | temporal_noise | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | 96 | temporal_noise | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | 96 | weak | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | weak | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| 96 | weighted | classification | BoostAGroota | Benchmark | shadow columns shuffle feature values across differently weighted rows |
 | 96 | weighted | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | weighted | classification | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | 96 | weighted | classification | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |
+| 96 | weighted | regression | BoostAGroota | Benchmark | shadow columns shuffle feature values across differently weighted rows |
 | 96 | weighted | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
 | 96 | weighted | regression | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | 96 | weighted | regression | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | defaults | clustered | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | clustered | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| defaults | clustered | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | defaults | clustered | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | clustered | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | clustered | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| defaults | clustered | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | defaults | clustered | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | poisson | poisson | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | defaults | poisson | poisson | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | defaults | temporal | classification | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | temporal | classification | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| defaults | temporal | classification | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | defaults | temporal | classification | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | temporal | regression | GrootCV | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | temporal | regression | GrootCV | Fit | GrootCV uses custom folds. Row exchangeability is unverified. |
+| defaults | temporal | regression | Leshy | Benchmark | random internal validation splits do not respect groups or time |
 | defaults | temporal | regression | Leshy | Benchmark | row-wise perturbations do not preserve group or time dependence |
 | defaults | weighted | classification | GrootCV | Fit | Non-uniform observation weights can change the effect of row shuffling. |
 | defaults | weighted | classification | Leshy | Fit | Non-uniform observation weights can change the effect of row shuffling. |

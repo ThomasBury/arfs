@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import decisions
+from designs import DEPENDENT_SCENARIOS
 
 METRICS = (
     ("recall", "Recall"),
@@ -306,12 +307,25 @@ def render_decision(directory, payload):
     if unmatched:
         lines.extend(["", "## Unmatched or missing cohorts", ""])
         lines.extend(f"- {' / '.join(key)}" for key in sorted(unmatched))
-    lines.extend(decision_metrics(rows))
-    lines.extend(decision_exploratory(rows))
+    report_rows = [with_decision_caveats(row) for row in rows]
+    lines.extend(decision_metrics(report_rows))
+    lines.extend(decision_exploratory(report_rows))
     lines.extend(null_rates(rows))
     path = directory / "summary.md"
     path.write_text("\n".join(lines))
     return path
+
+
+def with_decision_caveats(row):
+    scenario, method = row["scenario"], row["method"]
+    if scenario in DEPENDENT_SCENARIOS and method in {"Leshy", "BoostAGroota"}:
+        reason = "random internal validation splits do not respect groups or time"
+    elif scenario in {"weighted", "poisson"} and method == "BoostAGroota":
+        reason = "shadow columns shuffle feature values across differently weighted rows"
+    else:
+        return row
+    # These are properties of the benchmark protocol. Preserve the fit records.
+    return {**row, "exploratory": [*row.get("exploratory", ()), reason]}
 
 
 def decision_metrics(rows):
