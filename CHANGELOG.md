@@ -1,5 +1,24 @@
 # Changes
 
+# 8.1.1
+
+- MRMR keeps selected values under their original feature names when
+  scikit-learn is configured for pandas or Polars output.
+- `make_fs_summary` tracks feature identity when consecutive pipeline steps
+  report the same feature names in a different order.
+- Leshy and GrootCV accept pandas indexes and one-dimensional NumPy arrays of
+  group members. GrootCV's unequal-width warning explains the single-shadow
+  reference for groups of a unique width.
+- GrootCV identifies categorical features by position even when integer column
+  labels differ from their positions. Refitting on such inputs can change the
+  selected features.
+- GrootCV remains the recommendation for feature selection, and BoostAGroota
+  remains available. The default-settings comparison favored GrootCV. Some fits
+  missed the registered tree budgets, leaving both tree-budget comparisons
+  inconclusive. In rare-signal regression under defaults, GrootCV recovered the
+  signal in 0 of 20 fits, compared with 20 of 20 for Leshy.
+  [Decision benchmark report](benchmarks/results/m02-b5500ee/decision/summary.md).
+
 # 8.1.0
 
 - Leshy and GrootCV share shadow generation and expose `evidence_` with
@@ -8,19 +27,10 @@
   for conditions that limit interpretation. [Statistical specification](docs/statistical_spec.rst)
 - Leshy and GrootCV emit a `UserWarning` for non-uniform observation weights
   or unequal group widths. GrootCV also warns when supplied custom folds.
-- GrootCV and MRMR keep selected values under their original feature names when
+- GrootCV keeps selected values under their original feature names when
   scikit-learn is configured for pandas or Polars output.
-- GrootCV identifies categorical features by position even when integer column
-  labels differ from their positions. Refitting on such inputs can change the
-  selected features.
 - The full benchmark compares selectors across 4,140 fits on simulated data.
   [Full benchmark report](benchmarks/results/m02-b5500ee/full/summary.md).
-- GrootCV remains the recommendation for feature selection, and BoostAGroota
-  remains available. The default-settings comparison favored GrootCV. Some fits
-  missed the registered tree budgets, leaving both tree-budget comparisons
-  inconclusive. In rare-signal regression under defaults, GrootCV recovered the
-  signal in 0 of 20 fits, compared with 20 of 20 for Leshy.
-  [Decision benchmark report](benchmarks/results/m02-b5500ee/decision/summary.md).
 
 # 8.0.0
 
