@@ -10,8 +10,6 @@ from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
 from sklearn.utils.validation import check_is_fitted
 
-from ..utils import _transform_output
-
 
 def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
     """Return a feature-by-step table for a fitted pipeline.
@@ -86,14 +84,15 @@ def make_fs_summary(pipeline: Pipeline) -> pd.DataFrame:
         if incoming is None:
             incoming = [f"x{i}" for i in range(getattr(step, "n_features_in_", 0))]
             features.update(dict.fromkeys(incoming))
+        outgoing = list(outgoing)
         output_names = outgoing
-        if (
-            fitted_names is None
-            and previous_output is not None
-            and _transform_output(step) in ("pandas", "polars")
-        ):
-            # The output adapter calls this without inherited input names.
-            output_names = step.get_feature_names_out()
+        if fitted_names is None and previous_output is not None:
+            try:
+                # The next step's fitted names can match names the adapter generated.
+                output_names = list(step.get_feature_names_out())
+            except (TypeError, ValueError):
+                # Some transformers can report names only with explicit input names.
+                pass
         outgoing = [aliases.get(feature, feature) for feature in outgoing]
         previous_aliases = (
             dict(zip(output_names, outgoing, strict=True))

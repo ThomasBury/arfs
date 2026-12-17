@@ -11,6 +11,7 @@ from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal, assert_series_equal
 from rich.console import Console
 from scipy.stats import f_oneway
+from sklearn import config_context
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.exceptions import NotFittedError
 from sklearn.feature_selection import VarianceThreshold
@@ -96,6 +97,24 @@ def test_summary_preserves_aliases_when_generated_names_collide():
 
     assert pipeline.transform(X).columns.tolist() == ["x0"]
     assert fs.make_fs_summary(pipeline)["select"].to_dict() == {"x1": 1, "x0": 0}
+
+
+def test_summary_recovers_aliases_after_output_context_exits():
+    X = pd.DataFrame({"x1": [0.0, 1.0, 2.0], "x0": [1.0, 1.0, 1.0]})
+    pipeline = Pipeline(
+        [
+            ("array", StandardScaler().set_output(transform="default")),
+            ("frame", StandardScaler()),
+            ("select", VarianceThreshold()),
+        ]
+    )
+    with config_context(transform_output="pandas"):
+        pipeline.fit(X)
+        assert pipeline.transform(X).columns.tolist() == ["x0"]
+        in_context = fs.make_fs_summary(pipeline)
+
+    assert in_context["select"].to_dict() == {"x1": 1, "x0": 0}
+    assert_frame_equal(fs.make_fs_summary(pipeline), in_context)
 
 
 def test_summary_uses_feature_identity_after_grootcv_reorders_columns():
