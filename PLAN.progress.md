@@ -94,7 +94,7 @@
 
 ## M02 — Shared shadow engine, evidence table and group selection
 
-- Status: implementation merged in PR #86. Decision benchmark validated. MRMR correction independently reviewed. The combined review records two minor follow-ups.
+- Status: merged. Implementation in PR #86, closeout in PR #87 at `8ff7d58`. S2's equal-compute comparison is recorded as unmet and carried into M04.
 - Risk: high
 - Depends on: M01 merged with its benchmark baseline committed. Verified at `63be2b1773f66b2b45f3e4c8c942457edc483ee7` on `main`.
 - PR unit: M02
@@ -176,4 +176,24 @@
 - The combined Claude `xhigh` re-review of `8daac1e...15c6234` exited 0 with no blocking or major findings. The report is stored in `.venv/arfs-m02/review-15c6234-combined.md`. It verified the locked and frozen-test state and regenerated the results of the 4,720 registered decision fits.
   - **Confirmed, deferred.** With integer column labels, a default rank-ordered selector followed by a step that lacks `feature_names_in_` can make `make_fs_summary` report the wrong dropped feature. The host reproduced `VarianceThreshold` dropping column `1` while the summary marked column `2` as dropped. The actual transformed values and selection are correct. Repairing this separate summary path is outside the configured MRMR output correction.
   - **Confirmed duplication, legacy script retained.** `benchmarks/selection.py` is the current registered harness. `tests/selection_screen.py` and its test still support reproducing the historical R33 review evidence. The plan describes the new harness as superseding the old one and does not specify removal of the earlier evidence workflow.
-- Next action: maintainer review of the local closeout branch and disposition of the deferred integer-label summary finding.
+- [PR #87](https://github.com/ThomasBury/arfs/pull/87) merged into `main` at `8ff7d58aab22d3e3cf002444ba808d025b0f21c7` on 2026-12-19. Its head `6f4b5938f1cb5cec3a06a38f0d0e0ea693531173` passed all 16 GitHub Actions jobs, and Codex reported no major issues on `d25ff29` or `6f4b593`. The PR added three commits after the last recorded review. In `d1bec3b` and `6f4b593`, `make_fs_summary` keeps generated feature aliases, including after the output configuration used for fitting has exited. `d25ff29` clarifies the benchmark limits and release history.
+- Disposition of the deferred integer-label summary finding:
+  - **Confirmed, fixed after merge.** The cause is in MRMR, not in the summary. MRMR's default output used rank order while `get_feature_names_out()` used input order, so a later step without `feature_names_in_` received names that did not describe its columns. On `fix/mrmr-names-and-m02-closeout`, MRMR's names and `inverse_transform` follow rank order and the separate configured-output branch is removed. `make_fs_summary` is unchanged. The summary and `inverse_transform` regressions in `tests/test_mrmr_ranking.py` failed against `8ff7d58` and pass with the fix. The configured-output regression now expects rank order with each value under its own name.
+  - **Confirmed, deferred to M03.** GrootCV has the same defect in feature mode: its default output follows the historical sorted-label order while its names follow input order. With integer columns `[3, 1, 2, 0]`, `VarianceThreshold` dropped column `3` and the summary reported column `0`. Aligning GrootCV's output with its names changes the contract asserted by `_check_support` in the frozen `tests/test_m02_acceptance.py`, so it requires an approved amendment.
+- Sign-off conditions. S1 and S3 are met. S2 is partially met: every registered fit completed, but all 32 unmatched cohorts were Leshy fits that stopped once every unit was decided, below the tree-count match. R1's matched panels, R2 and Leshy's C6 check are inconclusive. The maintainer accepted these results. M04 carries the equal-compute comparison.
+- Checks on `297b8c2`: the installed Python 3.12 wheel, SHA-256 `6faecd30b715f426b959f0398411b39600036075a04ebfebf4a40921c2612227`, passed `uv pip check` and `python -I -m pytest tests -q --tb=short -p no:cacheprovider` → 0, with 2,635 passed and two skips. In the editable development environment, 2,629 tests passed; the eight fresh-process cases in `tests/test_gbm_persistence.py` failed there only because they require `arfs` to load from an installed wheel. `uvx --from ruff==0.17.0 ruff check --no-cache .` → 0, `uv lock --check --offline` → 0, and `python -m sphinx -W --keep-going -b html` in an isolated locked docs environment → 0. The frozen M01 and M02 acceptance files are unchanged.
+- Next action: merge the fix branch and publish 8.1.1, then validate M03 and M04 with `quality-first-implementation plan`.
+
+## M03 — GrootCV output order, signals on few rows and group references
+
+- Status: pending. Proposed in `PLAN.md`, awaiting maintainer approval.
+- Risk: high
+- Depends on: M02 merged and ARFS 8.1.1 published
+- PR unit: M03
+
+## M04 — Equal-compute mode decision
+
+- Status: pending. Proposed in `PLAN.md`, awaiting maintainer approval.
+- Risk: medium
+- Depends on: M03 merged
+- PR unit: M04
