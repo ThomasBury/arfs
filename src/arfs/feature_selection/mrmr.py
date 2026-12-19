@@ -18,6 +18,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from scipy.sparse import issparse
 from sklearn.base import BaseEstimator
 from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils import resample
@@ -532,11 +533,24 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
 
         Returns
         -------
-        X_original : numpy.ndarray of shape (n_samples, n_features_in_)
+        X_original : numpy.ndarray or sparse matrix of shape (n_samples, n_features_in_)
             ``X`` with zero columns inserted for the features not selected.
         """
+        support = self.get_support()
+        selected = np.flatnonzero(support)
+        if issparse(X):
+            # The parent's sparse path calls this method on column counts, so
+            # reorder the columns here and build the CSC layout directly.
+            if X.shape[1] != len(selected):
+                raise ValueError("X has a different shape than during fitting.")
+            X = X.tocsc()[:, np.argsort(self._rank_order())].tocsc()
+            counts = np.zeros(support.size, dtype=X.indptr.dtype)
+            counts[selected] = np.diff(X.indptr)
+            indptr = np.concatenate([[0], np.cumsum(counts)])
+            return type(X)(
+                (X.data, X.indices, indptr), shape=(X.shape[0], support.size)
+            )
         Xt = super().inverse_transform(X)
-        selected = np.flatnonzero(self.get_support())
         Xt[:, selected[self._rank_order()]] = Xt[:, selected]
         return Xt
 

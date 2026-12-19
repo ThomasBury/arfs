@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from pandas.testing import assert_frame_equal, assert_series_equal
+from scipy.sparse import csc_matrix, csr_array
 from sklearn import config_context
 from sklearn.feature_selection import VarianceThreshold
 from sklearn.pipeline import make_pipeline
@@ -330,3 +331,15 @@ def test_empty_request_needs_no_statistic_even_with_one_observation(kind, custom
     assert model.selected_features_ == []
     assert model.ranking_.empty
     assert model.n_features_in_ == X.shape[1]
+
+
+@pytest.mark.parametrize("sparse", [csc_matrix, csr_array])
+def test_sparse_inverse_transform_matches_dense_with_unequal_column_counts(sparse):
+    X, y = rank_ordered_integer_columns()
+    selector = MRMR(3, n_jobs=1, show_progress=False).fit(X, y)
+    selected = selector.transform(X).to_numpy()
+    selected[:100, 0] = 0
+    selected[:50, 2] = 0
+
+    restored = selector.inverse_transform(sparse(selected))
+    assert_array_equal(restored.toarray(), selector.inverse_transform(selected))
