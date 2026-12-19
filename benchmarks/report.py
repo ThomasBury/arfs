@@ -8,7 +8,8 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from decisions import evaluate, interval
+import decisions
+from designs import DEPENDENT_SCENARIOS
 
 METRICS = (
     ("recall", "Recall"),
@@ -118,7 +119,7 @@ def render(directory):
                     row[metric] / scale for row in rows if row[metric] is not None
                 ]
                 cells.append(
-                    "{:.3g} [{:.3g}, {:.3g}]".format(*interval(values))
+                    "{:.3g} [{:.3g}, {:.3g}]".format(*decisions.interval(values))
                     if values
                     else "NA"
                 )
@@ -213,12 +214,17 @@ def compare_baseline(rows):
 
 def render_decision(directory, payload):
     protocol, rows = payload["protocol"], payload["results"]
-    result = evaluate(rows, protocol["seeds"])
+    result = decisions.evaluate(rows, protocol["seeds"])
     report_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    evaluator_sha = hashlib.sha256(Path(decisions.__file__).read_bytes()).hexdigest()
     result["report_sha256"] = report_sha
+    result["evaluator_sha256"] = evaluator_sha
     (directory / "decisions.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
     )
+    recommendation = result["recommendation"]
+    if not result["decisive"]:
+        recommendation = f"Retain {recommendation} (inconclusive comparison)"
     lines = [
         "# Shadow selection decisions",
         "",
@@ -227,8 +233,9 @@ def render_decision(directory, payload):
             f"{protocol['seeds'][0]}–{protocol['seeds'][-1]}."
         ),
         f"Report SHA-256 `{report_sha}`.",
+        f"Evaluator SHA-256 `{evaluator_sha}`.",
         "",
-        f"**R1 recommendation** {result['recommendation']}.",
+        f"**R1 recommendation** {recommendation}.",
         "",
         (
             "Each interval is paired by scenario, task and seed. Scenario-task differences "
@@ -291,18 +298,34 @@ def render_decision(directory, payload):
         ]
     )
     for method, power in result["group_power"].items():
-        status = "Pass" if power["passes"] else "Maintainer decision required"
+        if power["interval"] is None:
+            status = "Inconclusive"
+        else:
+            status = "Pass" if power["passes"] else "Below recall margin"
         lines.append(f"| {method} | {format_interval(power['interval'])} | {status} |")
         unmatched.update(tuple(key) for key in power["unmatched"])
     if unmatched:
         lines.extend(["", "## Unmatched or missing cohorts", ""])
         lines.extend(f"- {' / '.join(key)}" for key in sorted(unmatched))
-    lines.extend(decision_metrics(rows))
-    lines.extend(decision_exploratory(rows))
+    report_rows = [with_decision_caveats(row) for row in rows]
+    lines.extend(decision_metrics(report_rows))
+    lines.extend(decision_exploratory(report_rows))
     lines.extend(null_rates(rows))
     path = directory / "summary.md"
     path.write_text("\n".join(lines))
     return path
+
+
+def with_decision_caveats(row):
+    scenario, method = row["scenario"], row["method"]
+    if scenario in DEPENDENT_SCENARIOS and method in {"Leshy", "BoostAGroota"}:
+        reason = "random internal validation splits do not respect groups or time"
+    elif scenario in {"weighted", "poisson"} and method == "BoostAGroota":
+        reason = "shadow columns shuffle feature values across differently weighted rows"
+    else:
+        return row
+    # These are properties of the benchmark protocol. Preserve the fit records.
+    return {**row, "exploratory": [*row.get("exploratory", ()), reason]}
 
 
 def decision_metrics(rows):
@@ -348,7 +371,7 @@ def decision_metrics(rows):
             data = [
                 row[metric] / scale for row in cohort if row.get(metric) is not None
             ]
-            values.append(format_interval(interval(data) if data else None))
+            values.append(format_interval(decisions.interval(data) if data else None))
         exploratory = "Yes" if any(row.get("exploratory") for row in cohort) else ""
         lines.append(
             "| " + " | ".join([*key, str(len(cohort)), exploratory, *values]) + " |"

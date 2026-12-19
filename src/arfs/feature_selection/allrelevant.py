@@ -234,8 +234,9 @@ class Leshy(SelectorMixin, BaseEstimator):
         Controls verbosity of output. 0: no output, 1: displays iteration number,
         2: which features have been selected already
     groups : mapping or None, keyword-only, default=None
-        Group names mapped to fitted column labels. Unlisted columns become
-        singletons. Group selection requires SHAP importance.
+        Group names mapped to sequences of fitted column labels, including pandas
+        indexes and one-dimensional arrays. Unlisted columns become singletons.
+        Group selection requires SHAP importance.
 
 
     Attributes
@@ -1719,8 +1720,11 @@ class GrootCV(SelectorMixin, BaseEstimator):
         global RNG. Supplied splitters retain their own random-state policy.
         LightGBM learner seeds remain controlled by lgbm_params.
     groups : mapping or None, keyword-only, default=None
-        Group names mapped to fitted column labels. Unlisted columns become
-        singletons. The group score uses signed SHAP contributions.
+        Group names mapped to sequences of fitted column labels, including pandas
+        indexes and one-dimensional arrays. Unlisted columns become singletons.
+        The group score uses signed SHAP contributions. A group that is the only
+        one of its width is compared with a single shadow draw, giving a weak
+        reference against chance selection.
 
     Attributes
     ----------
@@ -1832,7 +1836,10 @@ class GrootCV(SelectorMixin, BaseEstimator):
         sample_weight = validate_sample_weight(sample_weight, len(X))
         groups = resolve_groups(X.columns, self.groups)
         reasons = exploratory_reasons(
-            sample_weight, groups, custom_folds=self.folds is not None
+            sample_weight,
+            groups,
+            custom_folds=self.folds is not None,
+            one_shadow_per_group=True,
         )
         if sample_weight is not None:
             sample_weight = pd.Series(sample_weight)

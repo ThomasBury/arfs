@@ -85,6 +85,37 @@ def test_group_members_require_exact_interval_labels():
     assert resolve_groups(columns, {"pair": list(columns)}) == {"pair": (0, 1)}
 
 
+def test_group_members_accept_index_and_one_dimensional_array():
+    columns = pd.Index(["a", "b", "c"])
+    pair = columns[[2, 0]]
+    for members in (pair, pair.to_numpy()):
+        assert resolve_groups(columns, {"pair": members}) == {
+            "pair": (0, 2),
+            "b": (1,),
+        }
+    for invalid in (np.array("a"), np.array([["a", "c"]]), pair[:0]):
+        with pytest.raises(ValueError, match="nonempty one-dimensional sequence"):
+            resolve_groups(columns, {"pair": invalid})
+
+
+def test_grootcv_unequal_width_warning_explains_single_shadow_reference():
+    rng = np.random.default_rng(7)
+    X = pd.DataFrame(rng.normal(size=(80, 3)), columns=["a", "b", "c"])
+    selector = GrootCV(
+        objective="l2",
+        n_folds=2,
+        n_iter=1,
+        n_jobs=1,
+        lgbm_params={"num_iterations": 5},
+        groups={"pair": ["a", "b"]},
+    )
+    with pytest.warns(UserWarning, match="only one shadow draw"):
+        selector.fit(X, X.sum(axis=1))
+    assert len(selector.exploratory_reasons_) == 1
+    assert "only one shadow draw" in selector.exploratory_reasons_[0]
+    assert selector.evidence_["exploratory"].all()
+
+
 @pytest.mark.parametrize(
     "columns",
     [

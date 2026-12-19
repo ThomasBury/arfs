@@ -5,9 +5,12 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from pandas.testing import assert_frame_equal, assert_series_equal
+from sklearn import config_context
+from sklearn.pipeline import make_pipeline
 
 from arfs import association as a
 from arfs.feature_selection import MinRedundancyMaxRelevance as MRMR
+from arfs.feature_selection import MissingValueThreshold
 
 
 def mixed_data():
@@ -27,6 +30,26 @@ def replicated(X, y, times=3):
     """
     rows = np.tile(np.arange(len(X)), times)
     return X.iloc[rows].reset_index(drop=True), y.iloc[rows].reset_index(drop=True)
+
+
+def test_configured_mrmr_output_keeps_values_under_their_feature_names():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({name: rng.normal(size=400) for name in ("z", "m", "a")})
+    y = 3 * X.z + 2 * X.a + 1.5 * X.m + rng.normal(size=len(X)) * 0.1
+    X.loc[:50, "a"] = np.nan
+    X = X[["a", "m", "z"]]
+    selector = MRMR(3, n_jobs=1, show_progress=False).fit(X, y)
+
+    assert selector.selected_features_ == ["z", "a", "m"]
+    assert_frame_equal(selector.transform(X), X[["z", "a", "m"]])
+    with config_context(transform_output="pandas"):
+        assert_frame_equal(selector.transform(X), X)
+
+    pipeline = make_pipeline(selector, MissingValueThreshold(0.05)).set_output(
+        transform="pandas"
+    )
+    assert_frame_equal(pipeline.fit_transform(X, y), X[["m", "z"]])
+    assert_frame_equal(pipeline.transform(X[["z", "m", "a"]]), X[["m", "z"]])
 
 
 @pytest.mark.parametrize("task", ["regression", "classification"])
