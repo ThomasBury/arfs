@@ -25,7 +25,7 @@ from sklearn.utils.validation import check_is_fitted
 from tqdm.auto import tqdm
 
 from ..association import _PERFECT, _mrmr_redundancy, _mrmr_relevance
-from ..utils import _transform_output, validate_sample_weight, validate_target
+from ..utils import validate_sample_weight, validate_target
 from ._shadow import select_columns
 
 FLOOR = 0.001
@@ -461,15 +461,12 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
         Returns
         -------
         X_new : pandas.DataFrame or polars.DataFrame
-            Selected columns in rank order by default. With configured pandas
-            or Polars output, columns follow ``get_feature_names_out()``.
+            Selected columns in rank order, the order of
+            ``get_feature_names_out()``.
         """
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
-        if _transform_output(self) in ("pandas", "polars"):
-            # The output adapter assigns names in support-mask order.
-            return select_columns(X, self.get_feature_names_out())
-        return X[self.selected_features_]
+        return select_columns(X, self.selected_features_)
 
     def fit_transform(self, X, y, sample_weight=None, **fit_params):
         """
@@ -502,6 +499,46 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
         check_is_fitted(self, "support_")
 
         return self.support_
+
+    def _rank_order(self):
+        # Position of each ranked feature among the selected features in input order.
+        selected = list(self.feature_names_in_[self.get_support()])
+        return np.array(
+            [selected.index(name) for name in self.selected_features_], dtype=int
+        )
+
+    def get_feature_names_out(self, input_features=None):
+        """Return the selected feature names in rank order, as ``transform`` does.
+
+        Parameters
+        ----------
+        input_features : array-like of str or None, default=None
+            Input feature names. If given, they must match ``feature_names_in_``.
+
+        Returns
+        -------
+        feature_names_out : numpy.ndarray of object
+            Selected feature names in rank order.
+        """
+        return super().get_feature_names_out(input_features)[self._rank_order()]
+
+    def inverse_transform(self, X):
+        """Place the rank-ordered selected columns at their fitted positions.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_selected_features)
+            Selected columns in rank order, as returned by ``transform``.
+
+        Returns
+        -------
+        X_original : numpy.ndarray of shape (n_samples, n_features_in_)
+            ``X`` with zero columns inserted for the features not selected.
+        """
+        Xt = super().inverse_transform(X)
+        selected = np.flatnonzero(self.get_support())
+        Xt[:, selected[self._rank_order()]] = Xt[:, selected]
+        return Xt
 
     def __sklearn_tags__(self):
         tags = super().__sklearn_tags__()
