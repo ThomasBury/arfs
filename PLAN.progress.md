@@ -186,7 +186,8 @@
 
 ## M03 — GrootCV output order, signals on few rows and group references
 
-- Status: in-progress (M03-A). The maintainer approved the revised M03 on 2026-12-20,
+- Status: in-progress. M03-A is in pull-request review from
+  `fix/m03a-grootcv-output-order`. The maintainer approved the revised M03 on 2026-12-20,
   with decisions 1 to 4, the three PR units and the five-shadow rule for every width,
   width one included.
 - Risk: high
@@ -243,7 +244,79 @@
       renderer.
 - M03-A base: `5c7c3e110eb188d98b1564d21dbd1f2e44c56e8d` (tag `8.1.1`). Branch:
   `fix/m03a-grootcv-output-order`.
-- Next action: freeze the M03-A acceptance tests.
+- M03-A acceptance tests: frozen at `583b361425daee720bf71eecfb7382ec3f2900c3`,
+  `tests/test_m03_acceptance.py` and the approved decision-1 amendment to
+  `_check_support` in `tests/test_m02_acceptance.py`. Codex CLI 0.178.0
+  (`-s workspace-write`, xhigh) wrote them from `PLAN.md` and the public
+  interface in a fresh session. On the 8.1.1 code both files gave 17 failed and
+  233 passed, every failure from GrootCV's default output order. Polars cases
+  are collected only when Polars is installed.
+- M03-A implementation: `c9e11e3` (GrootCV `transform` selects by
+  `get_feature_names_out()`, CHANGELOG "Unreleased" Upgrading entry) and
+  `9852776` (group mode selects through the exact `selected_features_` again).
+  Only GrootCV needed a fix: an audit of the other nine contract selectors found
+  their output already in name order. Two existing tests changed with the
+  approved decision. `tests/test_grootcv_output.py` expects input order.
+  `tests/test_dependency_apis.py` used GrootCV as the step that reorders
+  columns; it now uses MRMR, which still returns rank order, with the same
+  assertions.
+- M03-A checks:
+  - `uvx --from ruff==0.17.0 ruff check --no-cache .` → 0. `ruff format --check`
+    on the changed files → 0. Repository-wide, 23 files have formatting drift
+    that predates M03 (CI runs `ruff check` only).
+  - `uv lock --check --offline` → 0.
+  - `git diff 583b361 -- tests/test_m03_acceptance.py tests/test_m02_acceptance.py`
+    → empty. `git diff 8.1.1 -- tests/test_m01_acceptance.py tests/test_pipeline_contract.py`
+    → empty.
+  - Installed-wheel suite on `c9e11e3` (Python 3.12, locked benchmark and test
+    groups, wheel SHA-256 `e5caa904604dadc81b6cadfd67488b12fc4577c589fb1dbfd4727d39c3b7e8c1`)
+    → 0: 2,740 passed, 2 skipped.
+  - Installed-wheel suite on `9852776`, same setup (wheel SHA-256
+    `5920071e7f7dec35c3dd3e376774712f2bb8f749aa4befc13dc5d3d2b820b029`), `uv pip check`
+    → 0, pytest → 0: 2,741 passed, 2 skipped.
+  - `tests/test_m03_acceptance.py` from the `c9e11e3` wheel with Polars 2.2.0
+    added in a scratch environment → 0: 123 passed, including the 20 Polars
+    cases.
+  - `uv run --isolated --locked --group docs python -m sphinx -W --keep-going -b html docs`
+    → 0.
+- M03-A review round 1, Codex xhigh read-only on `c9e11e3`:
+  1. Major, confirmed regression, fixed in `9852776`: with a nullable `Int64`
+     column index holding a missing label, `feature_names_in_` converts to
+     float64 and `2**53 + 1` equals `2**53`, so group-mode `transform` returned
+     one column twice. Group mode selects through `selected_features_` again,
+     as 8.1.1 did; fits pickled under 8.1.1 need that path too. The new
+     regression in `tests/test_grootcv_output.py` failed on `c9e11e3` with the
+     second column's values under the first label.
+  2. Major, deferred: `inverse_transform` raises "Input contains NaN" when a
+     retained column has a missing value. It predates M03: the 8.1.1 code and
+     scikit-learn's own `VarianceThreshold` raise the same error from
+     `SelectorMixin.inverse_transform`. Changing it means overriding inherited
+     validation for every selector, beyond the output-order fix.
+  3. Minor, deferred: CI never runs the 20 Polars cases, because the locked test
+     group has no Polars. Verified by hand above. Adding Polars to the test group
+     changes dependencies and the minimum-version job, a maintainer decision.
+- M03-A review round 2, Codex xhigh read-only on `9852776`. The first attempt
+  was stopped by Claude Code under host memory pressure and rerun in a fresh
+  session.
+  1. Major, deferred: the same float64 conversion makes group-mode
+     `get_feature_names_out()` report `2**53` twice, configured pandas output
+     repeat that name, and, when the confirmed group contains the missing label,
+     the support mark the wrong column and `transform` raise `KeyError`. The
+     8.1.1 code gives identical output in both scenarios. The root cause,
+     `X.columns.to_numpy()` for fitted names and `isin` for group support, is
+     shared by every selector that stores names this way. The fix (exact object
+     labels and support from fitted positions) changes `feature_names_in_`
+     dtypes and belongs in its own change.
+  2. and 3. Repeat round-1 findings 2 and 3, deferred as above.
+  Two corrective cycles ran. The second found no regression from M03-A, so the
+  remaining items go to the maintainer as scope decisions.
+- Residual risks: the deferred items above. Consumers that rely on the
+  historical GrootCV output order, including persisted pipelines, must follow
+  the Upgrading entry. The version is chosen when M03 is released.
+- Version: unchanged at 8.1.1. Under the Releases section of `PLAN.md`, M03 is
+  released after its last PR unit merges, and its version is chosen then.
+- Next action: the maintainer reviews and merges the M03-A PR and decides on
+  the deferred items. M03-B starts in a new session from the merged base.
 
 ## M04 — Equal-compute mode decision
 
