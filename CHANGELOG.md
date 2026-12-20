@@ -2,8 +2,12 @@
 
 # 8.1.1
 
-- MRMR keeps selected values under their original feature names when
-  scikit-learn is configured for pandas or Polars output.
+- MRMR's `get_feature_names_out()` returns the selected names in rank order,
+  the column order of `transform`. Configured pandas and Polars output keep
+  that order with each value under its own feature name. `inverse_transform`
+  returns each selected column to its input position. With integer column
+  labels, `make_fs_summary` no longer reports the wrong feature as dropped by
+  a step after MRMR.
 - `make_fs_summary` tracks feature identity when consecutive pipeline steps
   report the same feature names in a different order.
 - Leshy and GrootCV accept pandas indexes and one-dimensional NumPy arrays of

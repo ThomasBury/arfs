@@ -5,12 +5,14 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from pandas.testing import assert_frame_equal, assert_series_equal
+from scipy.sparse import csc_matrix, csr_array
 from sklearn import config_context
+from sklearn.feature_selection import VarianceThreshold
 from sklearn.pipeline import make_pipeline
 
 from arfs import association as a
 from arfs.feature_selection import MinRedundancyMaxRelevance as MRMR
-from arfs.feature_selection import MissingValueThreshold
+from arfs.feature_selection import MissingValueThreshold, make_fs_summary
 
 
 def mixed_data():
@@ -41,15 +43,53 @@ def test_configured_mrmr_output_keeps_values_under_their_feature_names():
     selector = MRMR(3, n_jobs=1, show_progress=False).fit(X, y)
 
     assert selector.selected_features_ == ["z", "a", "m"]
+    assert list(selector.get_feature_names_out()) == ["z", "a", "m"]
     assert_frame_equal(selector.transform(X), X[["z", "a", "m"]])
     with config_context(transform_output="pandas"):
-        assert_frame_equal(selector.transform(X), X)
+        assert_frame_equal(selector.transform(X), X[["z", "a", "m"]])
 
     pipeline = make_pipeline(selector, MissingValueThreshold(0.05)).set_output(
         transform="pandas"
     )
-    assert_frame_equal(pipeline.fit_transform(X, y), X[["m", "z"]])
-    assert_frame_equal(pipeline.transform(X[["z", "m", "a"]]), X[["m", "z"]])
+    assert_frame_equal(pipeline.fit_transform(X, y), X[["z", "m"]])
+    assert_frame_equal(pipeline.transform(X[["z", "m", "a"]]), X[["z", "m"]])
+
+
+def rank_ordered_integer_columns():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(400, 4)))
+    X[1] = 0.1 * rng.normal(size=len(X))
+    y = 40 * X[1] + 2 * X[2] + X[0] + rng.normal(scale=0.1, size=len(X))
+    return X, y
+
+
+def test_summary_reports_the_column_dropped_after_rank_ordered_integer_labels():
+    # Integer labels give the next step no feature_names_in_, so the summary
+    # relies on the names MRMR reports for its output columns.
+    X, y = rank_ordered_integer_columns()
+    pipeline = make_pipeline(
+        MRMR(3, n_jobs=1, show_progress=False), VarianceThreshold(threshold=0.5)
+    ).fit(X, y)
+    selector, variance = pipeline.steps[0][1], pipeline.steps[1][1]
+
+    assert selector.selected_features_ == [1, 2, 0]
+    assert list(selector.get_feature_names_out()) == [1, 2, 0]
+    assert_array_equal(variance.get_support(), [False, True, True])
+    assert_array_equal(pipeline.transform(X), X[[2, 0]].to_numpy())
+    states = make_fs_summary(pipeline)["variancethreshold"]
+    assert states.dropna().to_dict() == {0: 1, 1: 0, 2: 1}
+    assert states.isna().to_dict() == {0: False, 1: False, 2: False, 3: True}
+
+
+def test_inverse_transform_places_rank_ordered_columns_at_input_positions():
+    X, y = rank_ordered_integer_columns()
+    selector = MRMR(3, n_jobs=1, show_progress=False).fit(X, y)
+    expected = X.to_numpy().copy()
+    expected[:, 3] = 0
+
+    assert_array_equal(selector.inverse_transform(selector.transform(X)), expected)
+    with config_context(transform_output="pandas"):
+        assert_array_equal(selector.inverse_transform(selector.transform(X)), expected)
 
 
 @pytest.mark.parametrize("task", ["regression", "classification"])
@@ -291,3 +331,15 @@ def test_empty_request_needs_no_statistic_even_with_one_observation(kind, custom
     assert model.selected_features_ == []
     assert model.ranking_.empty
     assert model.n_features_in_ == X.shape[1]
+
+
+@pytest.mark.parametrize("sparse", [csc_matrix, csr_array])
+def test_sparse_inverse_transform_matches_dense_with_unequal_column_counts(sparse):
+    X, y = rank_ordered_integer_columns()
+    selector = MRMR(3, n_jobs=1, show_progress=False).fit(X, y)
+    selected = selector.transform(X).to_numpy()
+    selected[:100, 0] = 0
+    selected[:50, 2] = 0
+
+    restored = selector.inverse_transform(sparse(selected))
+    assert_array_equal(restored.toarray(), selector.inverse_transform(selected))
