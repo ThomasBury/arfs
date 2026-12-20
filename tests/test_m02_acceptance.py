@@ -197,11 +197,11 @@ def _check_support(selector, X, expected=None):
     assert list(selector.get_feature_names_out()) == names
     selected = list(selector.selected_features_)
     if isinstance(selector, GrootCV) and getattr(selector, "groups", None) is None:
-        # Feature mode keeps its own selection order, which the default transform
-        # output shares. The support mask and names follow fitted input order.
+        # selected_features_ keeps its historical order. The transform, support
+        # mask, and output names follow fitted input order.
         assert Counter(selected) == Counter(names)
         if names:
-            assert list(selector.transform(X).columns) == selected
+            assert list(selector.transform(X).columns) == names
     else:
         assert selected == names
     if expected is not None:
