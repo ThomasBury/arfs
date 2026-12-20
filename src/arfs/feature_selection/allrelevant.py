@@ -1934,6 +1934,11 @@ class GrootCV(SelectorMixin, BaseEstimator):
         check_is_fitted(self)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        if self.cv_df is None:
+            # Group mode stores its selected labels in input order. They stay exact
+            # when feature_names_in_ does not, as with a nullable integer index
+            # that has a missing label.
+            return select_columns(X, self.selected_features_)
         return select_columns(X, self.get_feature_names_out())
 
     def __sklearn_tags__(self):
