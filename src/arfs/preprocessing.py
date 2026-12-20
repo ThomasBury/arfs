@@ -31,6 +31,12 @@ from .utils import (
 )
 
 
+def _same_columns(columns, names):
+    # Convert as fit stored the names: a nullable integer index never equals
+    # the int64 index of its own labels.
+    return pd.Index(columns.to_numpy()).equals(pd.Index(names))
+
+
 class OrdinalEncoderPandas(OrdinalEncoder):
     """Encode categorical features as an integer array and returns a pandas DF.
     The features are converted to ordinal integers. This results in
@@ -176,7 +182,7 @@ class OrdinalEncoderPandas(OrdinalEncoder):
         check_is_fitted(self, "n_features_in_")
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X must be a pandas DataFrame.")
-        if not X.columns.equals(pd.Index(self.feature_names_in_)):
+        if not _same_columns(X.columns, self.feature_names_in_):
             raise ValueError("X columns must match the fitted columns in order.")
 
     def transform(self, X, y=None, sample_weight=None):
@@ -359,7 +365,7 @@ def _tree_frame(X, names=None):
             if names is not None
             else [f"pred_{i}" for i in range(array.shape[1])],
         )
-    if names is not None and not X.columns.equals(pd.Index(names)):
+    if names is not None and not _same_columns(X.columns, names):
         raise ValueError("Feature names and order must match the fitted input.")
     if not X.columns.is_unique:
         raise ValueError("Feature names must be unique.")

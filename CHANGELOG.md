@@ -15,6 +15,20 @@
   for the previous column order. Refit persisted pipelines whose later steps
   were fitted on the previous output order, or keep running them under 8.1.1.
 
+## Release details
+
+- Feature selectors keep exact column labels when a nullable integer column
+  index holds a missing label. Such an index turned its labels into floats, so
+  distinct integers above 2**53 shared a name, and most selectors failed or
+  reported the wrong columns. `feature_names_in_` and the output names now hold
+  the labels as objects.
+- `CardinalityThreshold`, `CollinearityThreshold`, `UniqueValuesThreshold` and
+  `VariableImportance` accept a `None` or `pd.NA` label among string column
+  labels. They used to raise a `KeyError` or `ValueError`.
+- `VariableImportance`, `OrdinalEncoderPandas`, `TreeDiscretizer` and
+  `TreeGrouper` accept a nullable integer column index at transform. They used
+  to reject the columns they were fitted on.
+
 # 8.1.1
 
 - MRMR's `get_feature_names_out()` returns the selected names in rank order,

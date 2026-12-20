@@ -77,6 +77,7 @@ from tqdm.auto import tqdm
 
 from ..utils import (
     check_if_tree_based,
+    exact_column_labels,
     get_pandas_cat_codes,
     is_catboost,
     is_lightgbm,
@@ -346,6 +347,7 @@ class Leshy(SelectorMixin, BaseEstimator):
             self.__dict__.pop(attr, None)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        X = exact_column_labels(X)
         y = validate_target(y, len(X))
         self._check_params(X, y)
         sample_weight = validate_sample_weight(sample_weight, len(X))
@@ -1366,6 +1368,7 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
         self.__dict__.pop("support_", None)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        X = exact_column_labels(X)
         y = validate_target(y, len(X))
         self._check_params(X, y)
         sample_weight = validate_sample_weight(sample_weight, len(X))
@@ -1814,6 +1817,7 @@ class GrootCV(SelectorMixin, BaseEstimator):
 
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a pandas DataFrame")
+        X = exact_column_labels(X)
         # Validate here so set_params changes are checked too.
         for name in ("n_folds", "n_iter"):
             value = getattr(self, name)
@@ -1934,11 +1938,6 @@ class GrootCV(SelectorMixin, BaseEstimator):
         check_is_fitted(self)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
-        if self.cv_df is None:
-            # Group mode stores its selected labels in input order. They stay exact
-            # when feature_names_in_ does not, as with a nullable integer index
-            # that has a missing label.
-            return select_columns(X, self.selected_features_)
         return select_columns(X, self.get_feature_names_out())
 
     def __sklearn_tags__(self):

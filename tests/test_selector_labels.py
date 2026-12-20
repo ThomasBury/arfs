@@ -1,0 +1,191 @@
+"""Column labels and inverse placement shared by the feature selectors."""
+
+import numpy as np
+import pandas as pd
+import pytest
+from lightgbm import LGBMRegressor
+from threadpoolctl import threadpool_limits
+
+from arfs.feature_selection import (
+    BoostAGroota,
+    CardinalityThreshold,
+    CollinearityThreshold,
+    GrootCV,
+    LassoFeatureSelection,
+    Leshy,
+    MinRedundancyMaxRelevance,
+    MissingValueThreshold,
+    UniqueValuesThreshold,
+    VariableImportance,
+)
+from arfs.preprocessing import OrdinalEncoderPandas, TreeDiscretizer
+
+
+def _learner():
+    return LGBMRegressor(n_estimators=25, n_jobs=1, random_state=0, verbose=-1)
+
+
+SELECTORS = {
+    BoostAGroota: lambda: BoostAGroota(
+        _learner(), iters=3, max_rounds=3, random_state=0
+    ),
+    CardinalityThreshold: lambda: CardinalityThreshold(threshold=30),
+    CollinearityThreshold: lambda: CollinearityThreshold(threshold=0.8, n_jobs=1),
+    GrootCV: lambda: GrootCV(
+        objective="rmse",
+        n_folds=3,
+        n_iter=1,
+        n_jobs=1,
+        random_state=0,
+        lgbm_params={"num_iterations": 80, "seed": 0, "min_data_in_leaf": 20},
+    ),
+    LassoFeatureSelection: lambda: LassoFeatureSelection(n_iterations=5, n_jobs=1),
+    Leshy: lambda: Leshy(_learner(), max_iter=20, random_state=0),
+    MinRedundancyMaxRelevance: lambda: MinRedundancyMaxRelevance(
+        n_features_to_select=2, n_jobs=1, show_progress=False, random_state=0
+    ),
+    MissingValueThreshold: lambda: MissingValueThreshold(threshold=0.2),
+    UniqueValuesThreshold: lambda: UniqueValuesThreshold(threshold=1),
+    VariableImportance: lambda: VariableImportance(
+        threshold=0.9, lgb_kwargs={"num_threads": 1, "seed": 0, "num_iterations": 80}
+    ),
+}
+# Distinct integers that a float conversion merges: 2**53 + 1 becomes 2**53.
+# A missing label makes a nullable index convert its labels to floats.
+NULLABLE = {
+    "complete": pd.Index([2**53 + 1, 2**53, 2**53 + 3, 7], dtype="Int64"),
+    "missing": pd.Index([2**53 + 1, 2**53, 2**53 + 3, pd.NA], dtype="Int64"),
+}
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _single_thread():
+    with threadpool_limits(limits=1):
+        yield
+
+
+def _name(estimator):
+    return getattr(estimator, "__name__", type(estimator).__name__)
+
+
+def _data(selector_class, labels):
+    rng = np.random.default_rng(42)
+    values = rng.normal(size=(144, 4))
+    y = 4 * values[:, 0] + 8 * values[:, 1] + 0.1 * rng.normal(size=len(values))
+    values[:, 1] *= 0.1
+    X = pd.DataFrame(values, columns=labels)
+    # Give each threshold selector one column to drop.
+    third = X.columns[2]
+    if selector_class is CardinalityThreshold:
+        X[third] = [f"id{i}" for i in range(len(X))]
+    elif selector_class is CollinearityThreshold:
+        X[third] = X.iloc[:, 0]
+    elif selector_class is MissingValueThreshold:
+        X[third] = np.nan
+    elif selector_class is UniqueValuesThreshold:
+        X[third] = 5.0
+    return X, pd.Series(y)
+
+
+def _labels(labels):
+    # Missing labels cannot be compared with ==, so compare object indexes.
+    return pd.Index(labels, dtype=object)
+
+
+def _positions(X, names):
+    positions = _labels(X.columns).get_indexer(_labels(names))
+    assert (positions >= 0).all()
+    return positions
+
+
+@pytest.mark.parametrize("output", ["default", "pandas"])
+@pytest.mark.parametrize("labels", NULLABLE)
+@pytest.mark.parametrize("selector_class", SELECTORS, ids=_name)
+def test_nullable_integer_labels_stay_exact(selector_class, labels, output):
+    X, y = _data(selector_class, NULLABLE[labels])
+    selector = SELECTORS[selector_class]()
+    if output == "pandas":
+        selector.set_output(transform="pandas")
+    selector.fit(X, y)
+    names = _labels(selector.get_feature_names_out())
+    transformed = selector.transform(X)
+
+    assert len(names) and names.is_unique
+    assert _labels(transformed.columns).equals(names)
+    np.testing.assert_array_equal(
+        transformed.to_numpy(dtype=float),
+        X.iloc[:, _positions(X, names)].to_numpy(dtype=float),
+    )
+
+
+# pandas 3 reads a list of strings and a missing label as strings, which turns
+# the missing label into NaN, and these selectors look columns up by list.
+_STRING_LIST_LOOKUP = pytest.mark.xfail(
+    raises=(KeyError, ValueError), strict=True, reason="list lookup of the labels"
+)
+
+
+@pytest.mark.parametrize("missing", [None, pd.NA], ids=repr)
+@pytest.mark.parametrize(
+    "selector_class",
+    [
+        pytest.param(cls, marks=_STRING_LIST_LOOKUP)
+        if cls
+        in (
+            GrootCV,
+            LassoFeatureSelection,
+            MinRedundancyMaxRelevance,
+            MissingValueThreshold,
+        )
+        else cls
+        for cls in SELECTORS
+    ],
+    ids=_name,
+)
+def test_missing_string_labels_select_their_columns(selector_class, missing):
+    X, y = _data(selector_class, pd.Index(["z", "b", "a", missing], dtype=object))
+    selector = SELECTORS[selector_class]().fit(X, y)
+    names = _labels(selector.get_feature_names_out())
+    transformed = selector.transform(X)
+
+    assert len(names) and _labels(transformed.columns).equals(names)
+    np.testing.assert_array_equal(
+        transformed.to_numpy(dtype=float),
+        X.iloc[:, _positions(X, names)].to_numpy(dtype=float),
+    )
+
+
+@pytest.mark.parametrize("labels", NULLABLE)
+def test_grootcv_groups_keep_nullable_integer_labels_exact(labels):
+    X, y = _data(GrootCV, NULLABLE[labels])
+    selector = SELECTORS[GrootCV]().set_params(groups={"pair": X.columns[:2]})
+    selector.fit(X, y)
+    support = selector.get_support()
+
+    # The signal pair holds 2**53 + 1 and 2**53, which a float conversion merges.
+    assert support[:2].all()
+    assert _labels(selector.get_feature_names_out()).equals(_labels(X.columns[support]))
+    pd.testing.assert_frame_equal(selector.transform(X), X.loc[:, support])
+
+
+def test_collinearity_can_drop_the_column_with_a_missing_label():
+    X, y = _data(None, NULLABLE["missing"])
+    X[X.columns[3]] = X.iloc[:, 0]
+    selector = CollinearityThreshold(threshold=0.8, n_jobs=1).fit(X, y)
+
+    assert selector.get_support().sum() == 3
+    pd.testing.assert_frame_equal(
+        selector.transform(X), X.loc[:, selector.get_support()]
+    )
+
+
+@pytest.mark.parametrize(
+    "transformer",
+    [OrdinalEncoderPandas(), TreeDiscretizer(n_bins=3)],
+    ids=_name,
+)
+def test_transformers_accept_their_fitted_nullable_integer_labels(transformer):
+    X, y = _data(None, NULLABLE["complete"])
+    transformed = transformer.fit(X, y).transform(X)
+
+    assert list(transformed.columns) == list(X.columns)

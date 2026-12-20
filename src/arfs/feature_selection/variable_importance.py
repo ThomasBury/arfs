@@ -22,6 +22,7 @@ from sklearn.utils.validation import check_is_fitted
 from ..gbm import GradientBoosting
 from ..preprocessing import OrdinalEncoderPandas
 from ..utils import reset_plot, validate_target
+from ._shadow import _label_index, select_columns
 from .allrelevant import _compute_importance
 from .base import _validate_dataframe
 
@@ -156,7 +157,7 @@ class VariableImportance(SelectorMixin, BaseEstimator):
             Returns the instance itself.
         """
 
-        _validate_dataframe(X)
+        X = _validate_dataframe(X)
         if (
             isinstance(self.threshold, (bool, np.bool_))
             or not isinstance(self.threshold, Real)
@@ -189,7 +190,8 @@ class VariableImportance(SelectorMixin, BaseEstimator):
         )
         selected = feature_importances.loc[keep, "feature"].tolist()
 
-        self.support_ = np.asarray([c in selected for c in feature_names], dtype=bool)
+        # Index lookups match missing labels, which equality cannot compare.
+        self.support_ = _label_index(feature_names).isin(_label_index(selected))
         self.feature_names_in_ = feature_names
         self.n_features_in_ = X.shape[1]
         self.selected_features_ = self.feature_names_in_[self.support_]
@@ -224,7 +226,7 @@ class VariableImportance(SelectorMixin, BaseEstimator):
 
         check_is_fitted(self, "support_")
         _validate_dataframe(X)
-        return X[self.selected_features_]
+        return select_columns(X, self.selected_features_)
 
     def fit_transform(self, X, y=None, sample_weight=None):
         """
@@ -437,7 +439,7 @@ def _compute_varimp_lgb(
     lgb_kwargs=None,
 ):
     """One weighted fit; equal-row absolute importance, summed over outputs."""
-    _validate_dataframe(X)
+    X = _validate_dataframe(X)
     if task not in ["regression", "classification", "multiclass"]:
         raise ValueError('Task must be "classification", "regression" or "multiclass".')
     if y is None:

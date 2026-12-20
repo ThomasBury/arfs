@@ -16,12 +16,16 @@ from sklearn.base import BaseEstimator
 from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils.validation import check_is_fitted
 
+from ..utils import exact_column_labels
+from ._shadow import select_columns
+
 
 def _validate_dataframe(X):
     if not isinstance(X, pd.DataFrame):
         raise TypeError("X is not a dataframe")
     if not X.columns.is_unique:
         raise ValueError("X must have unique feature names.")
+    return exact_column_labels(X)
 
 
 class BaseThresholdSelector(SelectorMixin, BaseEstimator):
@@ -105,7 +109,7 @@ class BaseThresholdSelector(SelectorMixin, BaseEstimator):
             Returns the instance itself.
         """
 
-        _validate_dataframe(X)
+        X = _validate_dataframe(X)
         self._validate_params()
         if len(X) == 0:
             raise ValueError("X must contain observations.")
@@ -168,7 +172,7 @@ class BaseThresholdSelector(SelectorMixin, BaseEstimator):
         """
         check_is_fitted(self, "support_")
         _validate_dataframe(X)
-        return X[self.selected_features_]
+        return select_columns(X, self.selected_features_)
 
     def fit_transform(self, X, y=None, sample_weight=None, **fit_params):
         """
