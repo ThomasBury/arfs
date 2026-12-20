@@ -186,8 +186,8 @@
 
 ## M03 — GrootCV output order, signals on few rows and group references
 
-- Status: in-progress. M03-A is in pull-request review from
-  `fix/m03a-grootcv-output-order`. The maintainer approved the revised M03 on 2026-12-20,
+- Status: in-progress. M03-A merged in PR #89 (merge commit `04063ab`,
+  2026-12-20), and a follow-up PR fixes its three deferred items. The maintainer approved the revised M03 on 2026-12-20,
   with decisions 1 to 4, the three PR units and the five-shadow rule for every width,
   width one included.
 - Risk: high
@@ -315,8 +315,51 @@
   the Upgrading entry. The version is chosen when M03 is released.
 - Version: unchanged at 8.1.1. Under the Releases section of `PLAN.md`, M03 is
   released after its last PR unit merges, and its version is chosen then.
-- Next action: the maintainer reviews and merges the M03-A PR and decides on
-  the deferred items. M03-B starts in a new session from the merged base.
+- M03-A review on GitHub: Codex reported no major issues on `9a19e75`, and
+  CodeRabbit reported no actionable comments. CI passed on every job.
+- M03-A follow-up: on 2026-12-20 the maintainer decided to fix the three
+  deferred items before M03-B, on `fix/exact-labels-nan-inverse-polars-ci` from
+  `04063ab`.
+  - Nullable integer labels. With a missing label, a nullable integer index
+    turns its labels into floats, so 2**53 + 1 became 2**53: 7 of the 10
+    contract selectors raised in fit or transform, and Leshy, BoostAGroota and
+    MissingValueThreshold reported merged names. Missing labels stay supported,
+    as the M02 tests promise. Selectors now read such an index as object
+    labels at fit (`exact_column_labels`), CollinearityThreshold computes by
+    position, and CollinearityThreshold, MRMR and VariableImportance build
+    their support with index lookups, which match a missing label. Without a
+    missing label, VariableImportance, `OrdinalEncoderPandas`,
+    `TreeDiscretizer` and `TreeGrouper` rejected their own fitted columns at
+    transform; they now compare columns in the form fit stored. Names no
+    longer lose precision, so GrootCV's group-mode branch from `9852776` is
+    gone; its regression test stays and passes.
+  - Threshold selectors and VariableImportance now select from the caller's
+    frame by index lookup, so CardinalityThreshold, CollinearityThreshold,
+    UniqueValuesThreshold and VariableImportance also accept a `None` or
+    `pd.NA` label among string labels.
+  - Deferred: with a `None` or `pd.NA` label among string labels, GrootCV,
+    LassoFeatureSelection, MRMR and MissingValueThreshold still raise, as on
+    `04063ab`. pandas 3 reads a list of strings and a missing label as
+    strings, which turns the missing label into NaN, and these selectors look
+    columns up by list. Strict xfails in `tests/test_selector_labels.py`
+    record the eight cases.
+  - `inverse_transform` keeps missing and infinite values in the nine selectors
+    that have one. LassoFeatureSelection has none.
+  - Polars 2.2.0 is in the locked test group, locked with CI's uv 0.12.15, and
+    in the Python 3.15 snapshot. Five runtime jobs run the Polars cases. The
+    minimum job pins declared runtime minima only and still skips them.
+  - Checks: `tests/test_selector_labels.py` has 74 cases. On `04063ab`, 42
+    failed, 24 passed and the 8 strict xfails held: 22 nullable-label cases
+    (18 with a missing label and VariableImportance's 4), 7 string-label
+    cases, the 9 inverse cases, the 2 transformer cases, the GrootCV group
+    case with a missing label and the CollinearityThreshold drop case. On the
+    branch, 66 passed and 8 xfailed. Installed-wheel suite with Polars,
+    Python 3.12, wheel `beaec60c…` built from `22f9264`, `uv pip check` OK →
+    0: 2,827 passed, 2 skipped (catboost not installed), 8 xfailed. Ruff check
+    → 0. Strict Sphinx build → 0. CI's uv 0.12.15 `uv lock --check` → 0. The
+    frozen acceptance files and `tests/test_grootcv_output.py` are unchanged.
+- Next action: the maintainer reviews and merges the follow-up PR. M03-B
+  starts in a new session from the merged base.
 
 ## M04 — Equal-compute mode decision
 
