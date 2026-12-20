@@ -118,10 +118,14 @@ def test_nullable_integer_labels_stay_exact(selector_class, labels, output):
     )
 
 
-# pandas 3 reads a list of strings and a missing label as strings, which turns
-# the missing label into NaN, and these selectors look columns up by list.
+# pandas 3 infers a string dtype for a list of strings and a missing label,
+# which turns the missing label into NaN, and these selectors look columns up
+# by list. pandas 2 keeps such a list as objects.
 _STRING_LIST_LOOKUP = pytest.mark.xfail(
-    raises=(KeyError, ValueError), strict=True, reason="list lookup of the labels"
+    pd.Index(["a", None]).dtype != object,
+    raises=(KeyError, ValueError),
+    strict=True,
+    reason="list lookup of the labels under pandas string inference",
 )
 
 

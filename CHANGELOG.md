@@ -22,9 +22,13 @@
   distinct integers above 2**53 shared a name, and most selectors failed or
   reported the wrong columns. `feature_names_in_` and the output names now hold
   the labels as objects.
-- `CardinalityThreshold`, `CollinearityThreshold`, `UniqueValuesThreshold` and
-  `VariableImportance` accept a `None` or `pd.NA` label among string column
-  labels. They used to raise a `KeyError` or `ValueError`.
+- More selectors accept a `None` or `pd.NA` label among string column labels.
+  With pandas 2, `CollinearityThreshold`, `MinRedundancyMaxRelevance` and
+  `VariableImportance` raised on `pd.NA`; every selector now accepts both.
+  With pandas 3, `CardinalityThreshold`, `CollinearityThreshold`,
+  `UniqueValuesThreshold` and `VariableImportance` now accept both, while
+  `GrootCV`, `LassoFeatureSelection`, `MinRedundancyMaxRelevance` and
+  `MissingValueThreshold` still raise.
 - `inverse_transform` keeps missing and infinite values in the selected
   columns, for every selector that has one. It used to raise scikit-learn's
   "Input contains NaN" error.
