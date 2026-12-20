@@ -26,15 +26,23 @@ from sklearn.utils.validation import check_is_fitted
 from .utils import (
     _transform_output,
     create_dtype_dict,
+    exact_column_labels,
     validate_sample_weight,
     validate_target,
 )
 
 
+def _fitted_names(X):
+    # A nullable index with a missing label converts to rounded floats.
+    return exact_column_labels(X).columns.to_numpy(copy=True)
+
+
 def _same_columns(columns, names):
-    # Convert as fit stored the names: a nullable integer index never equals
-    # the int64 index of its own labels.
-    return pd.Index(columns.to_numpy()).equals(pd.Index(names))
+    # Compare labels as objects: a nullable integer index never equals the
+    # int64 index of its own labels, and floats merge large integers.
+    return pd.Index(columns, dtype=object, tupleize_cols=False).equals(
+        pd.Index(names, dtype=object, tupleize_cols=False)
+    )
 
 
 class OrdinalEncoderPandas(OrdinalEncoder):
@@ -173,7 +181,7 @@ class OrdinalEncoderPandas(OrdinalEncoder):
             .where(X[self.categorical_features_].notna(), np.nan)
         )
         self.categories_ = self.encoder_.categories_
-        self.feature_names_in_ = X.columns.to_numpy(copy=True)
+        self.feature_names_in_ = _fitted_names(X)
         self.n_features_in_ = X.shape[1]
         self.dtype = self.output_dtype
         return self
@@ -601,7 +609,7 @@ class TreeDiscretizer(BaseEstimator, TransformerMixin):
             or self.n_bins_max < 0
         ):
             raise ValueError("n_bins_max must be a nonnegative integer or None.")
-        names = X.columns.to_numpy(copy=True)
+        names = _fitted_names(X)
         X, y, weights = _tree_fit_inputs(X, y, sample_weight, self.task)
         self.n_unique_table_ = X[features].nunique()
         self.bin_features_ = [
@@ -757,7 +765,7 @@ class TreeGrouper(BaseEstimator, TransformerMixin):
         params = _tree_params(self.boost_params, self.task, self.n_groups, "n_groups")
         X = _tree_frame(X)
         features = _tree_features(X, self.group_features, categorical=True)
-        names = X.columns.to_numpy(copy=True)
+        names = _fitted_names(X)
         X, y, weights = _tree_fit_inputs(X, y, sample_weight, self.task)
         self.group_features_ = features
         self.boost_params_ = params

@@ -34,7 +34,8 @@
   "Input contains NaN" error.
 - `VariableImportance`, `OrdinalEncoderPandas`, `TreeDiscretizer` and
   `TreeGrouper` accept a nullable integer column index at transform. They used
-  to reject the columns they were fitted on.
+  to reject the columns they were fitted on. The transformers compare exact
+  labels, so they still reject reordered columns whose labels share a float.
 - The test dependencies include Polars, so CI runs the Polars output tests.
 
 # 8.1.1

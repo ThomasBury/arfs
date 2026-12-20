@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from lightgbm import LGBMRegressor
+from sklearn.base import clone
 from threadpoolctl import threadpool_limits
 
 from arfs.feature_selection import (
@@ -18,7 +19,7 @@ from arfs.feature_selection import (
     UniqueValuesThreshold,
     VariableImportance,
 )
-from arfs.preprocessing import OrdinalEncoderPandas, TreeDiscretizer
+from arfs.preprocessing import OrdinalEncoderPandas, TreeDiscretizer, TreeGrouper
 
 
 def _learner():
@@ -183,16 +184,20 @@ def test_collinearity_can_drop_the_column_with_a_missing_label():
     )
 
 
+@pytest.mark.parametrize("labels", NULLABLE)
 @pytest.mark.parametrize(
     "transformer",
-    [OrdinalEncoderPandas(), TreeDiscretizer(n_bins=3)],
+    [OrdinalEncoderPandas(), TreeDiscretizer(n_bins=3), TreeGrouper()],
     ids=_name,
 )
-def test_transformers_accept_their_fitted_nullable_integer_labels(transformer):
-    X, y = _data(None, NULLABLE["complete"])
-    transformed = transformer.fit(X, y).transform(X)
+def test_transformers_check_their_fitted_nullable_integer_labels(transformer, labels):
+    X, y = _data(None, NULLABLE[labels])
+    transformer = clone(transformer).fit(X, y)
 
-    assert list(transformed.columns) == list(X.columns)
+    assert _labels(transformer.transform(X).columns).equals(_labels(X.columns))
+    # 2**53 + 1 and 2**53 share a float, so only exact labels tell them apart.
+    with pytest.raises(ValueError, match="match the fitted"):
+        transformer.transform(X.iloc[:, [1, 0, 2, 3]])
 
 
 @pytest.mark.parametrize(
