@@ -34,7 +34,12 @@ from sklearn.base import (
 from sklearn.model_selection import check_cv
 from sklearn.utils.validation import check_is_fitted
 
-from ..utils import validate_sample_weight, validate_target
+from ..utils import (
+    exact_column_labels,
+    same_labels,
+    validate_sample_weight,
+    validate_target,
+)
 
 
 def _glm_frame(X):
@@ -45,7 +50,7 @@ def _glm_frame(X):
         X = pd.DataFrame(X, columns=[f"pred_{i}" for i in range(X.shape[1])])
     if not X.columns.is_unique:
         raise ValueError("X must not contain duplicate columns.")
-    return X
+    return exact_column_labels(X)
 
 
 def _positive_weight_rows(X, y, sample_weight):
@@ -861,7 +866,7 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
 
         """
         check_is_fitted(self, "selected_features_")
-        if input_features is not None and not np.array_equal(
+        if input_features is not None and not same_labels(
             input_features, self.feature_names_in_
         ):
             raise ValueError("input_features must match feature_names_in_.")

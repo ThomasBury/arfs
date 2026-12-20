@@ -186,8 +186,8 @@
 
 ## M03 — GrootCV output order, signals on few rows and group references
 
-- Status: in-progress. M03-A is in pull-request review from
-  `fix/m03a-grootcv-output-order`. The maintainer approved the revised M03 on 2026-12-20,
+- Status: in-progress. M03-A merged in PR #89 (merge commit `04063ab`,
+  2026-12-20), and a follow-up PR fixes its three deferred items. The maintainer approved the revised M03 on 2026-12-20,
   with decisions 1 to 4, the three PR units and the five-shadow rule for every width,
   width one included.
 - Risk: high
@@ -315,8 +315,125 @@
   the Upgrading entry. The version is chosen when M03 is released.
 - Version: unchanged at 8.1.1. Under the Releases section of `PLAN.md`, M03 is
   released after its last PR unit merges, and its version is chosen then.
-- Next action: the maintainer reviews and merges the M03-A PR and decides on
-  the deferred items. M03-B starts in a new session from the merged base.
+- M03-A review on GitHub: Codex reported no major issues on `9a19e75`, and
+  CodeRabbit reported no actionable comments. CI passed on every job.
+- M03-A follow-up: on 2026-12-20 the maintainer decided to fix the three
+  deferred items before M03-B, on `fix/exact-labels-nan-inverse-polars-ci` from
+  `04063ab`.
+  - Nullable integer labels. With a missing label, a nullable integer index
+    turns its labels into floats, so 2**53 + 1 became 2**53: 7 of the 10
+    contract selectors raised in fit or transform, and Leshy, BoostAGroota and
+    MissingValueThreshold reported merged names. Missing labels stay supported,
+    as the M02 tests promise. Selectors now read such an index as object
+    labels at fit (`exact_column_labels`), CollinearityThreshold computes by
+    position, and CollinearityThreshold, MRMR and VariableImportance build
+    their support with index lookups, which match a missing label. Without a
+    missing label, VariableImportance, `OrdinalEncoderPandas`,
+    `TreeDiscretizer` and `TreeGrouper` rejected their own fitted columns at
+    transform. They now store exact labels at fit and compare labels as
+    objects, so they also reject reordered columns whose labels share a float.
+    GrootCV's group-mode transform keeps selecting by `selected_features_`,
+    as in 8.1.1, so models fitted before this change still select exact
+    columns.
+  - Threshold selectors and VariableImportance now select from the caller's
+    frame by index lookup. With a `None` or `pd.NA` label among string labels,
+    every selector now works under pandas 2 (CollinearityThreshold, MRMR and
+    VariableImportance raised on `pd.NA`), and under pandas 3
+    CardinalityThreshold, CollinearityThreshold, UniqueValuesThreshold and
+    VariableImportance now work.
+  - Deferred: under pandas 3, GrootCV, LassoFeatureSelection, MRMR and
+    MissingValueThreshold still raise on such a label, as on `04063ab`.
+    pandas 3 infers a string dtype for a list of strings and a missing label,
+    which turns the missing label into NaN, and these selectors look columns
+    up by list. Eight strict xfails in `tests/test_selector_labels.py`, active
+    only under that inference, record the cases. The first push marked them
+    unconditionally, and CI's pandas 2.2.3 minimum job failed on the eight
+    unexpected passes.
+  - `inverse_transform` keeps missing and infinite values in the nine selectors
+    that have one. LassoFeatureSelection has none.
+  - Polars 2.2.0 is in the locked test group, locked with CI's uv 0.12.15, and
+    in the Python 3.15 snapshot. Five runtime jobs run the Polars cases. The
+    minimum job pins declared runtime minima only and still skips them.
+  - Checks: `tests/test_selector_labels.py` has 74 cases. On `04063ab` with
+    the locked pandas 3, 42 failed, 24 passed and the 8 strict xfails held:
+    22 nullable-label cases (18 with a missing label and VariableImportance's
+    4), 7 string-label cases, the 9 inverse cases, the 2 transformer cases,
+    the GrootCV group case with a missing label and the CollinearityThreshold
+    drop case. With CI's minimum pins (pandas 2.2.3, scikit-learn 1.6.1,
+    Python 3.11), 38 failed and 36 passed: the same cases, except that only
+    the 3 `pd.NA` string-label cases of CollinearityThreshold, MRMR and
+    VariableImportance fail. On the branch, 66 passed and 8 xfailed with
+    pandas 3, and 74 passed with the minimum pins. After the review fixes
+    the file has 96 cases: 84 passed and 12 xfailed with pandas 3.
+    Installed-wheel suite with Polars,
+    Python 3.12, wheel `beaec60c…` built from `22f9264`, `uv pip check` OK →
+    0: 2,827 passed, 2 skipped (catboost not installed), 8 xfailed. Ruff check
+    → 0. Strict Sphinx build → 0. CI's uv 0.12.15 `uv lock --check` → 0. The
+    frozen acceptance files and `tests/test_grootcv_output.py` are unchanged.
+- Follow-up review, PR #90. First head `499f241`:
+  - Codex P2 (comment 4994040437) and CodeRabbit major (comment 4994069569):
+    the unconditional strict xfails fail under pandas 2.2.3. Confirmed by CI's
+    minimum job, and fixed in `434c293`.
+  - CodeRabbit minor (comment 4994069565), and Codex P2 on `9726117`
+    (comment 4994077302) with the same finding: `OrdinalEncoderPandas`,
+    `TreeDiscretizer` and `TreeGrouper` stored and compared float labels, so
+    with a missing label they accepted swapped 2**53 + 1 and 2**53 columns.
+    Confirmed with a reproduction, and fixed. The transformer test now covers
+    both nullable variants and `TreeGrouper` and rejects the swap; its 3
+    missing-label cases failed on `9726117`, and all 6 failed on `04063ab`,
+    where the transformers rejected their own columns.
+- Second head `4ad928e`: Codex found no major issues. CodeRabbit minor
+  (comment 4994151827): explicit `get_feature_names_out(input_features)` used
+  `np.array_equal`, which raises `TypeError` on a `pd.NA` label. Confirmed, and
+  wider than reported: scikit-learn's `_check_feature_names_in` (every
+  selector, and `OrdinalEncoderPandas`), Lasso and the preprocessing helper all
+  compared names that way, on `04063ab` too for any `pd.NA` label. A
+  `Pipeline` passes each step's names to the next, so it could not report
+  names over such columns. Fixed with `arfs.utils.same_labels`, used by
+  `_SelectorMixin.get_feature_names_out`, Lasso, `_fitted_feature_names` and a
+  new `OrdinalEncoderPandas.get_feature_names_out`. `IntervalToMidpoint` now
+  stores exact labels too, and MRMR's rank lookup uses an index lookup instead
+  of `list.index`. Given `input_features`, selectors and the encoder return the
+  fitted names, so integer labels keep their integer dtype instead of object.
+  The label tests now check explicit names, swapped names and a pipeline: 31
+  of their cases failed on `4ad928e`. Installed wheel `d696a5a0…` of this
+  fix: pandas 3 with Polars, Python 3.12 → 2,834 passed, 2 skipped, 8
+  xfailed; CI's minimum pins (Python 3.11, pandas 2.2.3, scikit-learn 1.6.1)
+  → 2,838 passed, 2 skipped. Strict Sphinx → 0. Ruff check → 0.
+  - Also deferred: under pandas 3, `TreeDiscretizer` fails at fit with a
+    `pd.NA` label among string labels, the same list lookup as above.
+- CodeRabbit's summary for `4ad928e` adds an architecture finding (minor,
+  inferred): a group-mode GrootCV fitted by 8.1.1 or `04063ab` with rounded
+  `feature_names_in_` would, after this PR removed the group-mode transform
+  branch from `9852776`, select columns by the rounded names, and could return
+  one column twice. Confirmed with a test that stores the rounded names an
+  older fit held: it failed on `3b7f451` with a `KeyError`. Fixed by restoring
+  the branch; new fits agree on both paths. CodeRabbit marked `3b7f451` as
+  skipping after its hourly review allowance ran out; Codex found no major
+  issues on it, and CI passed.
+- Head `37b0a31`: Codex found no major issues; CI passed (2,835 passed, 2
+  skipped, 8 xfailed on 3.12; 2,839 passed, 2 skipped on the minimum pins).
+  CodeRabbit minor (comment 4994309692): `same_labels` relied on
+  `Index.equals`, which matches `None` with `NaN`, so swapped `None` and `NaN`
+  names passed the explicit name checks and the transformers' column checks.
+  Confirmed in every selector and transformer with pandas 3.1.2 and 2.2.3. On
+  `04063ab`, transformers accepted that swapped frame, and selectors rejected
+  even their own names with a `NaN` label. Fixed: `same_labels` also requires
+  `None` at the same positions. New tests cover selector names and transformer
+  checks with `None` and `NaN` labels: 10 cases failed on `37b0a31`.
+  - Deferred, as on `04063ab`: BoostAGroota, GrootCV, MRMR and
+    MissingValueThreshold fail to fit a frame holding both `None` and `NaN`
+    labels (strict xfails). `Index.get_indexer` takes the same `equals`
+    shortcut for a full permutation of the labels, so pandas selection with
+    both labels present inherits that limit.
+  - Checks: the 28 test files that touch feature names or the transformers,
+    from wheel `68ad2f23…` with CI's minimum pins → 1,610 passed, 2 skipped, 4
+    xfailed. With pandas 3 in the editable environment → 1,612 passed, 12
+    xfailed, and the 8 fresh-process persistence cases failed because they
+    require an installed package; from the same wheel with pandas 3, those
+    and the label tests → 121 passed, 12 xfailed. Ruff check → 0.
+- Next action: the maintainer reviews and merges the follow-up PR. M03-B
+  starts in a new session from the merged base.
 
 ## M04 — Equal-compute mode decision
 

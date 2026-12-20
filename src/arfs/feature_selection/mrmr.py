@@ -20,14 +20,14 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import issparse
 from sklearn.base import BaseEstimator
-from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils import resample
 from sklearn.utils.validation import check_is_fitted
 from tqdm.auto import tqdm
 
 from ..association import _PERFECT, _mrmr_redundancy, _mrmr_relevance
-from ..utils import validate_sample_weight, validate_target
-from ._shadow import select_columns
+from ..utils import exact_column_labels, validate_sample_weight, validate_target
+from ._shadow import _label_index, select_columns
+from .base import _SelectorMixin
 
 FLOOR = 0.001
 
@@ -44,7 +44,7 @@ def _reduce_defined(row, reducer):
     return getattr(defined, reducer)() if isinstance(reducer, str) else reducer(defined)
 
 
-class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
+class MinRedundancyMaxRelevance(_SelectorMixin, BaseEstimator):
     """MRMR feature selection for a classification or a regression task.
 
     Greedy forward selection: each step picks the candidate with the largest
@@ -315,10 +315,10 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
         ):
             raise ValueError("sample_size must be a positive integer or None.")
 
-        if isinstance(X, pd.DataFrame):
-            self.feature_names_in_ = X.columns.to_numpy()
-        else:
+        if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a pd.DataFrame")
+        X = exact_column_labels(X)
+        self.feature_names_in_ = X.columns.to_numpy()
         if not X.columns.is_unique:
             raise ValueError("X must have unique column labels.")
 
@@ -443,8 +443,9 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
             self.ranking_.iloc[0, 0] = float("Inf")
 
         self.selected_features_ = self.selected_features
-        self.support_ = np.asarray(
-            [x in self.selected_features for x in self.feature_names_in_], dtype=bool
+        # Index lookups match missing labels, which equality cannot compare.
+        self.support_ = _label_index(self.feature_names_in_).isin(
+            _label_index(self.selected_features)
         )
         self.not_selected_features_ = self.not_selected_features
 
@@ -503,10 +504,8 @@ class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
 
     def _rank_order(self):
         # Position of each ranked feature among the selected features in input order.
-        selected = list(self.feature_names_in_[self.get_support()])
-        return np.array(
-            [selected.index(name) for name in self.selected_features_], dtype=int
-        )
+        selected = _label_index(self.feature_names_in_[self.get_support()])
+        return selected.get_indexer(_label_index(self.selected_features_))
 
     def get_feature_names_out(self, input_features=None):
         """Return the selected feature names in rank order, as ``transform`` does.

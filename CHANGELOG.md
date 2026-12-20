@@ -15,6 +15,37 @@
   for the previous column order. Refit persisted pipelines whose later steps
   were fitted on the previous output order, or keep running them under 8.1.1.
 
+## Release details
+
+- Feature selectors keep exact column labels when a nullable integer column
+  index holds a missing label. Such an index turned its labels into floats, so
+  distinct integers above 2**53 shared a name, and most selectors failed or
+  reported the wrong columns. `feature_names_in_` and the output names now hold
+  the labels as objects.
+- More selectors accept a `None` or `pd.NA` label among string column labels.
+  With pandas 2, `CollinearityThreshold`, `MinRedundancyMaxRelevance` and
+  `VariableImportance` raised on `pd.NA`; every selector now accepts both.
+  With pandas 3, `CardinalityThreshold`, `CollinearityThreshold`,
+  `UniqueValuesThreshold` and `VariableImportance` now accept both, while
+  `GrootCV`, `LassoFeatureSelection`, `MinRedundancyMaxRelevance` and
+  `MissingValueThreshold` still raise.
+- `inverse_transform` keeps missing and infinite values in the selected
+  columns, for every selector that has one. It used to raise scikit-learn's
+  "Input contains NaN" error.
+- `VariableImportance`, `OrdinalEncoderPandas`, `TreeDiscretizer` and
+  `TreeGrouper` accept a nullable integer column index at transform. They used
+  to reject the columns they were fitted on. The transformers compare exact
+  labels, so they still reject reordered columns whose labels share a float.
+- `get_feature_names_out(input_features)` compares labels as objects in every
+  selector and in `OrdinalEncoderPandas`, `TreeDiscretizer`, `TreeGrouper` and
+  `IntervalToMidpoint`. With a `pd.NA` label it used to raise a `TypeError`, so
+  a pipeline over such columns could not report its feature names. Given
+  `input_features`, selectors and `OrdinalEncoderPandas` now return the fitted
+  names, as without them, so integer labels keep their integer dtype. Selectors
+  no longer reject their own names when a label is `NaN`, and these checks, like
+  the transformers' column checks, tell a `None` label from a `NaN` one.
+- The test dependencies include Polars, so CI runs the Polars output tests.
+
 # 8.1.1
 
 - MRMR's `get_feature_names_out()` returns the selected names in rank order,

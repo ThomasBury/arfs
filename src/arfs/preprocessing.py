@@ -26,9 +26,16 @@ from sklearn.utils.validation import check_is_fitted
 from .utils import (
     _transform_output,
     create_dtype_dict,
+    exact_column_labels,
+    same_labels,
     validate_sample_weight,
     validate_target,
 )
+
+
+def _fitted_names(X):
+    # A nullable index with a missing label converts to rounded floats.
+    return exact_column_labels(X).columns.to_numpy(copy=True)
 
 
 class OrdinalEncoderPandas(OrdinalEncoder):
@@ -167,16 +174,20 @@ class OrdinalEncoderPandas(OrdinalEncoder):
             .where(X[self.categorical_features_].notna(), np.nan)
         )
         self.categories_ = self.encoder_.categories_
-        self.feature_names_in_ = X.columns.to_numpy(copy=True)
+        self.feature_names_in_ = _fitted_names(X)
         self.n_features_in_ = X.shape[1]
         self.dtype = self.output_dtype
         return self
+
+    def get_feature_names_out(self, input_features=None):
+        """Return the fitted column names in their original order."""
+        return _fitted_feature_names(self, input_features)
 
     def _check_schema(self, X):
         check_is_fitted(self, "n_features_in_")
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X must be a pandas DataFrame.")
-        if not X.columns.equals(pd.Index(self.feature_names_in_)):
+        if not same_labels(X.columns, self.feature_names_in_):
             raise ValueError("X columns must match the fitted columns in order.")
 
     def transform(self, X, y=None, sample_weight=None):
@@ -359,7 +370,7 @@ def _tree_frame(X, names=None):
             if names is not None
             else [f"pred_{i}" for i in range(array.shape[1])],
         )
-    if names is not None and not X.columns.equals(pd.Index(names)):
+    if names is not None and not same_labels(X.columns, names):
         raise ValueError("Feature names and order must match the fitted input.")
     if not X.columns.is_unique:
         raise ValueError("Feature names must be unique.")
@@ -500,7 +511,7 @@ def _fit_one_tree(values, y, weights, params, categorical=False):
 
 def _fitted_feature_names(estimator, input_features):
     check_is_fitted(estimator, "n_features_in_")
-    if input_features is not None and not np.array_equal(
+    if input_features is not None and not same_labels(
         input_features, estimator.feature_names_in_
     ):
         raise ValueError("input_features must match feature_names_in_.")
@@ -595,7 +606,7 @@ class TreeDiscretizer(BaseEstimator, TransformerMixin):
             or self.n_bins_max < 0
         ):
             raise ValueError("n_bins_max must be a nonnegative integer or None.")
-        names = X.columns.to_numpy(copy=True)
+        names = _fitted_names(X)
         X, y, weights = _tree_fit_inputs(X, y, sample_weight, self.task)
         self.n_unique_table_ = X[features].nunique()
         self.bin_features_ = [
@@ -751,7 +762,7 @@ class TreeGrouper(BaseEstimator, TransformerMixin):
         params = _tree_params(self.boost_params, self.task, self.n_groups, "n_groups")
         X = _tree_frame(X)
         features = _tree_features(X, self.group_features, categorical=True)
-        names = X.columns.to_numpy(copy=True)
+        names = _fitted_names(X)
         X, y, weights = _tree_fit_inputs(X, y, sample_weight, self.task)
         self.group_features_ = features
         self.boost_params_ = params
@@ -882,7 +893,7 @@ class IntervalToMidpoint(BaseEstimator, TransformerMixin):
         self.columns_to_transform_ = [
             col for col in self.float_interval_cols_ if col in self.cols_
         ]
-        self.feature_names_in_ = X.columns.to_numpy(copy=True)
+        self.feature_names_in_ = _fitted_names(X)
         self.n_features_in_ = X.shape[1]
         return self
 

@@ -286,6 +286,40 @@ def validate_target(y, n_samples):
     return target
 
 
+def exact_column_labels(X):
+    """Return X with object column labels when its label array would lose them.
+
+    A nullable numeric index that holds a missing label converts to a float
+    array: distinct integers above 2**53 compare equal, and the missing label
+    becomes NaN. Its object labels are exact, and selectors handle missing
+    object labels.
+    """
+    columns = X.columns
+    if (
+        isinstance(columns.dtype, pd.api.extensions.ExtensionDtype)
+        and columns.dtype.kind in "iuf"
+        and columns.hasnans
+    ):
+        return X.set_axis(pd.Index(columns, dtype=object), axis=1)
+    return X
+
+
+def same_labels(left, right):
+    """Whether two label sequences hold the same labels in the same order.
+
+    Element equality cannot compare ``pd.NA``, and a float array merges
+    distinct integers above 2**53, so the labels are compared as objects.
+    """
+    if np.ndim(left) != 1 or np.ndim(right) != 1:
+        return False
+    left = pd.Index(left, dtype=object, tupleize_cols=False)
+    right = pd.Index(right, dtype=object, tupleize_cols=False)
+    # Index.equals also matches None with NaN, so None must hold the same places.
+    return left.equals(right) and all(
+        (a is None) == (b is None) for a, b in zip(left, right)
+    )
+
+
 def check_if_tree_based(model):
     """check if estimator is tree based
 

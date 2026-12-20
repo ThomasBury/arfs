@@ -15,7 +15,6 @@ from numbers import Integral, Real
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
-from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils.validation import check_is_fitted
 
 from ..association import (
@@ -28,7 +27,8 @@ from ..association import (
 )
 from ..preprocessing import OrdinalEncoderPandas
 from ..utils import create_dtype_dict
-from .base import BaseThresholdSelector, _validate_dataframe
+from ._shadow import select_columns
+from .base import BaseThresholdSelector, _SelectorMixin, _validate_dataframe
 
 
 def _missing_ratio(df):
@@ -241,7 +241,7 @@ class CardinalityThreshold(BaseThresholdSelector):
             raise ValueError("threshold must be an integer >= 1.")
 
 
-class CollinearityThreshold(SelectorMixin, BaseEstimator):
+class CollinearityThreshold(_SelectorMixin, BaseEstimator):
     """Feature selector that removes collinear features.
     This feature selection algorithm looks only at the features (X),
     not the desired outputs (y), and can thus be used for unsupervised learning.
@@ -349,7 +349,7 @@ class CollinearityThreshold(SelectorMixin, BaseEstimator):
             Returns the instance itself.
         """
 
-        _validate_dataframe(X)
+        X = _validate_dataframe(X)
         if (
             isinstance(self.threshold, (bool, np.bool_))
             or not isinstance(self.threshold, Real)
@@ -361,6 +361,10 @@ class CollinearityThreshold(SelectorMixin, BaseEstimator):
             raise ValueError("method should be 'association' or 'correlation'.")
         suffix_dic = create_dtype_dict(X)
         feature_names = X.columns.to_numpy(copy=True)
+        columns = X.columns
+        # Associate by position: pivoting the long matrix drops missing labels.
+        positions = pd.RangeIndex(X.shape[1])
+        X = X.set_axis(positions, axis=1)
 
         if self.method == "correlation" and X.shape[1] >= 2:
             encoder = OrdinalEncoderPandas()
@@ -375,20 +379,20 @@ class CollinearityThreshold(SelectorMixin, BaseEstimator):
             num_num_assoc=self.num_num_assoc,
             nom_num_assoc=self.nom_num_assoc,
         )
-        self.assoc_matrix_ = (
-            pd.DataFrame(0.0, index=X.columns, columns=X.columns)
+        matrix = (
+            pd.DataFrame(0.0, index=positions, columns=positions)
             if assoc_matrix.empty
             else xy_to_matrix(assoc_matrix).reindex(
-                index=X.columns, columns=X.columns, fill_value=0
+                index=positions, columns=positions, fill_value=0
             )
         )
-
-        to_drop = _recursive_collinear_elimination(self.assoc_matrix_, self.threshold)
+        to_drop = _recursive_collinear_elimination(matrix, self.threshold)
+        self.assoc_matrix_ = matrix.set_axis(columns, axis=0).set_axis(columns, axis=1)
 
         self.feature_names_in_ = feature_names
         self.n_features_in_ = X.shape[1]
         self.suffix_dic = suffix_dic
-        self.support_ = np.asarray([c not in to_drop for c in X.columns], dtype=bool)
+        self.support_ = ~positions.isin(to_drop)
         self.selected_features_ = self.feature_names_in_[self.support_]
         self.not_selected_features_ = self.feature_names_in_[~self.support_]
 
@@ -402,7 +406,7 @@ class CollinearityThreshold(SelectorMixin, BaseEstimator):
     def transform(self, X):
         check_is_fitted(self, "support_")
         _validate_dataframe(X)
-        return X[self.selected_features_]
+        return select_columns(X, self.selected_features_)
 
     def __sklearn_tags__(self):
         tags = super().__sklearn_tags__()

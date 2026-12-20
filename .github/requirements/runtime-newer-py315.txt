@@ -20,6 +20,8 @@ pandas==3.1.2
 patsy==1.0.3
 pillow==13.0.0
 pluggy==1.7.0
+polars==2.2.0
+polars-runtime-32==2.2.0
 pygments==2.21.0
 pyparsing==3.3.3
 pytest==9.2.0

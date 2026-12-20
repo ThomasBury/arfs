@@ -43,7 +43,7 @@ docs = [
   "sphinx-copybutton==0.5.2",
 ]
 
-test = ["pytest", "pytest-cov"]
+test = ["polars>=2.2.0", "pytest", "pytest-cov"]
 benchmark = ["boruta", "feature-engine"]
 
 [project.urls]

@@ -63,7 +63,6 @@ import scipy as sp
 import shap
 from matplotlib.lines import Line2D
 from sklearn.base import BaseEstimator, clone, is_classifier, is_regressor
-from sklearn.feature_selection._base import SelectorMixin
 from sklearn.inspection import permutation_importance
 from sklearn.model_selection import (
     RepeatedKFold,
@@ -77,6 +76,7 @@ from tqdm.auto import tqdm
 
 from ..utils import (
     check_if_tree_based,
+    exact_column_labels,
     get_pandas_cat_codes,
     is_catboost,
     is_lightgbm,
@@ -93,6 +93,7 @@ from ._shadow import (
     select_columns,
     shadow_positions,
 )
+from .base import _SelectorMixin
 
 ########################################################################################
 #
@@ -153,7 +154,7 @@ PLOT_KWARGS = {
 }
 
 
-class Leshy(SelectorMixin, BaseEstimator):
+class Leshy(_SelectorMixin, BaseEstimator):
     """This is an improved version of BorutaPy which itself is an
     improved Python implementation of the Boruta R package.
     Boruta is an all relevant feature selection method, while most other are
@@ -346,6 +347,7 @@ class Leshy(SelectorMixin, BaseEstimator):
             self.__dict__.pop(attr, None)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        X = exact_column_labels(X)
         y = validate_target(y, len(X))
         self._check_params(X, y)
         sample_weight = validate_sample_weight(sample_weight, len(X))
@@ -1243,7 +1245,7 @@ def _get_imp(
 # BoostAGroota
 #
 ###################################
-class BoostAGroota(SelectorMixin, BaseEstimator):
+class BoostAGroota(_SelectorMixin, BaseEstimator):
     """
     BoostAGroota is an all-relevant feature selection method, while most others are minimal optimal.
     It tries to find all features carrying information usable for prediction, rather than finding a possibly compact
@@ -1366,6 +1368,7 @@ class BoostAGroota(SelectorMixin, BaseEstimator):
         self.__dict__.pop("support_", None)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
+        X = exact_column_labels(X)
         y = validate_target(y, len(X))
         self._check_params(X, y)
         sample_weight = validate_sample_weight(sample_weight, len(X))
@@ -1640,7 +1643,7 @@ def _create_shadow(X_train, random_state=None):
 ###################################
 
 
-class GrootCV(SelectorMixin, BaseEstimator):
+class GrootCV(_SelectorMixin, BaseEstimator):
     """
     GrootCV is a feature selection method based on cross-validation with lightGBM.
 
@@ -1814,6 +1817,7 @@ class GrootCV(SelectorMixin, BaseEstimator):
 
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a pandas DataFrame")
+        X = exact_column_labels(X)
         # Validate here so set_params changes are checked too.
         for name in ("n_folds", "n_iter"):
             value = getattr(self, name)
@@ -1935,9 +1939,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
         if self.cv_df is None:
-            # Group mode stores its selected labels in input order. They stay exact
-            # when feature_names_in_ does not, as with a nullable integer index
-            # that has a missing label.
+            # Group mode stores its selected labels in input order. A model fitted
+            # before exact labels can hold rounded feature_names_in_, as with a
+            # nullable integer index that has a missing label, but exact labels here.
             return select_columns(X, self.selected_features_)
         return select_columns(X, self.get_feature_names_out())
 
