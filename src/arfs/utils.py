@@ -312,8 +312,11 @@ def same_labels(left, right):
     """
     if np.ndim(left) != 1 or np.ndim(right) != 1:
         return False
-    return pd.Index(left, dtype=object, tupleize_cols=False).equals(
-        pd.Index(right, dtype=object, tupleize_cols=False)
+    left = pd.Index(left, dtype=object, tupleize_cols=False)
+    right = pd.Index(right, dtype=object, tupleize_cols=False)
+    # Index.equals also matches None with NaN, so None must hold the same places.
+    return left.equals(right) and all(
+        (a is None) == (b is None) for a, b in zip(left, right)
     )
 
 

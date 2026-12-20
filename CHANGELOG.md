@@ -41,7 +41,9 @@
   `IntervalToMidpoint`. With a `pd.NA` label it used to raise a `TypeError`, so
   a pipeline over such columns could not report its feature names. Given
   `input_features`, selectors and `OrdinalEncoderPandas` now return the fitted
-  names, as without them, so integer labels keep their integer dtype.
+  names, as without them, so integer labels keep their integer dtype. Selectors
+  no longer reject their own names when a label is `NaN`, and these checks, like
+  the transformers' column checks, tell a `None` label from a `NaN` one.
 - The test dependencies include Polars, so CI runs the Polars output tests.
 
 # 8.1.1

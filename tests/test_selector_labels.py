@@ -63,6 +63,8 @@ NULLABLE = {
     "complete": pd.Index([2**53 + 1, 2**53, 2**53 + 3, 7], dtype="Int64"),
     "missing": pd.Index([2**53 + 1, 2**53, 2**53 + 3, pd.NA], dtype="Int64"),
 }
+# Index.equals matches None with NaN, so it misses a swap of the two.
+NONE_AND_NAN = pd.Index([None, np.nan, 2**53 + 3, 7], dtype=object)
 
 
 @pytest.fixture(autouse=True, scope="module")
@@ -196,6 +198,39 @@ def test_grootcv_groups_keep_exact_labels_of_older_fits():
     )
 
 
+_NONE_AND_NAN_FIT = pytest.mark.xfail(
+    reason="Fitting with both None and NaN labels fails, as before this change.",
+    raises=(IndexError, ValueError),
+    strict=True,
+)
+
+
+@pytest.mark.parametrize(
+    "selector_class",
+    [
+        pytest.param(cls, marks=_NONE_AND_NAN_FIT)
+        if cls
+        in {
+            BoostAGroota,
+            GrootCV,
+            MinRedundancyMaxRelevance,
+            MissingValueThreshold,
+        }
+        else cls
+        for cls in SELECTORS
+    ],
+    ids=_name,
+)
+def test_feature_names_tell_none_from_nan(selector_class):
+    X, y = _data(selector_class, NONE_AND_NAN)
+    selector = SELECTORS[selector_class]().fit(X, y)
+    names = selector.get_feature_names_out()
+
+    assert _labels(selector.get_feature_names_out(X.columns)).equals(_labels(names))
+    with pytest.raises(ValueError, match="input_features"):
+        selector.get_feature_names_out(X.columns[[1, 0, 2, 3]])
+
+
 def test_collinearity_can_drop_the_column_with_a_missing_label():
     X, y = _data(None, NULLABLE["missing"])
     X[X.columns[3]] = X.iloc[:, 0]
@@ -207,7 +242,7 @@ def test_collinearity_can_drop_the_column_with_a_missing_label():
     )
 
 
-@pytest.mark.parametrize("labels", NULLABLE)
+@pytest.mark.parametrize("labels", [*NULLABLE, "none and nan"])
 @pytest.mark.parametrize(
     "transformer",
     [
@@ -218,8 +253,8 @@ def test_collinearity_can_drop_the_column_with_a_missing_label():
     ],
     ids=_name,
 )
-def test_transformers_check_their_fitted_nullable_integer_labels(transformer, labels):
-    X, y = _data(None, NULLABLE[labels])
+def test_transformers_check_their_fitted_labels_exactly(transformer, labels):
+    X, y = _data(None, NULLABLE.get(labels, NONE_AND_NAN))
     # Configured output makes IntervalToMidpoint check the input columns too.
     transformer = clone(transformer).set_output(transform="pandas").fit(X, y)
     swapped = X.iloc[:, [1, 0, 2, 3]]
@@ -228,7 +263,7 @@ def test_transformers_check_their_fitted_nullable_integer_labels(transformer, la
     assert _labels(transformer.get_feature_names_out(X.columns)).equals(
         _labels(X.columns)
     )
-    # 2**53 + 1 and 2**53 share a float, so only exact labels tell them apart.
+    # The swapped pair shares a float, or is None and NaN, which equals merges.
     with pytest.raises(ValueError, match="must match"):
         transformer.transform(swapped)
     with pytest.raises(ValueError, match="input_features"):
