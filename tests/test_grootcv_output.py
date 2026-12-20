@@ -28,14 +28,14 @@ def test_pandas_output_preserves_values_when_selection_order_differs(local_confi
 
     assert selector.selected_features_.tolist() == ["a", "z"]
     assert selector.get_feature_names_out().tolist() == ["z", "a"]
-    pd.testing.assert_frame_equal(selector.transform(X), X[["a", "z"]])
+    pd.testing.assert_frame_equal(selector.transform(X), X)
     if local_config:
         result = selector.set_output(transform="pandas").transform(X)
     else:
         with config_context(transform_output="pandas"):
             result = selector.transform(X)
             pd.testing.assert_frame_equal(
-                selector.set_output(transform="default").transform(X), X[["a", "z"]]
+                selector.set_output(transform="default").transform(X), X
             )
     pd.testing.assert_frame_equal(result, X)
 
@@ -205,3 +205,23 @@ def test_grootcv_passes_categorical_positions_for_reordered_shadows(
 
     assert len(calls) >= 4
     assert all(call == expected for call in calls)
+
+
+def test_group_transform_keeps_exact_labels_when_names_lose_precision():
+    # With a missing label, a nullable integer index converts to float64, where
+    # 2**53 + 1 and 2**53 are equal. The selected group must keep both columns.
+    labels = pd.Index([2**53 + 1, 2**53, 2**53 + 3, pd.NA], dtype="Int64")
+    rng = np.random.default_rng(2)
+    X = pd.DataFrame(rng.normal(size=(300, 4)), columns=labels)
+    y = 3 * X.iloc[:, 0] + 2 * X.iloc[:, 1] + 0.1 * rng.normal(size=len(X))
+    selector = GrootCV(
+        objective="l2",
+        n_folds=3,
+        n_iter=1,
+        n_jobs=1,
+        groups={"pair": labels[:2]},
+        random_state=0,
+    ).fit(X, y)
+
+    np.testing.assert_array_equal(selector.get_support(), [True, True, False, False])
+    pd.testing.assert_frame_equal(selector.transform(X), X.iloc[:, :2])

@@ -1,5 +1,20 @@
 # Changes
 
+# Unreleased
+
+## Upgrading
+
+- GrootCV's default feature-mode `transform` returns the selected columns in
+  fitted input order, the order of `get_support()` and
+  `get_feature_names_out()`. It used to return them in the order of
+  `selected_features_`, which can differ. `inverse_transform` then put values
+  in the wrong columns, and with integer column labels `make_fs_summary` could
+  report the wrong feature as dropped by a later step. Configured pandas and
+  Polars output already used input order and is unchanged.
+  `selected_features_` keeps its order: select `X[selector.selected_features_]`
+  for the previous column order. Refit persisted pipelines whose later steps
+  were fitted on the previous output order, or keep running them under 8.1.1.
+
 # 8.1.1
 
 - MRMR's `get_feature_names_out()` returns the selected names in rank order,
