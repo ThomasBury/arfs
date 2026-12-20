@@ -334,26 +334,34 @@
     longer lose precision, so GrootCV's group-mode branch from `9852776` is
     gone; its regression test stays and passes.
   - Threshold selectors and VariableImportance now select from the caller's
-    frame by index lookup, so CardinalityThreshold, CollinearityThreshold,
-    UniqueValuesThreshold and VariableImportance also accept a `None` or
-    `pd.NA` label among string labels.
-  - Deferred: with a `None` or `pd.NA` label among string labels, GrootCV,
-    LassoFeatureSelection, MRMR and MissingValueThreshold still raise, as on
-    `04063ab`. pandas 3 reads a list of strings and a missing label as
-    strings, which turns the missing label into NaN, and these selectors look
-    columns up by list. Strict xfails in `tests/test_selector_labels.py`
-    record the eight cases.
+    frame by index lookup. With a `None` or `pd.NA` label among string labels,
+    every selector now works under pandas 2 (CollinearityThreshold, MRMR and
+    VariableImportance raised on `pd.NA`), and under pandas 3
+    CardinalityThreshold, CollinearityThreshold, UniqueValuesThreshold and
+    VariableImportance now work.
+  - Deferred: under pandas 3, GrootCV, LassoFeatureSelection, MRMR and
+    MissingValueThreshold still raise on such a label, as on `04063ab`.
+    pandas 3 infers a string dtype for a list of strings and a missing label,
+    which turns the missing label into NaN, and these selectors look columns
+    up by list. Eight strict xfails in `tests/test_selector_labels.py`, active
+    only under that inference, record the cases. The first push marked them
+    unconditionally, and CI's pandas 2.2.3 minimum job failed on the eight
+    unexpected passes.
   - `inverse_transform` keeps missing and infinite values in the nine selectors
     that have one. LassoFeatureSelection has none.
   - Polars 2.2.0 is in the locked test group, locked with CI's uv 0.12.15, and
     in the Python 3.15 snapshot. Five runtime jobs run the Polars cases. The
     minimum job pins declared runtime minima only and still skips them.
-  - Checks: `tests/test_selector_labels.py` has 74 cases. On `04063ab`, 42
-    failed, 24 passed and the 8 strict xfails held: 22 nullable-label cases
-    (18 with a missing label and VariableImportance's 4), 7 string-label
-    cases, the 9 inverse cases, the 2 transformer cases, the GrootCV group
-    case with a missing label and the CollinearityThreshold drop case. On the
-    branch, 66 passed and 8 xfailed. Installed-wheel suite with Polars,
+  - Checks: `tests/test_selector_labels.py` has 74 cases. On `04063ab` with
+    the locked pandas 3, 42 failed, 24 passed and the 8 strict xfails held:
+    22 nullable-label cases (18 with a missing label and VariableImportance's
+    4), 7 string-label cases, the 9 inverse cases, the 2 transformer cases,
+    the GrootCV group case with a missing label and the CollinearityThreshold
+    drop case. With CI's minimum pins (pandas 2.2.3, scikit-learn 1.6.1,
+    Python 3.11), 38 failed and 36 passed: the same cases, except that only
+    the 3 `pd.NA` string-label cases of CollinearityThreshold, MRMR and
+    VariableImportance fail. On the branch, 66 passed and 8 xfailed with
+    pandas 3, and 74 passed with the minimum pins. Installed-wheel suite with Polars,
     Python 3.12, wheel `beaec60c…` built from `22f9264`, `uv pip check` OK →
     0: 2,827 passed, 2 skipped (catboost not installed), 8 xfailed. Ruff check
     → 0. Strict Sphinx build → 0. CI's uv 0.12.15 `uv lock --check` → 0. The
