@@ -184,6 +184,18 @@ def test_grootcv_groups_keep_nullable_integer_labels_exact(labels):
     pd.testing.assert_frame_equal(selector.transform(X), X.loc[:, support])
 
 
+def test_grootcv_groups_keep_exact_labels_of_older_fits():
+    X, y = _data(GrootCV, NULLABLE["missing"])
+    selector = SELECTORS[GrootCV]().set_params(groups={"pair": X.columns[:2]})
+    selector.fit(X, y)
+    # Fits before exact labels stored the rounded float labels.
+    selector.feature_names_in_ = X.columns.to_numpy()
+
+    pd.testing.assert_frame_equal(
+        selector.transform(X), X.loc[:, selector.get_support()]
+    )
+
+
 def test_collinearity_can_drop_the_column_with_a_missing_label():
     X, y = _data(None, NULLABLE["missing"])
     X[X.columns[3]] = X.iloc[:, 0]
