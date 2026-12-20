@@ -330,8 +330,9 @@
     their support with index lookups, which match a missing label. Without a
     missing label, VariableImportance, `OrdinalEncoderPandas`,
     `TreeDiscretizer` and `TreeGrouper` rejected their own fitted columns at
-    transform; they now compare columns in the form fit stored. Names no
-    longer lose precision, so GrootCV's group-mode branch from `9852776` is
+    transform. They now store exact labels at fit and compare labels as
+    objects, so they also reject reordered columns whose labels share a float.
+    Names no longer lose precision, so GrootCV's group-mode branch from `9852776` is
     gone; its regression test stays and passes.
   - Threshold selectors and VariableImportance now select from the caller's
     frame by index lookup. With a `None` or `pd.NA` label among string labels,
@@ -361,11 +362,25 @@
     Python 3.11), 38 failed and 36 passed: the same cases, except that only
     the 3 `pd.NA` string-label cases of CollinearityThreshold, MRMR and
     VariableImportance fail. On the branch, 66 passed and 8 xfailed with
-    pandas 3, and 74 passed with the minimum pins. Installed-wheel suite with Polars,
+    pandas 3, and 74 passed with the minimum pins. After the review fix the
+    file has 78 cases: 70 passed and 8 xfailed with pandas 3, 78 passed with
+    the minimum pins. Installed-wheel suite with Polars,
     Python 3.12, wheel `beaec60c…` built from `22f9264`, `uv pip check` OK →
     0: 2,827 passed, 2 skipped (catboost not installed), 8 xfailed. Ruff check
     → 0. Strict Sphinx build → 0. CI's uv 0.12.15 `uv lock --check` → 0. The
     frozen acceptance files and `tests/test_grootcv_output.py` are unchanged.
+- Follow-up review, PR #90, first head `499f241`:
+  - Codex P2 (comment 4994040437) and CodeRabbit major (comment 4994069569):
+    the unconditional strict xfails fail under pandas 2.2.3. Confirmed by CI's
+    minimum job, and fixed in `434c293`.
+  - CodeRabbit minor (comment 4994069565), and Codex P2 on `9726117`
+    (comment 4994077302) with the same finding: `OrdinalEncoderPandas`,
+    `TreeDiscretizer` and `TreeGrouper` stored and compared float labels, so
+    with a missing label they accepted swapped 2**53 + 1 and 2**53 columns.
+    Confirmed with a reproduction, and fixed. The transformer test now covers
+    both nullable variants and `TreeGrouper` and rejects the swap; its 3
+    missing-label cases failed on `9726117`, and all 6 failed on `04063ab`,
+    where the transformers rejected their own columns.
 - Next action: the maintainer reviews and merges the follow-up PR. M03-B
   starts in a new session from the merged base.
 
