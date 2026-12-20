@@ -1,6 +1,6 @@
 # ARFS plan: reproducible pipelines and a shared shadow engine
 
-Status: **M01 and M02 merged. M03 and M04 proposed, awaiting maintainer approval.**
+Status: **M01 and M02 merged and released in 8.1.1. M03 approved on 2026-12-20 after its plan challenge. M04 proposed, awaiting maintainer approval.**
 Source: maintainer decisions of 2026-12-11, after a Claude redesign proposal and one
 Codex (gpt-6.2-sol, high) review round. Base commit: `8daac1e` (ARFS 7.0.0).
 M03 and M04 were drafted on 2026-12-19 from the M02 decision benchmark and
@@ -463,10 +463,13 @@ full-suite run.
 
 ## M03: GrootCV output order, signals on few rows and group references
 
-**Proposed, awaiting maintainer approval.** Risk: **high**. It changes the
-column order of a public output, GrootCV's default learner settings and the
-numerical decision rule in group mode. Depends on: M02 merged at
-`8ff7d58aab22d3e3cf002444ba808d025b0f21c7` and ARFS 8.1.1 published. PR unit: M03.
+**Approved by the maintainer on 2026-12-20, after a Codex plan challenge.**
+Risk: **high**. It changes the column order of a public output, GrootCV's
+default learner settings and the shadow references in group mode. Depends on:
+ARFS 8.1.1, published from tag `8.1.1` at
+`5c7c3e110eb188d98b1564d21dbd1f2e44c56e8d`. That release is the reference for
+every comparison below. PR units, in order: M03-A, M03-B, M03-C. Each one leaves
+the repository releasable.
 
 ### Evidence from M02
 
@@ -477,8 +480,8 @@ numerical decision rule in group mode. Depends on: M02 merged at
    names that do not describe its columns. With columns `[3, 1, 2, 0]`,
    `VarianceThreshold` dropped column `3` and `make_fs_summary` reported
    column `0`. `inverse_transform` uses the support-mask order, so it puts
-   values in the wrong positions for the same reason. ARFS 8.1.1 fixed the
-   same defect in MRMR.
+   values in the wrong positions, with string labels as well. ARFS 8.1.1
+   fixed the same defect in MRMR and lists this one as a known issue.
 2. **Signals on few rows.** In the [decision report](benchmarks/results/m02-b5500ee/decision/summary.md),
    GrootCV recovered the rare regression signal in 20 of 20 fits in both
    matched panels and in 0 of 20 under defaults. The matched panels use the
@@ -487,124 +490,196 @@ numerical decision rule in group mode. Depends on: M02 merged at
    rare signal is active on 1% of rows, about 14 rows per training fold. A
    development probe on seeds 0–4 recovered the signal in 0 of 5 fits with
    defaults and 5 of 5 with `min_data_in_leaf=3` and `min_data_in_bin=1`.
-   The probe is not committed evidence.
-3. **Group references.** On the group-singletons design, GrootCV selected the
-   eight-column noise block in 16 of 40 fits, compared with 1 of 40 for Leshy.
-   GrootCV draws one shadow per group, so a group of a unique width is compared
-   with a single shadow median. Leshy doubles complete shadow groups until each
-   width has at least five.
+   The probe is not committed evidence. With non-uniform weights LightGBM
+   estimates leaf sizes from the weights: in a LightGBM 4.6.0 probe with
+   `min_data_in_leaf=20`, weight 100 on 10 of 1,000 rows produced a 10-row leaf.
+3. **Group references.** On group-singletons, GrootCV in group mode made 39
+   false group selections in 40 fits: the eight-column noise block 16 times
+   and the noise singletons `x2` and `x3` 23 times. Scored one feature at a
+   time, GrootCV selected those singletons 8 times. Leshy in group mode
+   selected the block once and the singletons never. GrootCV draws one shadow
+   per group, so the block is compared with a single shadow and the four
+   singletons share a reference from four shadows. Leshy doubles complete
+   shadow groups until each width, width one included, has at least five.
+   Counts are from the `groups` and `group_features` panels of
+   `benchmarks/results/m02-b5500ee/decision/results.json`.
 
 ### Decisions for approval
 
 1. GrootCV feature-mode `transform` returns the selected columns in fitted
    input order, the order of `get_support()` and `get_feature_names_out()`.
-   `selected_features_` keeps its historical order. The alternative, names in
-   the historical order, exposes a label sort as the public order and needs
-   its own `inverse_transform`. Both choices amend `_check_support` in the
-   frozen `tests/test_m02_acceptance.py`, which asserts the current split.
+   `selected_features_` keeps its historical order. This amends
+   `_check_support` in the frozen `tests/test_m02_acceptance.py`, which
+   asserts the current split, and the historical-order assertion in
+   `tests/test_grootcv_output.py`.
 2. GrootCV's default internal learner can form a leaf from fewer than 20
-   training rows. The value comes from the B1 ablation and is approved before
-   the registered run in B3.
+   training rows. The exact configuration comes from the B1 ablation and is
+   approved before the registered run in B3.
 3. In group mode, GrootCV compares each group with at least five shadow groups
-   of its width. This revisits the M02 choice to document the single-shadow
-   reference.
+   of its width, width one included. This revisits the M02 choice to document
+   the single-shadow reference. If C ships, it also amends three frozen M02
+   checks that assume one GrootCV shadow per group: the copy count in
+   `test_new_group_members_move_together`, `_check_single_draw`, and
+   `test_new_grootcv_normalizes_by_the_combined_fold_total`. The amended
+   checks verify the registered copy count, one draw per copy shared by all
+   its members, reuse of each copy across folds, normalization over all real
+   and shadow fold scores, and a reference equal to the largest same-width
+   shadow median divided by `cutoff`. The maintainer chose this rule over
+   keeping one shadow per singleton, which preserves all-singleton equivalence
+   below five columns but leaves the 23 singleton false selections.
+4. M03 compares GrootCV configurations and contains no outside-tool or
+   equal-compute comparison. Approving M03 defers those parts of S2 to M04.
+   M03 commits raw paired rows and generated reports, describes B as a
+   default-settings comparison and C as a matched-tree comparison, and
+   reports fitted trees, training rows, augmented widths, selection time and
+   peak worker RSS.
 
 ### Public interface
 
 - No new or renamed parameters. `GrootCV.__init__` and `fit` keep their
   signatures and defaults, apart from the learner defaults in B.
-- Changed behavior: the feature-mode `transform` column order, the LightGBM
-  parameters GrootCV sets when `lgbm_params` does not, the number of shadow
-  groups per width in group mode, and the unequal-width warning text.
-- `lgbm_params` overrides every learner default that GrootCV sets, including
-  through LightGBM aliases such as `min_child_samples`.
+- Changed behavior: the feature-mode `transform` column order (A); the
+  LightGBM parameters GrootCV sets when the caller does not (B, if adopted);
+  the number of shadow groups per width in group mode and the unequal-width
+  warning text (C, if adopted).
+- For each learner parameter that B newly defaults, GrootCV supplies the
+  default only when neither its canonical key nor a LightGBM alias appears in
+  `lgbm_params`, for example `min_child_samples` for `min_data_in_leaf`.
+  Precedence for other parameters is unchanged: GrootCV still sets
+  `objective`, `verbosity` and `num_threads`.
 - New benchmark profiles: `benchmarks/selection.py --profile m03-ablation`
-  and `--profile m03-decision`. `benchmarks/report.py` pairs the candidate
-  rows with rows from the 8.1.1 wheel by scenario, task and seed.
+  (B1), `--profile m03-decision` (B3) and `--profile m03-groups` (C3). Each
+  run records its source commit, wheel SHA-256 and harness SHA-256. The
+  report takes explicit candidate and reference result paths, pairs rows by
+  panel, scenario, task and seed, and writes machine-readable gate outcomes.
 
-### A. Output names describe output columns
+### A. Output names describe output columns (PR unit M03-A)
 
-1. For each of the ten selectors in the M01 pipeline contract list, the
-   default `transform` columns equal `get_feature_names_out()`. Test this with
-   string labels and with integer labels in unsorted order.
-   `inverse_transform(transform(X))` places each selected column at its input
-   position and fills the other columns with zeros. A selector that fails is
-   fixed in this milestone in the same way.
-2. A GrootCV step followed by `VarianceThreshold` on integer columns
+1. Audit the ten selectors in the M01 pipeline contract list with unsorted
+   string and integer labels, in default and configured pandas output, and in
+   configured Polars output with string labels. The `transform` columns equal
+   `get_feature_names_out()` and hold the values of those input columns. For
+   each selector that has `inverse_transform` (LassoFeatureSelection has
+   none), `inverse_transform(transform(X))` on a nonempty selection places each
+   selected column at its input position and fills the other columns with
+   zeros. A selector that fails is fixed in this unit. MRMR keeps rank order
+   in both its names and its output.
+2. GrootCV selects by fitted support order through `select_columns`.
+   `selected_features_` keeps its historical order. Delete the configured-output
+   branch in `GrootCV.transform` if it becomes redundant.
+3. A GrootCV step followed by `VarianceThreshold` on integer columns
    `[3, 1, 2, 0]` produces a `make_fs_summary` that marks the column
    `VarianceThreshold` actually dropped. `make_fs_summary` stays unchanged
    unless a failing test shows a cause inside it.
-3. Configured pandas and Polars output keeps each value under its feature
-   name, as M02 requires. Delete the configured-output branch in
-   `GrootCV.transform` if decision 1 makes it redundant.
+4. An empty selection gives zero output columns and empty names. The existing
+   `inverse_transform` behavior for an empty selection is asserted separately
+   and unchanged: scikit-learn 1.10.0 raises `ValueError` for a dense input
+   with no columns.
+5. CHANGELOG "Upgrading" entry: GrootCV feature-mode output follows fitted
+   input order. For the historical order, select `X[selector.selected_features_]`.
+   Refit persisted pipelines whose later steps were fitted on the old output
+   order, or keep running them under 8.1.1.
 
-### B. Signals on few rows
+### B. Signals on few rows (PR unit M03-B)
 
-1. Before changing code, register an ablation in `benchmarks/DECISIONS.md`.
-   Use development seeds 0–19 and the 23 established scenario-task pairs with
-   GrootCV's default settings. Compare the current learner with
-   `min_data_in_leaf` 3 and 10, each with `min_data_in_bin=1`. Report recall,
-   false features, normalized loss, fitted trees, runtime and peak memory,
-   with rare-signal recall reported separately.
-2. The maintainer approves one value or keeps the current default.
-3. If a value is approved, register a paired comparison of the new and 8.1.1
-   defaults on fresh seeds 200–219. Use the same pairs, the M02 pairing and
-   bootstrap (2,000 draws, RNG seed 42) and the M02 loss scaling. Adopt the
-   value only if both of these hold:
+1. Before editing the selector, register an ablation in
+   `benchmarks/DECISIONS.md` and run it from the 8.1.1 wheel with explicit
+   `lgbm_params`. Use development seeds 0–19, the 23 established
+   scenario-task pairs and GrootCV's other default settings. Arms: the 8.1.1
+   defaults, `min_data_in_leaf` 3, `min_data_in_leaf` 10, and each of those two
+   with `min_data_in_bin=1`. Report recall, false features, normalized loss,
+   fitted trees, runtime and peak memory, with rare-signal recall reported
+   separately.
+2. The maintainer approves one exact configuration or keeps the current
+   default. A one-parameter change is preferred when the results are
+   comparable.
+3. If a configuration is approved, register a paired comparison with the 8.1.1
+   defaults on fresh seeds 200–219, running the same committed harness and
+   locked dependencies against separately installed candidate and 8.1.1
+   wheels. Require exactly one successful row per arm, scenario, task and
+   seed, and pair within scenario, task and seed. Use the M02 bootstrap (2,000
+   draws, RNG seed 42) and loss scaling. Degradation is reference minus
+   candidate for recall and candidate minus reference for false features and
+   normalized loss. Null designs are excluded from recall only. Missing,
+   duplicate, failed or mismatched rows, and nonfinite, unequal or nonpositive
+   all-feature loss scales make the affected gate inconclusive. Adopt the
+   configuration only if both of these hold:
    - The lower bound of the paired rare-regression recall difference is above 0.
-   - In each family (ordinary regression, ordinary classification, weighted
-     including Poisson, clustered and temporal), the upper bounds for
-     degradation are at most 0.25 false features per fit, 0.05 recall and
-     0.01 normalized loss. These are the R2 margins.
+   - In each M02 R2 family restricted to the 23 pairs, the upper bounds for
+     degradation are at most 0.25 false features per fit, 0.05 recall and 0.01
+     normalized loss.
 4. Otherwise keep the current default. In that case, the GrootCV docstring and
    the method chooser state the limit and the `lgbm_params` override, citing
    the result.
-5. The statistical specification states that the learner cannot represent a
-   signal confined to fewer training rows per fold than its minimum leaf size.
+5. The statistical specification states that, with uniform weights, the
+   learner cannot isolate a signal confined to fewer training rows per fold
+   than its minimum leaf size, and that weights change the effective leaf size.
+   It cites the registered rare-regression result and its scope.
 
-### C. Group references
+### C. Group references (PR unit M03-C, after the B decision)
 
-1. In group mode, draw complete shadow groups for each width greater than one
-   until that width has at least five, following Leshy's doubling rule. Each
-   group still gets one row permutation applied to all its members. Width-one
-   units keep one shadow each, so M02 C4 still holds: all-singleton group
-   mode gives the same support as feature mode.
+1. In group mode, draw complete shadow groups for each width, width one
+   included, doubling until that width has at least five, as Leshy does. Each
+   shadow group gets one row permutation applied to all its members and is
+   reused across folds. Widths that already have five or more keep their
+   shadow count. Their scores can still change, because the training matrix
+   and the fold normalization include the added shadows.
 2. Each width's reference remains the largest same-width shadow median
    divided by `cutoff`. `evidence_` keeps its columns and meaning.
-3. Register a paired comparison of the candidate and the 8.1.1 wheel on seeds
-   200–219 and the four fixed-group designs at the 192-tree target, using the
-   M02 C settings. Adopt C1 only if all of these hold:
-   - On group-singletons, the upper bound of the paired difference in false
-     groups is below 0.
-   - The lower bound for singleton recall is at least −0.05, as in M02 C6.
-   - On each design, the lower bound for group recall is at least −0.05.
-4. If a criterion fails, revert C1 and return the result to the maintainer.
-5. The unequal-width warning and the statistical specification describe the
-   reference that ships.
+3. Register a paired comparison of the candidate and grouped 8.1.1 on seeds
+   200–219 and the four fixed-group designs, in two panels: the M02 C settings
+   at the 192-tree target, where both arms must satisfy
+   `abs(trees - 192) <= 192 / 21`, and GrootCV's shipping default settings
+   including the B outcome. Pilot on development seeds and register the
+   compute cost before running the fresh seeds. Intervals are paired candidate
+   minus reference, averaging the two tasks within a seed. Adopt C1 only if,
+   in both panels:
+   - On group-singletons, the upper 95% bound is below 0 for selection of the
+     declared eight-column `noise_block` and for total false groups.
+   - The lower bound for singleton recall is at least −0.05. This compares
+     with grouped 8.1.1; M04 repeats the grouped-versus-individual M02 C6 test.
+   - The lower bound for group recall is at least −0.05 on group-correlated,
+     group-singletons and group-mixed separately.
+   On group-null, report false groups, false features and the share of fits
+   that select any group.
+4. If a criterion fails or is inconclusive, revert C1, keep the evidence and
+   return the result to the maintainer.
+5. The warning, docstring and statistical specification describe the
+   reference that ships, keyed to the actual shadow count per width. The
+   exploratory labels for unequal widths, non-uniform weights and custom folds
+   stay.
 
 ### Boundary and error cases
 
-- An empty selection gives zero output columns, empty names and the existing
-  `inverse_transform` behavior for zero selected columns.
-- Widths that already have five or more shadow groups are unchanged.
-- A user value for `min_data_in_leaf` or one of its aliases wins, and LightGBM
-  reports no conflicting-alias warning.
+- Empty selections: A4.
+- All-singleton group mode gives the same support as feature mode when there
+  are at least five columns (M02 C4, frozen test with eight columns). Below five
+  columns, group mode draws at least five shadows and feature mode one per
+  column. Test both.
+- A user value for a newly defaulted learner parameter, by canonical key or
+  alias, wins and LightGBM reports no conflicting-alias warning. Test canonical
+  keys, aliases and partial overrides.
 - With an integer `random_state` and one thread, two fits give identical
   support, evidence and output (M01 B4).
 
 ### Invariants
 
 - Feature-mode fits reproduce the 8.1.1 support masks, selected names and
-  order, fold scores, medians and references at fixed seeds. Use the M02 A2
-  tolerances. The learner-default change in B is the only exception, and only
-  for fits that do not set the value themselves.
+  order, fold scores, medians and references at fixed seeds, within the M02 A2
+  tolerances. The only exception is the B learner change, for fits that do not
+  set the changed parameters. Fits that set every changed parameter to its
+  8.1.1 value reproduce 8.1.1.
 - Leshy, BoostAGroota, MRMR and the other selectors keep their behavior unless
   A1 finds the same defect.
 - The frozen M01 suites pass unedited. The frozen M02 suite passes with only
-  the approved `_check_support` amendment.
-- Results under `benchmarks/results/m02-b5500ee/` do not change.
+  the approved amendments.
+- Results under `benchmarks/results/m02-b5500ee/` do not change. Regenerating
+  the M02 report in a scratch directory with the 8.1.1 renderer and evaluator
+  matches the committed files byte for byte.
 
 ### Verification
+
+Every PR unit:
 
 ```sh
 uv lock --check
@@ -616,18 +691,20 @@ uv venv --python 3.12 "$m03_check/runtime"
 uv pip install --python "$m03_check/runtime/bin/python" -r "$m03_check/requirements.txt" "$m03_check"/dist/*.whl
 uv pip check --python "$m03_check/runtime/bin/python"
 "$m03_check/runtime/bin/python" -I -m pytest tests -q --tb=short -p no:cacheprovider
-m03_sha=$(git rev-parse --short HEAD)
-"$m03_check/runtime/bin/python" -I benchmarks/selection.py --profile m03-ablation --output "benchmarks/results/m03-$m03_sha/ablation"
-"$m03_check/runtime/bin/python" -I benchmarks/selection.py --profile m03-decision --output "benchmarks/results/m03-$m03_sha/decision"
-# Run the m03-decision profile from an 8.1.1 wheel environment into benchmarks/results/m03-$m03_sha/reference.
-"$m03_check/runtime/bin/python" -I benchmarks/report.py "benchmarks/results/m03-$m03_sha/decision"
+git diff 8.1.1 -- tests/test_m02_acceptance.py  # only the approved amendments
 uv run --locked --group docs python -m sphinx -W --keep-going -b html docs "$m03_check/html"
 ```
 
-Run the installed-wheel CI matrix and the smoke profile. An xhigh independent
-review checks M03. Release note: existing GrootCV code can return columns in a
-different order and, if B or C is adopted, select different features. Choose
-the version under SemVer at release.
+M03-B and M03-C also install the released 8.1.1 wheel, checked against its
+`SHA256SUMS`, into a second environment from the same requirements. The
+committed harness runs the registered profile in both environments into
+`benchmarks/results/m03-<harness sha>/`, B1 before any selector edit. The
+report then evaluates the gates from the two result paths. Run the
+installed-wheel CI matrix and the smoke profile on the final configuration. An
+xhigh independent review checks each PR unit. Release note: A changes
+GrootCV's output column order (CHANGELOG "Upgrading" entry), and B or C, if
+adopted, can select different features. Choose the version under SemVer at
+release.
 
 ---
 

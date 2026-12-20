@@ -186,10 +186,64 @@
 
 ## M03 — GrootCV output order, signals on few rows and group references
 
-- Status: pending. Proposed in `PLAN.md`, awaiting maintainer approval.
+- Status: in-progress (M03-A). The maintainer approved the revised M03 on 2026-12-20,
+  with decisions 1 to 4, the three PR units and the five-shadow rule for every width,
+  width one included.
 - Risk: high
-- Depends on: M02 merged and ARFS 8.1.1 published
-- PR unit: M03
+- Depends on: ARFS 8.1.1 published. Met on GitHub: PR #88 merged at
+  `5c7c3e110eb188d98b1564d21dbd1f2e44c56e8d` on 2026-12-20, with CI (Ruff,
+  installed wheel, benchmark smoke) passing on that commit. Annotated tag `8.1.1`
+  points to it. The [GitHub release](https://github.com/ThomasBury/arfs/releases/tag/8.1.1)
+  carries the wheel (SHA-256 `f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a`),
+  the sdist (`ee14a00fe6d58dac8111b2932b37155464ddd561706b83e403d5bb49c5a521f9`)
+  and `SHA256SUMS`, built from a clean export of the merge commit; the downloaded
+  assets pass `sha256sum -c`. The PyPI upload waits for the maintainer's credentials.
+- PR units: M03-A (output order), M03-B (learner ablation and decision), M03-C
+  (group references, after the B decision).
+- Host model and effort: Claude Opus 5.5, high. Plan challenger: Codex CLI 0.178.0,
+  `codex exec -s read-only -c model_reasoning_effort=xhigh`, output kept outside
+  the repository.
+- Plan challenge on 2026-12-20 against `5c7c3e1`. Verdict: not ready to approve.
+  Twelve points, each checked against the repository:
+  1. S2 asks every milestone for an outside-tool, equal-compute comparison.
+     Accepted: decision 4 defers it to M04 and M03 reports compute.
+  2. C conflicts with frozen M02 checks that assume one GrootCV shadow per group
+     (`tests/test_m02_acceptance.py` copy count at 674–675, `_check_single_draw`
+     at 286–292, normalization at 700–711). Confirmed by reading them. Accepted:
+     decision 3 names the amendments.
+  3. The C gates were undefined for group-null (no true groups) and could pass
+     while the block selection stayed flat. Confirmed in `benchmarks/designs.py`
+     and the M02 rows (16 block and 23 singleton false selections). Accepted.
+  4. The ablation ran from the candidate wheel and the reference was unpinned.
+     Accepted: B1 runs from the 8.1.1 wheel before any selector edit.
+  5. The pairing, family membership and incomplete-row rules were unstated.
+     Accepted.
+  6. Leaf and bin settings were changed together, and B5 overstated the limit.
+     Confirmed with LightGBM 4.6.0: weight 100 on 10 of 1,000 rows gave a 10-row
+     leaf under `min_data_in_leaf=20`. Accepted: separate arms and a scoped claim.
+  7. "`lgbm_params` overrides every default" contradicts GrootCV forcing
+     `verbosity` and `num_threads`. Confirmed in `_set_lgb_parameters`. Accepted:
+     the promise covers newly defaulted parameters and their aliases.
+  8. The group benchmark bypassed the shipped learner defaults. Accepted: a
+     second panel with shipping defaults.
+  9. Decision 3 and C1 disagreed on singletons, and "unchanged" widths still
+     change through normalization. Accepted with one change. Codex proposed
+     keeping one shadow per singleton. The M02 rows show 23 of GrootCV's 39
+     false groups on group-singletons are noise singletons (8 when scored one
+     feature at a time, 0 for Leshy, which doubles width one), so the revision
+     applies the five-shadow rule to width one as well. The frozen C4 test uses
+     eight columns and is unaffected. The maintainer chose this rule over the
+     one-shadow alternative.
+  10. LassoFeatureSelection has no `inverse_transform`, the empty-selection
+      inverse raises in scikit-learn 1.10.0, and `tests/test_grootcv_output.py`
+      asserts the historical order. Confirmed. Accepted.
+  11. Persisted pipelines need a migration. Accepted: A5 Upgrading entry.
+  12. Editing `benchmarks/report.py` changes a regenerated M02 report through
+      its embedded hashes. Accepted: regenerate M02 in scratch with the 8.1.1
+      renderer.
+- M03-A base: `5c7c3e110eb188d98b1564d21dbd1f2e44c56e8d` (tag `8.1.1`). Branch:
+  `fix/m03a-grootcv-output-order`.
+- Next action: freeze the M03-A acceptance tests.
 
 ## M04 — Equal-compute mode decision
 
