@@ -107,3 +107,53 @@ The decision output stores the raw rows, `decisions.json` and the generated
 report. Retain the harness and wheel hashes, package versions, settings and
 seed lists. Any change to the registered procedure requires maintainer
 approval and a new decision seed range.
+
+# M03-B learner ablation registration
+
+This registration follows step B1 of the approved M03 plan in
+[PLAN.md](../PLAN.md). It is registered before any GrootCV learner default
+changes. The ablation is descriptive. It informs the maintainer's choice in
+B2, and the paired test in B3 on fresh seeds 200–219 decides adoption.
+
+## Run
+
+Run `benchmarks/selection.py --profile m03-ablation` from the released ARFS
+8.1.1 wheel (SHA-256
+`f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a`, checked
+against the release's `SHA256SUMS`), installed with the locked benchmark and
+test requirements. Write the output to
+`benchmarks/results/m03-<harness sha>/ablation/`, where the harness SHA is the
+commit that holds this registration and the profile. Render `summary.md` with
+`benchmarks/report.py` and commit both files with the worker log.
+
+Use development seeds 0–19 with 2,400 rows per dataset and the 23 established
+scenario-task pairs of the M02 default-settings panel, without the stress
+designs. Every fit is GrootCV with its default settings as in that panel: the
+default repeated folds on independent rows and the existing design-specific
+folds on clustered or temporal rows, early stopping and the default iteration
+ceiling, the task objective, fit and learner seeds, and one thread. The arms
+differ only in the explicit `lgbm_params` they add:
+
+| Arm | Added `lgbm_params` |
+| --- | --- |
+| defaults | none (the 8.1.1 defaults) |
+| leaf3 | `min_data_in_leaf=3` |
+| leaf10 | `min_data_in_leaf=10` |
+| leaf3_bin1 | `min_data_in_leaf=3`, `min_data_in_bin=1` |
+| leaf10_bin1 | `min_data_in_leaf=10`, `min_data_in_bin=1` |
+
+## Report
+
+For each arm, report feature recall (omitting null designs), false features,
+held-out loss, normalized loss (held-out divided by the all-feature loss of
+the same fit), fitted trees, selection runtime and peak worker RSS, with
+rare-signal recall reported separately. For each arm other than the defaults,
+report paired arm-minus-defaults intervals by scenario, task and seed, using
+the M02 bootstrap (2,000 draws, RNG seed 42) and loss scaling, over all 23
+pairs, over rare regression and rare classification separately, and within
+each M02 R2 family restricted to these pairs. A missing, duplicate or failed
+row prints NA for the affected comparison. Rows on clustered or temporal data
+keep their exploratory labels.
+
+The ablation applies no gate. Runtimes come from up to four concurrent
+workers and are descriptive.
