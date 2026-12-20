@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 from lightgbm import LGBMRegressor
 from sklearn.base import clone
+from sklearn.pipeline import make_pipeline
 from threadpoolctl import threadpool_limits
 
 from arfs.feature_selection import (
@@ -19,7 +20,12 @@ from arfs.feature_selection import (
     UniqueValuesThreshold,
     VariableImportance,
 )
-from arfs.preprocessing import OrdinalEncoderPandas, TreeDiscretizer, TreeGrouper
+from arfs.preprocessing import (
+    IntervalToMidpoint,
+    OrdinalEncoderPandas,
+    TreeDiscretizer,
+    TreeGrouper,
+)
 
 
 def _learner():
@@ -117,6 +123,10 @@ def test_nullable_integer_labels_stay_exact(selector_class, labels, output):
         transformed.to_numpy(dtype=float),
         X.iloc[:, _positions(X, names)].to_numpy(dtype=float),
     )
+    assert _labels(selector.get_feature_names_out(X.columns)).equals(names)
+    # 2**53 + 1 and 2**53 share a float, so only exact labels tell them apart.
+    with pytest.raises(ValueError, match="input_features"):
+        selector.get_feature_names_out(X.columns[[1, 0, 2, 3]])
 
 
 # pandas 3 infers a string dtype for a list of strings and a missing label,
@@ -158,6 +168,7 @@ def test_missing_string_labels_select_their_columns(selector_class, missing):
         transformed.to_numpy(dtype=float),
         X.iloc[:, _positions(X, names)].to_numpy(dtype=float),
     )
+    assert _labels(selector.get_feature_names_out(X.columns)).equals(names)
 
 
 @pytest.mark.parametrize("labels", NULLABLE)
@@ -187,17 +198,39 @@ def test_collinearity_can_drop_the_column_with_a_missing_label():
 @pytest.mark.parametrize("labels", NULLABLE)
 @pytest.mark.parametrize(
     "transformer",
-    [OrdinalEncoderPandas(), TreeDiscretizer(n_bins=3), TreeGrouper()],
+    [
+        OrdinalEncoderPandas(),
+        TreeDiscretizer(n_bins=3),
+        TreeGrouper(),
+        IntervalToMidpoint(),
+    ],
     ids=_name,
 )
 def test_transformers_check_their_fitted_nullable_integer_labels(transformer, labels):
     X, y = _data(None, NULLABLE[labels])
-    transformer = clone(transformer).fit(X, y)
+    # Configured output makes IntervalToMidpoint check the input columns too.
+    transformer = clone(transformer).set_output(transform="pandas").fit(X, y)
+    swapped = X.iloc[:, [1, 0, 2, 3]]
 
     assert _labels(transformer.transform(X).columns).equals(_labels(X.columns))
+    assert _labels(transformer.get_feature_names_out(X.columns)).equals(
+        _labels(X.columns)
+    )
     # 2**53 + 1 and 2**53 share a float, so only exact labels tell them apart.
-    with pytest.raises(ValueError, match="match the fitted"):
-        transformer.transform(X.iloc[:, [1, 0, 2, 3]])
+    with pytest.raises(ValueError, match="must match"):
+        transformer.transform(swapped)
+    with pytest.raises(ValueError, match="input_features"):
+        transformer.get_feature_names_out(swapped.columns)
+
+
+def test_pipeline_passes_a_missing_label_between_steps():
+    X, y = _data(None, NULLABLE["missing"])
+    pipe = make_pipeline(
+        SELECTORS[UniqueValuesThreshold](), TreeDiscretizer(n_bins=3)
+    ).fit(X, y)
+
+    # Each step checks the names the previous step reports.
+    assert _labels(pipe.get_feature_names_out()).equals(_labels(X.columns))
 
 
 @pytest.mark.parametrize(

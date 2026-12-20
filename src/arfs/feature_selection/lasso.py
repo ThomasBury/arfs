@@ -34,7 +34,12 @@ from sklearn.base import (
 from sklearn.model_selection import check_cv
 from sklearn.utils.validation import check_is_fitted
 
-from ..utils import exact_column_labels, validate_sample_weight, validate_target
+from ..utils import (
+    exact_column_labels,
+    same_labels,
+    validate_sample_weight,
+    validate_target,
+)
 
 
 def _glm_frame(X):
@@ -861,7 +866,7 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
 
         """
         check_is_fitted(self, "selected_features_")
-        if input_features is not None and not np.array_equal(
+        if input_features is not None and not same_labels(
             input_features, self.feature_names_in_
         ):
             raise ValueError("input_features must match feature_names_in_.")

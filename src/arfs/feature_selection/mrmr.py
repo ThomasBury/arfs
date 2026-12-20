@@ -504,10 +504,8 @@ class MinRedundancyMaxRelevance(_SelectorMixin, BaseEstimator):
 
     def _rank_order(self):
         # Position of each ranked feature among the selected features in input order.
-        selected = list(self.feature_names_in_[self.get_support()])
-        return np.array(
-            [selected.index(name) for name in self.selected_features_], dtype=int
-        )
+        selected = _label_index(self.feature_names_in_[self.get_support()])
+        return selected.get_indexer(_label_index(self.selected_features_))
 
     def get_feature_names_out(self, input_features=None):
         """Return the selected feature names in rank order, as ``transform`` does.

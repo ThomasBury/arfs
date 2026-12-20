@@ -36,6 +36,12 @@
   `TreeGrouper` accept a nullable integer column index at transform. They used
   to reject the columns they were fitted on. The transformers compare exact
   labels, so they still reject reordered columns whose labels share a float.
+- `get_feature_names_out(input_features)` compares labels as objects in every
+  selector and in `OrdinalEncoderPandas`, `TreeDiscretizer`, `TreeGrouper` and
+  `IntervalToMidpoint`. With a `pd.NA` label it used to raise a `TypeError`, so
+  a pipeline over such columns could not report its feature names. Given
+  `input_features`, selectors and `OrdinalEncoderPandas` now return the fitted
+  names, as without them, so integer labels keep their integer dtype.
 - The test dependencies include Polars, so CI runs the Polars output tests.
 
 # 8.1.1

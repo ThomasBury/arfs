@@ -17,7 +17,7 @@ from sklearn.base import BaseEstimator
 from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils.validation import check_array, check_is_fitted
 
-from ..utils import exact_column_labels
+from ..utils import exact_column_labels, same_labels
 from ._shadow import select_columns
 
 
@@ -30,7 +30,28 @@ def _validate_dataframe(X):
 
 
 class _SelectorMixin(SelectorMixin):
-    """scikit-learn's selector mixin, with an inverse that keeps missing values."""
+    """scikit-learn's selector mixin, made safe for missing values and labels."""
+
+    def get_feature_names_out(self, input_features=None):
+        """Return the names of the selected features.
+
+        Parameters
+        ----------
+        input_features : array-like or None, default=None
+            Input feature names. If given, they must match ``feature_names_in_``.
+
+        Returns
+        -------
+        feature_names_out : numpy.ndarray
+            The selected feature names.
+        """
+        check_is_fitted(self)
+        # scikit-learn compares names element by element, which fails on pd.NA.
+        if input_features is not None and not same_labels(
+            input_features, self.feature_names_in_
+        ):
+            raise ValueError("input_features is not equal to feature_names_in_")
+        return super().get_feature_names_out()
 
     def inverse_transform(self, X):
         """Place the selected columns at their fitted positions.

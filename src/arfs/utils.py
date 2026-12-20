@@ -304,6 +304,19 @@ def exact_column_labels(X):
     return X
 
 
+def same_labels(left, right):
+    """Whether two label sequences hold the same labels in the same order.
+
+    Element equality cannot compare ``pd.NA``, and a float array merges
+    distinct integers above 2**53, so the labels are compared as objects.
+    """
+    if np.ndim(left) != 1 or np.ndim(right) != 1:
+        return False
+    return pd.Index(left, dtype=object, tupleize_cols=False).equals(
+        pd.Index(right, dtype=object, tupleize_cols=False)
+    )
+
+
 def check_if_tree_based(model):
     """check if estimator is tree based
 
