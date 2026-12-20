@@ -332,8 +332,9 @@
     `TreeDiscretizer` and `TreeGrouper` rejected their own fitted columns at
     transform. They now store exact labels at fit and compare labels as
     objects, so they also reject reordered columns whose labels share a float.
-    Names no longer lose precision, so GrootCV's group-mode branch from `9852776` is
-    gone; its regression test stays and passes.
+    GrootCV's group-mode transform keeps selecting by `selected_features_`,
+    as in 8.1.1, so models fitted before this change still select exact
+    columns.
   - Threshold selectors and VariableImportance now select from the caller's
     frame by index lookup. With a `None` or `pd.NA` label among string labels,
     every selector now works under pandas 2 (CollinearityThreshold, MRMR and
@@ -400,6 +401,15 @@
   → 2,838 passed, 2 skipped. Strict Sphinx → 0. Ruff check → 0.
   - Also deferred: under pandas 3, `TreeDiscretizer` fails at fit with a
     `pd.NA` label among string labels, the same list lookup as above.
+- CodeRabbit's summary for `4ad928e` adds an architecture finding (minor,
+  inferred): a group-mode GrootCV fitted by 8.1.1 or `04063ab` with rounded
+  `feature_names_in_` would, after this PR removed the group-mode transform
+  branch from `9852776`, select columns by the rounded names, and could return
+  one column twice. Confirmed with a test that stores the rounded names an
+  older fit held: it failed on `3b7f451` with a `KeyError`. Fixed by restoring
+  the branch; new fits agree on both paths. CodeRabbit marked `3b7f451` as
+  skipping after its hourly review allowance ran out; Codex found no major
+  issues on it, and CI passed.
 - Next action: the maintainer reviews and merges the follow-up PR. M03-B
   starts in a new session from the merged base.
 
