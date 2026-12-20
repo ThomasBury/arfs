@@ -364,7 +364,8 @@
     the 3 `pd.NA` string-label cases of CollinearityThreshold, MRMR and
     VariableImportance fail. On the branch, 66 passed and 8 xfailed with
     pandas 3, and 74 passed with the minimum pins. After the review fixes
-    the file has 81 cases: 73 passed and 8 xfailed with pandas 3. Installed-wheel suite with Polars,
+    the file has 96 cases: 84 passed and 12 xfailed with pandas 3.
+    Installed-wheel suite with Polars,
     Python 3.12, wheel `beaec60c…` built from `22f9264`, `uv pip check` OK →
     0: 2,827 passed, 2 skipped (catboost not installed), 8 xfailed. Ruff check
     → 0. Strict Sphinx build → 0. CI's uv 0.12.15 `uv lock --check` → 0. The
@@ -410,6 +411,27 @@
   the branch; new fits agree on both paths. CodeRabbit marked `3b7f451` as
   skipping after its hourly review allowance ran out; Codex found no major
   issues on it, and CI passed.
+- Head `37b0a31`: Codex found no major issues; CI passed (2,835 passed, 2
+  skipped, 8 xfailed on 3.12; 2,839 passed, 2 skipped on the minimum pins).
+  CodeRabbit minor (comment 4994309692): `same_labels` relied on
+  `Index.equals`, which matches `None` with `NaN`, so swapped `None` and `NaN`
+  names passed the explicit name checks and the transformers' column checks.
+  Confirmed in every selector and transformer with pandas 3.1.2 and 2.2.3. On
+  `04063ab`, transformers accepted that swapped frame, and selectors rejected
+  even their own names with a `NaN` label. Fixed: `same_labels` also requires
+  `None` at the same positions. New tests cover selector names and transformer
+  checks with `None` and `NaN` labels: 10 cases failed on `37b0a31`.
+  - Deferred, as on `04063ab`: BoostAGroota, GrootCV, MRMR and
+    MissingValueThreshold fail to fit a frame holding both `None` and `NaN`
+    labels (strict xfails). `Index.get_indexer` takes the same `equals`
+    shortcut for a full permutation of the labels, so pandas selection with
+    both labels present inherits that limit.
+  - Checks: the 28 test files that touch feature names or the transformers,
+    from wheel `68ad2f23…` with CI's minimum pins → 1,610 passed, 2 skipped, 4
+    xfailed. With pandas 3 in the editable environment → 1,612 passed, 12
+    xfailed, and the 8 fresh-process persistence cases failed because they
+    require an installed package; from the same wheel with pandas 3, those
+    and the label tests → 121 passed, 12 xfailed. Ruff check → 0.
 - Next action: the maintainer reviews and merges the follow-up PR. M03-B
   starts in a new session from the merged base.
 
