@@ -15,7 +15,6 @@ import numpy as np
 import pandas as pd
 from matplotlib import gridspec
 from sklearn.base import BaseEstimator
-from sklearn.feature_selection._base import SelectorMixin
 from sklearn.model_selection import StratifiedShuffleSplit
 from sklearn.utils.validation import check_is_fitted
 
@@ -24,7 +23,7 @@ from ..preprocessing import OrdinalEncoderPandas
 from ..utils import reset_plot, validate_target
 from ._shadow import _label_index, select_columns
 from .allrelevant import _compute_importance
-from .base import _validate_dataframe
+from .base import _SelectorMixin, _validate_dataframe
 
 _TASK_OBJECTIVES = {
     "regression": "rmse",
@@ -42,7 +41,7 @@ _MULTICLASS_OBJECTIVES = {
 _CLASSIFICATION_OBJECTIVES = {"binary", *_MULTICLASS_OBJECTIVES}
 
 
-class VariableImportance(SelectorMixin, BaseEstimator):
+class VariableImportance(_SelectorMixin, BaseEstimator):
     """Feature selector that removes predictors with zero or low variable importance.
 
     Fit one LightGBM with early stopping, then rank predictors by mean absolute

@@ -12,9 +12,10 @@ from numbers import Real
 
 import numpy as np
 import pandas as pd
+from scipy.sparse import issparse
 from sklearn.base import BaseEstimator
 from sklearn.feature_selection._base import SelectorMixin
-from sklearn.utils.validation import check_is_fitted
+from sklearn.utils.validation import check_array, check_is_fitted
 
 from ..utils import exact_column_labels
 from ._shadow import select_columns
@@ -28,7 +29,36 @@ def _validate_dataframe(X):
     return exact_column_labels(X)
 
 
-class BaseThresholdSelector(SelectorMixin, BaseEstimator):
+class _SelectorMixin(SelectorMixin):
+    """scikit-learn's selector mixin, with an inverse that keeps missing values."""
+
+    def inverse_transform(self, X):
+        """Place the selected columns at their fitted positions.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_selected_features)
+            The selected columns. Missing and infinite values are kept.
+
+        Returns
+        -------
+        X_original : numpy.ndarray or sparse matrix of shape (n_samples, n_features_in_)
+            ``X`` with zero columns inserted for the features not selected.
+        """
+        if issparse(X):
+            return super().inverse_transform(X)
+        # Same as scikit-learn's dense path, which rejects missing values.
+        # Selection admits them, and placing values computes nothing.
+        support = self.get_support()
+        X = check_array(X, dtype=None, ensure_all_finite=False)
+        if support.sum() != X.shape[1]:
+            raise ValueError("X has a different shape than during fitting.")
+        Xt = np.zeros((X.shape[0], support.size), dtype=X.dtype)
+        Xt[:, support] = X
+        return Xt
+
+
+class BaseThresholdSelector(_SelectorMixin, BaseEstimator):
     """Base class for threshold-based feature selection
 
     Parameters

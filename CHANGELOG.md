@@ -25,6 +25,9 @@
 - `CardinalityThreshold`, `CollinearityThreshold`, `UniqueValuesThreshold` and
   `VariableImportance` accept a `None` or `pd.NA` label among string column
   labels. They used to raise a `KeyError` or `ValueError`.
+- `inverse_transform` keeps missing and infinite values in the selected
+  columns, for every selector that has one. It used to raise scikit-learn's
+  "Input contains NaN" error.
 - `VariableImportance`, `OrdinalEncoderPandas`, `TreeDiscretizer` and
   `TreeGrouper` accept a nullable integer column index at transform. They used
   to reject the columns they were fitted on.

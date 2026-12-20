@@ -63,7 +63,6 @@ import scipy as sp
 import shap
 from matplotlib.lines import Line2D
 from sklearn.base import BaseEstimator, clone, is_classifier, is_regressor
-from sklearn.feature_selection._base import SelectorMixin
 from sklearn.inspection import permutation_importance
 from sklearn.model_selection import (
     RepeatedKFold,
@@ -94,6 +93,7 @@ from ._shadow import (
     select_columns,
     shadow_positions,
 )
+from .base import _SelectorMixin
 
 ########################################################################################
 #
@@ -154,7 +154,7 @@ PLOT_KWARGS = {
 }
 
 
-class Leshy(SelectorMixin, BaseEstimator):
+class Leshy(_SelectorMixin, BaseEstimator):
     """This is an improved version of BorutaPy which itself is an
     improved Python implementation of the Boruta R package.
     Boruta is an all relevant feature selection method, while most other are
@@ -1245,7 +1245,7 @@ def _get_imp(
 # BoostAGroota
 #
 ###################################
-class BoostAGroota(SelectorMixin, BaseEstimator):
+class BoostAGroota(_SelectorMixin, BaseEstimator):
     """
     BoostAGroota is an all-relevant feature selection method, while most others are minimal optimal.
     It tries to find all features carrying information usable for prediction, rather than finding a possibly compact
@@ -1643,7 +1643,7 @@ def _create_shadow(X_train, random_state=None):
 ###################################
 
 
-class GrootCV(SelectorMixin, BaseEstimator):
+class GrootCV(_SelectorMixin, BaseEstimator):
     """
     GrootCV is a feature selection method based on cross-validation with lightGBM.
 

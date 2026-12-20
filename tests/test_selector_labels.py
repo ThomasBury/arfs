@@ -189,3 +189,23 @@ def test_transformers_accept_their_fitted_nullable_integer_labels(transformer):
     transformed = transformer.fit(X, y).transform(X)
 
     assert list(transformed.columns) == list(X.columns)
+
+
+@pytest.mark.parametrize(
+    "selector_class",
+    [cls for cls in SELECTORS if cls is not LassoFeatureSelection],
+    ids=_name,
+)
+def test_inverse_transform_keeps_missing_and_infinite_values(selector_class):
+    X, y = _data(selector_class, ["z", "b", "a", "m"])
+    selector = SELECTORS[selector_class]().fit(X, y)
+    names = selector.get_feature_names_out()
+    selected = selector.transform(X).to_numpy(dtype=float, copy=True)
+    selected[0] = np.nan
+    selected[1, 0] = np.inf
+
+    restored = selector.inverse_transform(selected)
+
+    expected = np.zeros(X.shape)
+    expected[:, _positions(X, names)] = selected
+    np.testing.assert_array_equal(restored, expected)

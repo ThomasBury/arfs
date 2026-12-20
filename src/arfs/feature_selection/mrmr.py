@@ -20,7 +20,6 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import issparse
 from sklearn.base import BaseEstimator
-from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils import resample
 from sklearn.utils.validation import check_is_fitted
 from tqdm.auto import tqdm
@@ -28,6 +27,7 @@ from tqdm.auto import tqdm
 from ..association import _PERFECT, _mrmr_redundancy, _mrmr_relevance
 from ..utils import exact_column_labels, validate_sample_weight, validate_target
 from ._shadow import _label_index, select_columns
+from .base import _SelectorMixin
 
 FLOOR = 0.001
 
@@ -44,7 +44,7 @@ def _reduce_defined(row, reducer):
     return getattr(defined, reducer)() if isinstance(reducer, str) else reducer(defined)
 
 
-class MinRedundancyMaxRelevance(SelectorMixin, BaseEstimator):
+class MinRedundancyMaxRelevance(_SelectorMixin, BaseEstimator):
     """MRMR feature selection for a classification or a regression task.
 
     Greedy forward selection: each step picks the candidate with the largest

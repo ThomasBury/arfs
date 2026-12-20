@@ -15,7 +15,6 @@ from numbers import Integral, Real
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
-from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils.validation import check_is_fitted
 
 from ..association import (
@@ -29,7 +28,7 @@ from ..association import (
 from ..preprocessing import OrdinalEncoderPandas
 from ..utils import create_dtype_dict
 from ._shadow import select_columns
-from .base import BaseThresholdSelector, _validate_dataframe
+from .base import BaseThresholdSelector, _SelectorMixin, _validate_dataframe
 
 
 def _missing_ratio(df):
@@ -242,7 +241,7 @@ class CardinalityThreshold(BaseThresholdSelector):
             raise ValueError("threshold must be an integer >= 1.")
 
 
-class CollinearityThreshold(SelectorMixin, BaseEstimator):
+class CollinearityThreshold(_SelectorMixin, BaseEstimator):
     """Feature selector that removes collinear features.
     This feature selection algorithm looks only at the features (X),
     not the desired outputs (y), and can thus be used for unsupervised learning.
