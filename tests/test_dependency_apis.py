@@ -117,7 +117,9 @@ def test_summary_recovers_aliases_after_output_context_exits():
     assert_frame_equal(fs.make_fs_summary(pipeline), in_context)
 
 
-def test_summary_uses_feature_identity_after_grootcv_reorders_columns():
+def test_summary_uses_feature_identity_after_mrmr_reorders_columns():
+    # MRMR returns its selection in rank order. GrootCV used to reorder too, but
+    # its output now follows input order.
     rng = np.random.default_rng(0)
     X = pd.DataFrame({name: rng.normal(size=400) for name in ("z", "m", "a")})
     y = 3 * X.z + 2 * X.a + 1.5 * X.m + rng.normal(size=len(X)) * 0.1
@@ -125,13 +127,9 @@ def test_summary_uses_feature_identity_after_grootcv_reorders_columns():
     pipeline = Pipeline(
         [
             (
-                "grootcv",
-                fs.GrootCV(
-                    objective="rmse",
-                    n_iter=1,
-                    n_folds=3,
-                    n_jobs=1,
-                    lgbm_params={"num_iterations": 30},
+                "mrmr",
+                fs.MinRedundancyMaxRelevance(
+                    n_features_to_select=3, n_jobs=1, show_progress=False
                 ),
             ),
             ("missing", fs.MissingValueThreshold(0.05)),
@@ -139,7 +137,7 @@ def test_summary_uses_feature_identity_after_grootcv_reorders_columns():
     ).set_output(transform="default")
     pipeline.fit(X, y)
 
-    selected = pipeline["grootcv"].transform(X).columns
+    selected = pipeline["mrmr"].transform(X).columns
     assert set(selected) == set(X.columns) and not selected.equals(X.columns)
     assert set(pipeline.transform(X).columns) == {"m", "z"}
     summary = fs.make_fs_summary(pipeline)

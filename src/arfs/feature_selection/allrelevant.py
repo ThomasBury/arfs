@@ -76,7 +76,6 @@ from statsmodels.stats.multitest import fdrcorrection
 from tqdm.auto import tqdm
 
 from ..utils import (
-    _transform_output,
     check_if_tree_based,
     get_pandas_cat_codes,
     is_catboost,
@@ -1733,7 +1732,9 @@ class GrootCV(SelectorMixin, BaseEstimator):
     n_features_in_ : int
         Number of input features.
     selected_features_ : ndarray
-        The list of columns to keep as selected features.
+        The selected columns. In feature mode they keep the order of the
+        selection process; ``transform`` and ``get_feature_names_out()`` use
+        fitted input order.
     cv_df : pd.DataFrame
         Normalized importance per fold/repeat in fscore columns and each
         feature's median in Med. Summary columns never enter the aggregation.
@@ -1927,15 +1928,13 @@ class GrootCV(SelectorMixin, BaseEstimator):
         Returns
         -------
         X_selected : pd.DataFrame of shape (n_samples, n_selected_features)
-            The selected features from the input dataframe.
+            The selected columns in fitted input order, the order of
+            ``get_support()`` and ``get_feature_names_out()``.
         """
         check_is_fitted(self)
         if not isinstance(X, pd.DataFrame):
             raise TypeError("X is not a dataframe")
-        if self.cv_df is not None and _transform_output(self) in ("pandas", "polars"):
-            # The output adapter assigns names in support-mask order.
-            return select_columns(X, self.get_feature_names_out())
-        return select_columns(X, self.selected_features_)
+        return select_columns(X, self.get_feature_names_out())
 
     def __sklearn_tags__(self):
         tags = super().__sklearn_tags__()

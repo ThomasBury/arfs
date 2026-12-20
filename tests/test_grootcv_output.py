@@ -28,14 +28,14 @@ def test_pandas_output_preserves_values_when_selection_order_differs(local_confi
 
     assert selector.selected_features_.tolist() == ["a", "z"]
     assert selector.get_feature_names_out().tolist() == ["z", "a"]
-    pd.testing.assert_frame_equal(selector.transform(X), X[["a", "z"]])
+    pd.testing.assert_frame_equal(selector.transform(X), X)
     if local_config:
         result = selector.set_output(transform="pandas").transform(X)
     else:
         with config_context(transform_output="pandas"):
             result = selector.transform(X)
             pd.testing.assert_frame_equal(
-                selector.set_output(transform="default").transform(X), X[["a", "z"]]
+                selector.set_output(transform="default").transform(X), X
             )
     pd.testing.assert_frame_equal(result, X)
 
