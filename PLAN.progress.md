@@ -362,14 +362,13 @@
     Python 3.11), 38 failed and 36 passed: the same cases, except that only
     the 3 `pd.NA` string-label cases of CollinearityThreshold, MRMR and
     VariableImportance fail. On the branch, 66 passed and 8 xfailed with
-    pandas 3, and 74 passed with the minimum pins. After the review fix the
-    file has 78 cases: 70 passed and 8 xfailed with pandas 3, 78 passed with
-    the minimum pins. Installed-wheel suite with Polars,
+    pandas 3, and 74 passed with the minimum pins. After the review fixes
+    the file has 81 cases: 73 passed and 8 xfailed with pandas 3. Installed-wheel suite with Polars,
     Python 3.12, wheel `beaec60c…` built from `22f9264`, `uv pip check` OK →
     0: 2,827 passed, 2 skipped (catboost not installed), 8 xfailed. Ruff check
     → 0. Strict Sphinx build → 0. CI's uv 0.12.15 `uv lock --check` → 0. The
     frozen acceptance files and `tests/test_grootcv_output.py` are unchanged.
-- Follow-up review, PR #90, first head `499f241`:
+- Follow-up review, PR #90. First head `499f241`:
   - Codex P2 (comment 4994040437) and CodeRabbit major (comment 4994069569):
     the unconditional strict xfails fail under pandas 2.2.3. Confirmed by CI's
     minimum job, and fixed in `434c293`.
@@ -381,6 +380,26 @@
     both nullable variants and `TreeGrouper` and rejects the swap; its 3
     missing-label cases failed on `9726117`, and all 6 failed on `04063ab`,
     where the transformers rejected their own columns.
+- Second head `4ad928e`: Codex found no major issues. CodeRabbit minor
+  (comment 4994151827): explicit `get_feature_names_out(input_features)` used
+  `np.array_equal`, which raises `TypeError` on a `pd.NA` label. Confirmed, and
+  wider than reported: scikit-learn's `_check_feature_names_in` (every
+  selector, and `OrdinalEncoderPandas`), Lasso and the preprocessing helper all
+  compared names that way, on `04063ab` too for any `pd.NA` label. A
+  `Pipeline` passes each step's names to the next, so it could not report
+  names over such columns. Fixed with `arfs.utils.same_labels`, used by
+  `_SelectorMixin.get_feature_names_out`, Lasso, `_fitted_feature_names` and a
+  new `OrdinalEncoderPandas.get_feature_names_out`. `IntervalToMidpoint` now
+  stores exact labels too, and MRMR's rank lookup uses an index lookup instead
+  of `list.index`. Given `input_features`, selectors and the encoder return the
+  fitted names, so integer labels keep their integer dtype instead of object.
+  The label tests now check explicit names, swapped names and a pipeline: 31
+  of their cases failed on `4ad928e`. Installed wheel `d696a5a0…` of this
+  fix: pandas 3 with Polars, Python 3.12 → 2,834 passed, 2 skipped, 8
+  xfailed; CI's minimum pins (Python 3.11, pandas 2.2.3, scikit-learn 1.6.1)
+  → 2,838 passed, 2 skipped. Strict Sphinx → 0. Ruff check → 0.
+  - Also deferred: under pandas 3, `TreeDiscretizer` fails at fit with a
+    `pd.NA` label among string labels, the same list lookup as above.
 - Next action: the maintainer reviews and merges the follow-up PR. M03-B
   starts in a new session from the merged base.
 
