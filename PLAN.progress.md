@@ -432,8 +432,58 @@
     xfailed, and the 8 fresh-process persistence cases failed because they
     require an installed package; from the same wheel with pandas 3, those
     and the label tests → 121 passed, 12 xfailed. Ruff check → 0.
-- Next action: the maintainer reviews and merges the follow-up PR. M03-B
-  starts in a new session from the merged base.
+- Follow-up merged in PR #90 (merge commit `8c183b7`).
+- M03-B base: `8c183b7be565e1cb4bae3b898c141b01ee8d3cc4` on `main`. Branch:
+  `feat/m03-b-few-row-signals`. Host: Claude Opus 5.5 (Claude Code), high
+  effort as the tier requires; reviewer: Codex CLI 0.178.0 at xhigh.
+- M03-B preflight: both API keys unset; `codex login status` reports a
+  ChatGPT sign-in.
+- M03-B base checks on `8c183b7`, with the Verification commands: `uv lock
+  --check` → 0; Ruff 0.17.0 check → 0; `uv build`, locked export, Python 3.12
+  venv, install and `uv pip check` → 0; installed-wheel suite → 0 (2,845
+  passed, 2 skipped, 12 xfailed); strict Sphinx → 0. No pre-existing failures.
+- M03-B sequencing: the plan puts a maintainer decision (B2) between the
+  ablation (B1) and the selector change (B3 to B5), so acceptance tests are
+  frozen in two parts. Part one covers B1 only. Part two, for the approved
+  configuration or the documentation-only outcome, is frozen after B2 and
+  before any selector edit.
+- M03-B part-one acceptance tests: frozen at
+  `ef088bf1100b4a8a3ec413218a483fe4fead87dd`,
+  `tests/test_m03b_ablation_acceptance.py`. Codex CLI 0.178.0 (`-s
+  workspace-write`, high) wrote them from `PLAN.md` and the public benchmark
+  interface in a fresh session. On the base: 2 failed, both because the
+  `m03-ablation` profile and its committed results are missing. Interface
+  assumptions it chose, listed in its docstring: the arm label lives in
+  `panel` (defaults, leaf3, leaf10, leaf3_bin1, leaf10_bin1), each row records
+  its `lgbm_params`, and `summary.md` has one table row per arm under `Panel`
+  with the named metric columns.
+- M03-B B1 harness and registration: `23a0fa9e91cd504cea0253b6e1df1aa37be1c1d3`
+  (`benchmarks/selection.py --profile m03-ablation`, its report in
+  `benchmarks/report.py`, the registration in `benchmarks/DECISIONS.md`, and
+  `tests/test_m03_benchmark.py`). Harness tests: `tests/test_m03_benchmark.py`,
+  `tests/test_benchmark_harness.py` and `tests/test_m02_benchmark.py` → 41
+  passed. Ruff check → 0.
+- M03-B B1 run: the released 8.1.1 wheel from the GitHub release, checked with
+  `sha256sum -c SHA256SUMS`, installed with the locked benchmark and test
+  requirements into a separate Python 3.12 environment (`uv pip check` → 0).
+  Command: `python -I benchmarks/selection.py --profile m03-ablation --output
+  benchmarks/results/m03-23a0fa9/ablation` from HEAD `23a0fa9`.
+  Claude Code stopped the first attempt at 162 of 2,300 fits because the
+  machine ran low on memory (workers peak near 270 MiB each); the harness
+  resumed from its checkpoint with an identical protocol and completed all
+  2,300 fits. Outputs committed under `benchmarks/results/m03-23a0fa9/ablation/`
+  (`results.json`, `summary.md` rendered by `benchmarks/report.py`, `workers.log`).
+- M03-B B1 outcome (descriptive, no gate): `min_data_in_bin=1` changes almost
+  nothing beside either leaf size. Rare regression recall rises from 0 to 1 in
+  every non-default arm; rare classification recall rises to 0.2 with leaf 3
+  and 0.15 with leaf 10. Across the 23 pairs, leaf 3 changes recall by +0.057
+  [0.05, 0.067], false features by −0.057 [−0.15, 0.041] and normalized loss by
+  −0.064. Within the R2 families on these development seeds, the false-feature
+  upper bound exceeds the B3 margin of 0.25 once per leaf size: clustered for
+  leaf 3 (0.325) and weighted for leaf 10 (0.3).
+- Next action: the maintainer chooses one configuration for B2 or keeps the
+  current default. Then freeze the part-two acceptance tests before any
+  selector edit.
 
 ## M04 — Equal-compute mode decision
 
