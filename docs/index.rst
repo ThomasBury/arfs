@@ -27,6 +27,12 @@ Choose a method
   in 0 of 20 fits, compared with 20 of 20 for Leshy.
   `Decision benchmark report
   <https://github.com/ThomasBury/arfs/blob/main/benchmarks/results/m02-b5500ee/decision/summary.md>`_.
+  GrootCV keeps LightGBM's default ``min_data_in_leaf`` of 20 rows, so it can
+  miss signals confined to fewer training rows per fold. When rare rows
+  matter, set a smaller ``min_data_in_leaf`` in ``lgbm_params``: with 3, GrootCV
+  recovered the rare regression signal in 20 of 20 development fits.
+  `Learner ablation report
+  <https://github.com/ThomasBury/arfs/blob/512cc625e7a8ad2cb7c075d317682f2f9b28b30c/benchmarks/results/m03-23a0fa9/ablation/summary.md>`_.
 * **Keep a fixed feature budget.** MRMR balances relevance to the target and
   redundancy with selected predictors. See :doc:`notebooks/mrmr_feature_selection`.
 * **Select terms in an encoded GLM.** Lasso selects individual terms and

@@ -44,6 +44,8 @@ def render(directory):
     protocol = payload["protocol"]
     if protocol["profile"] == "decision":
         return render_decision(directory, payload)
+    if protocol["profile"] == "m03-ablation":
+        return render_ablation(directory, payload)
     groups = defaultdict(list)
     unavailable = set()
     exploratory = set()
@@ -316,12 +318,188 @@ def render_decision(directory, payload):
     return path
 
 
+ABLATION_METRICS = (
+    ("Feature recall", "recall"),
+    ("Rare-signal recall", "rare_recall"),
+    ("False features", "false_selections"),
+    ("Loss", "held_out_loss"),
+    ("All-features loss", "all_features_loss"),
+    ("Normalized loss", "normalized_loss"),
+    ("Trees", "trees_fitted"),
+    ("Seconds", "wall_seconds"),
+    ("Peak MiB", "peak_rss_bytes"),
+)
+
+
+def ablation_means(rows):
+    """Average each metric over the fits that define it."""
+    values = defaultdict(list)
+    for row in rows:
+        for _, metric in ABLATION_METRICS:
+            if metric == "rare_recall":
+                value = row["recall"] if row["scenario"] == "rare" else None
+            elif metric == "normalized_loss":
+                value = row["held_out_loss"] / row["all_features_loss"]
+            elif metric == "peak_rss_bytes":
+                value = row[metric] / 2**20
+            else:
+                value = row[metric]
+            if value is not None:
+                values[metric].append(value)
+    return {metric: sum(found) / len(found) for metric, found in values.items()}
+
+
+def render_ablation(directory, payload):
+    protocol, rows = payload["protocol"], payload["results"]
+    seeds = protocol["seeds"]
+    arms = list(protocol["fit_settings"]["GrootCV"]["arms"])
+    cohorts = decisions.collect(rows)
+    # The registered pairs, not the observed ones, so a missing cohort prints NA.
+    pairs = decisions.R1_COHORTS
+    families = {
+        name: [cell for cell in cells if cell in pairs]
+        for name, cells in decisions.FAMILIES.items()
+    }
+    incomplete = {
+        arm: decisions.paired_rows(
+            cohorts, seeds, pairs, (arm, "GrootCV"), (arm, "GrootCV")
+        )[1]
+        for arm in arms
+    }
+
+    def complete_rows(arm, cells):
+        if any(key[1:3] in cells for key in incomplete[arm]):
+            return None
+        return [row for cell in cells for row in cohorts[(arm, *cell, "GrootCV")]]
+
+    def formatted(arm, cells, metric, digits):
+        found = complete_rows(arm, cells)
+        value = None if found is None else ablation_means(found).get(metric)
+        return "NA" if value is None else f"{value:.{digits}g}"
+
+    lines = [
+        "# GrootCV learner ablation (M03-B B1)",
+        "",
+        (
+            f"ARFS {protocol['arfs_build']['version']} wheel "
+            f"`{protocol['arfs_build']['archive_sha256']}`, harness `{protocol['git_sha']}`. "
+            f"{len(rows)} fits over {len(pairs)} scenario-task pairs and seeds "
+            f"{seeds[0]}–{seeds[-1]}. Every arm uses GrootCV's default settings with "
+            "the task objective, the fit and learner seeds and one thread."
+        ),
+        "",
+        "| Panel | lgbm_params | "
+        + " | ".join(label for label, _ in ABLATION_METRICS)
+        + " |",
+        "| --- | --- | " + " | ".join("---" for _ in ABLATION_METRICS) + " |",
+    ]
+    for arm in arms:
+        overrides = json.dumps(protocol["fit_settings"]["GrootCV"]["arms"][arm])
+        lines.append(
+            f"| {arm} | `{overrides}` | "
+            + " | ".join(
+                formatted(arm, pairs, metric, 4) for _, metric in ABLATION_METRICS
+            )
+            + " |"
+        )
+    lines.extend(
+        [
+            "",
+            (
+                "Feature recall omits null designs. Rare-signal recall averages the rare "
+                "regression and rare classification fits. Normalized loss divides each "
+                "held-out loss by the all-feature loss of the same fit."
+            ),
+            "",
+            "## Paired differences from the 8.1.1 defaults",
+            "",
+            (
+                "Each interval is arm minus defaults, paired by scenario, task and seed. "
+                "Scenario-task differences are averaged within each seed before "
+                "bootstrapping (2,000 draws, RNG seed 42). Loss differences are divided by "
+                "the common all-feature loss. Missing or unmatched rows print NA."
+            ),
+            "",
+            "| Panel | Scope | Recall | False features | Normalized loss |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+    )
+    scopes = {
+        "all 23 pairs": pairs,
+        "rare regression": [("rare", "regression")],
+        "rare classification": [("rare", "classification")],
+        **{name: cells for name, cells in families.items() if cells},
+    }
+    for arm in arms[1:]:
+        for scope, cells in scopes.items():
+            paired, missing = decisions.paired_rows(
+                cohorts, seeds, cells, (arm, "GrootCV"), ("defaults", "GrootCV")
+            )
+            values = [
+                format_interval(
+                    None if missing else decisions.paired_interval(paired, metric)
+                )
+                for metric in ("recall", "false_selections", "held_out_loss")
+            ]
+            lines.append(f"| {arm} | {scope} | " + " | ".join(values) + " |")
+    lines.extend(
+        [
+            "",
+            "## Recall and false features by scenario",
+            "",
+            "| Scenario | Task | "
+            + " | ".join(f"{arm} recall / false" for arm in arms)
+            + " |",
+            "| --- | --- | " + " | ".join("---" for _ in arms) + " |",
+        ]
+    )
+    for scenario, task in pairs:
+        values = []
+        for arm in arms:
+            cell = [(scenario, task)]
+            values.append(
+                f"{formatted(arm, cell, 'recall', 3)} / "
+                f"{formatted(arm, cell, 'false_selections', 3)}"
+            )
+        lines.append(f"| {scenario} | {task} | " + " | ".join(values) + " |")
+    missing = sorted({key for keys in incomplete.values() for key in keys})
+    if missing:
+        lines.extend(
+            [
+                "",
+                "## Missing, duplicate or failed cohorts",
+                "",
+                *(f"- {' / '.join(key)}" for key in missing),
+            ]
+        )
+    reasons = sorted(
+        {(row["scenario"], reason) for row in rows for reason in row["exploratory"]}
+    )
+    if reasons:
+        lines.extend(
+            [
+                "",
+                "## Exploratory conditions",
+                "",
+                "| Scenario | Reason |",
+                "| --- | --- |",
+                *(f"| {scenario} | {reason} |" for scenario, reason in reasons),
+            ]
+        )
+    lines.append("")
+    path = directory / "summary.md"
+    path.write_text("\n".join(lines))
+    return path
+
+
 def with_decision_caveats(row):
     scenario, method = row["scenario"], row["method"]
     if scenario in DEPENDENT_SCENARIOS and method in {"Leshy", "BoostAGroota"}:
         reason = "random internal validation splits do not respect groups or time"
     elif scenario in {"weighted", "poisson"} and method == "BoostAGroota":
-        reason = "shadow columns shuffle feature values across differently weighted rows"
+        reason = (
+            "shadow columns shuffle feature values across differently weighted rows"
+        )
     else:
         return row
     # These are properties of the benchmark protocol. Preserve the fit records.

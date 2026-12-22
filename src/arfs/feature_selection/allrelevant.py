@@ -1707,6 +1707,16 @@ class GrootCV(_SelectorMixin, BaseEstimator):
         aliases follow LightGBM precedence; the fallback ceiling is 10,000
         rounds, with 20-round early stopping where supported. Set an explicit
         ``num_iterations`` for DART, which disables early stopping.
+        GrootCV leaves ``min_data_in_leaf`` at LightGBM's default of 20 rows,
+        so it can miss a signal confined to fewer training rows per fold. In
+        the M03 learner ablation, a regression signal active on about 14
+        training rows per fold was selected in 0 of 20 fits by default and in
+        20 of 20 with ``min_data_in_leaf`` set to 3 or 10; a rare
+        classification signal rose only from 0 to at most 0.2 recall
+        (benchmarks/results/m03-23a0fa9/ablation/summary.md,
+        https://github.com/ThomasBury/arfs/blob/512cc625e7a8ad2cb7c075d317682f2f9b28b30c/benchmarks/results/m03-23a0fa9/ablation/summary.md).
+        When rare rows matter, pass a smaller ``min_data_in_leaf`` in
+        ``lgbm_params``; it can also change other selections.
     max_shap_rows : int or None, default=2000
         Explain at most this many training rows per fold, drawn at random
         without replacement; None explains every training row. SHAP
