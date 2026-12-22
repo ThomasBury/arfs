@@ -67,6 +67,30 @@ with no calibrated error-rate guarantee.
 positively and at or above its final reference. The reported resample
 count is the number of folds actually used, and ``p_value`` is NaN.
 
+Signals on few rows
+~~~~~~~~~~~~~~~~~~~
+
+With uniform weights, the learner cannot isolate a signal confined to fewer
+training rows per fold than its minimum leaf size, ``min_data_in_leaf``. Such
+a signal cannot form its own leaf, so its column can earn no more
+importance than noise. GrootCV keeps LightGBM's default minimum of 20 rows.
+Pass a smaller ``min_data_in_leaf`` in ``lgbm_params`` to change it.
+
+With non-uniform weights, LightGBM checks leaf sizes against the weights, so
+the effective leaf size in rows changes with the weights. In a LightGBM
+4.6.0 probe with ``min_data_in_leaf=20``, weight 100 on 10 of 1,000 rows
+produced a 10-row leaf.
+
+In the `registered learner ablation
+<https://github.com/ThomasBury/arfs/blob/512cc625e7a8ad2cb7c075d317682f2f9b28b30c/benchmarks/results/m03-23a0fa9/ablation/summary.md>`_
+(``benchmarks/results/m03-23a0fa9/ablation/summary.md``), the rare
+regression design places its signal on about 14 training rows per fold.
+Under defaults GrootCV recovered it in 0 of 20 fits, and with
+``min_data_in_leaf`` set to 3 or 10 in 20 of 20, over development seeds 0–19
+of ARFS 8.1.1. The result covers that design, 2,400 rows and GrootCV's
+default settings. Rare classification improved less, to at most 0.2 recall.
+The maintainer kept the default learner settings.
+
 Fixed groups
 ------------
 
