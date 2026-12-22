@@ -696,7 +696,9 @@ class Leshy(_SelectorMixin, BaseEstimator):
             and not (isinstance(self.n_estimators, str) and self.n_estimators == "auto")
             and not _is_positive_int(self.n_estimators)
         ):
-            raise ValueError("n_estimators must be None, a positive integer or 'auto'.")
+            raise ValueError(
+                "n_estimators must be None, a positive integer or 'auto'."
+            )
         if self.early_stopping_rounds is not None:
             if not _is_positive_int(self.early_stopping_rounds):
                 raise ValueError(
@@ -708,14 +710,9 @@ class Leshy(_SelectorMixin, BaseEstimator):
                 )
             if is_lightgbm(self.estimator):
                 params = self.estimator.get_params()
-                if any(
-                    params.get(k) == "dart"
-                    for k in ("boosting_type", "boosting", "boost")
-                ):
+                if any(params.get(k) == "dart" for k in ("boosting_type", "boosting", "boost")):
                     # LightGBM ignores early stopping for DART with a warning.
-                    raise ValueError(
-                        "early_stopping_rounds does not support DART boosting."
-                    )
+                    raise ValueError("early_stopping_rounds does not support DART boosting.")
         for name, maximum in (("perc", 100), ("alpha", 1)):
             value = getattr(self, name)
             if (
@@ -989,9 +986,7 @@ def _split_fit_estimator(
                     categorical_feature=cat_idx,
                     eval_set=[(X_tt, y_tt)],
                     eval_sample_weight=None if w_tt is None else [w_tt],
-                    callbacks=[
-                        lgb.early_stopping(early_stopping_rounds, verbose=False)
-                    ],
+                    callbacks=[lgb.early_stopping(early_stopping_rounds, verbose=False)],
                     **(
                         {}
                         if class_weight is None
