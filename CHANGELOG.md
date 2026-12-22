@@ -20,7 +20,7 @@
 - GrootCV keeps its learner defaults. Its docstring, the method chooser and
   the statistical specification now state that LightGBM's default
   `min_data_in_leaf` of 20 rows can hide a signal confined to fewer training
-  rows per fold, and that a smaller value in `lgbm_params` recovers it. In the
+  rows per fold. A smaller value in `lgbm_params` can improve recovery. In the
   M03 learner ablation (`benchmarks/results/m03-23a0fa9/ablation/`), a rare
   regression signal was found in 0 of 20 fits by default and 20 of 20 with
   `min_data_in_leaf=3`.
