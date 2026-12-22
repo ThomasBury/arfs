@@ -3,6 +3,7 @@
 import copy
 import importlib
 import json
+import shutil
 from collections import Counter
 from itertools import product
 from pathlib import Path
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEEDS = list(range(200, 220))
 SCENARIOS = ("group_correlated", "group_null", "group_singletons", "group_mixed")
 TASKS = ("regression", "classification")
+REFERENCE_WHEEL = "f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a"
 
 
 @pytest.fixture
@@ -269,3 +271,25 @@ def test_report_shows_incomplete_cohorts(load, arms, tmp_path):
     summary = load("report").render_groups(candidate, reference).read_text()
     assert "| groups | group_null | NA | NA | NA | NA |" in summary
     assert "groups / group_null / regression / candidate" in summary
+
+
+def test_committed_comparison_regenerates_and_meets_every_gate(load, tmp_path):
+    source = ROOT / "benchmarks/results/m03-e1d387b/groups"
+    for arm in ("candidate", "reference"):
+        (tmp_path / arm).mkdir()
+        shutil.copy(source / arm / "results.json", tmp_path / arm)
+    summary = load("report").render_groups(
+        tmp_path / "candidate", tmp_path / "reference"
+    )
+    committed = source / "candidate"
+    assert summary.read_text() == (committed / "summary.md").read_text()
+    found, expected = (
+        json.loads((path / "decisions.json").read_text())
+        for path in (tmp_path / "candidate", committed)
+    )
+    # Later harness edits change these two hashes and nothing else.
+    for key in ("report_sha256", "evaluator_sha256"):
+        del found[key], expected[key]
+    assert found == expected
+    assert found["adopt"] is True
+    assert found["wheels"]["reference"] == REFERENCE_WHEEL

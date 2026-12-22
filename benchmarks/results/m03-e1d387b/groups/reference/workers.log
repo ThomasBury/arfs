@@ -1,0 +1,920 @@
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. A group that is the only one of its width has only one shadow draw, so a noise group can be selected by chance.
+  fitted.fit(X_train, y_train, sample_weight=w_train)

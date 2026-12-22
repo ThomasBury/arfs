@@ -1,0 +1,960 @@
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: GrootCV uses custom folds. Row exchangeability is unverified.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 10 of width 1, 8 of width 2. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 8 of width 1, 8 of width 8. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
+/home/bsatom/Documents/arfs/.venv/arfs-m03c/run/benchmarks/selection.py:541: UserWarning: Unequal group widths use separate shadow references. Shadow groups drawn: 7 of width 1, 8 of width 2, 8 of width 3. A reference from few shadow groups is weak against chance selection.
+  fitted.fit(X_train, y_train, sample_weight=w_train)
