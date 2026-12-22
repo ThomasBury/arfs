@@ -36,7 +36,14 @@ from arfs.preprocessing import OrdinalEncoderPandas
 HERE = Path(__file__).resolve().parent
 # Python -I excludes the script directory as well as PYTHONPATH.
 sys.path.insert(0, str(HERE))
-from decisions import MATCHED_PANELS, PANELS, SELECTORS, collect, recommendation
+from decisions import (
+    GROUP_PANELS,
+    MATCHED_PANELS,
+    PANELS,
+    SELECTORS,
+    collect,
+    recommendation,
+)
 from designs import (
     DEPENDENT_SCENARIOS,
     GROUP_SCENARIOS,
@@ -62,6 +69,7 @@ PROFILES = {
     "full": (20, 2400),
     "decision": (20, 2400),
     "m03-ablation": (20, 2400),
+    "m03-groups": (20, 2400),
 }
 # Registered M03-B B1 arms: explicit GrootCV learner overrides on the 8.1.1 wheel.
 ABLATION_ARMS = {
@@ -71,9 +79,10 @@ ABLATION_ARMS = {
     "leaf3_bin1": {"min_data_in_leaf": 3, "min_data_in_bin": 1},
     "leaf10_bin1": {"min_data_in_leaf": 10, "min_data_in_bin": 1},
 }
-INSTALLED_PROFILES = {"full", "decision", "m03-ablation"}
+INSTALLED_PROFILES = {"full", "decision", "m03-ablation", "m03-groups"}
 SMOKE_SCENARIOS = ("null", "signal", "mixed", "poisson")
 DECISION_SEEDS = tuple(range(100, 120))
+GROUP_SEEDS = tuple(range(200, 220))
 LESHY_DECISION_ITERATIONS = 12
 METHODS = (
     "Leshy",
@@ -170,12 +179,31 @@ def ablation_cells():
                     }
 
 
+def group_cells():
+    """Registered M03-C fits, run once per wheel."""
+    for panel in GROUP_PANELS:
+        for scenario in GROUP_SCENARIOS:
+            for task in ("regression", "classification"):
+                for seed in GROUP_SEEDS:
+                    yield {
+                        "panel": panel,
+                        "scenario": scenario,
+                        "task": task,
+                        "seed": seed,
+                        "method": "GrootCV",
+                        "rows": PROFILES["m03-groups"][1],
+                    }
+
+
 def cells(profile):
     if profile == "decision":
         yield from decision_cells()
         return
     if profile == "m03-ablation":
         yield from ablation_cells()
+        return
+    if profile == "m03-groups":
+        yield from group_cells()
         return
     seeds, rows = PROFILES[profile]
     for scenario in SMOKE_SCENARIOS if profile == "smoke" else SCENARIOS:
@@ -268,6 +296,7 @@ def decision_selector(method, task, seed, panel, folds, groups, lgbm_params=None
             n_jobs=1,
             lgbm_params={"seed": seed, **(lgbm_params or {})},
             random_state=seed,
+            groups=groups,
         )
 
     budget = int(panel) if panel in MATCHED_PANELS else 192
@@ -400,6 +429,10 @@ def powershap(task, seed, X, y, folds):
     return json.loads(proc.stdout)
 
 
+def uses_defaults(cell):
+    return cell.get("panel") in {"defaults", "group_defaults"} or "lgbm_params" in cell
+
+
 def run_cell(cell):
     scenario, task, seed, method = (
         cell[key] for key in ("scenario", "task", "seed", "method")
@@ -407,7 +440,7 @@ def run_cell(cell):
     design = data(task, scenario, seed, cell["rows"])
     panel = cell.get("panel")
     # Ablation arms use the default-settings panel with explicit learner overrides.
-    defaults = panel == "defaults" or "lgbm_params" in cell
+    defaults = uses_defaults(cell)
     X, y, weights, _, relevant = design
     train, test, folds = split(task, scenario, seed, design)
     encoder = OrdinalEncoderPandas(return_pandas_categorical=True)
@@ -444,7 +477,7 @@ def run_cell(cell):
 
     declared = (
         fixed_groups(scenario, X_train.columns)
-        if panel in {"groups", "group_features"}
+        if panel in {*GROUP_PANELS, "group_features"}
         else None
     )
     with redirect_stdout(sys.stderr):
@@ -502,7 +535,7 @@ def run_cell(cell):
                             seed,
                             "defaults" if defaults else panel,
                             fit_folds,
-                            declared if panel == "groups" else None,
+                            declared if panel in GROUP_PANELS else None,
                             cell.get("lgbm_params"),
                         )
                         fitted.fit(X_train, y_train, sample_weight=w_train)
@@ -595,12 +628,13 @@ def metadata(profile):
     installed = module.is_relative_to(prefix)
     if profile in INSTALLED_PROFILES and not installed:
         raise ValueError(f"The {profile} benchmark requires an installed ARFS wheel.")
+    seeds = {"decision": DECISION_SEEDS, "m03-groups": GROUP_SEEDS}.get(
+        profile, range(PROFILES[profile][0])
+    )
     protocol = {
         "profile": profile,
         "seeds_per_cell": PROFILES[profile][0],
-        "seeds": list(
-            DECISION_SEEDS if profile == "decision" else range(PROFILES[profile][0])
-        ),
+        "seeds": list(seeds),
         "git_sha": sha,
         "arfs_build": {
             "version": package.version,
@@ -625,6 +659,16 @@ def metadata(profile):
     if profile == "m03-ablation":
         protocol.update(
             fit_settings={"GrootCV": {"arms": ABLATION_ARMS, "settings": "defaults"}},
+            registration_sha256=hashlib.sha256(
+                (HERE / "DECISIONS.md").read_bytes()
+            ).hexdigest(),
+        )
+    if profile == "m03-groups":
+        protocol.update(
+            fit_settings={
+                "groups": {"folds_per_fit": 3, "trees": 192, "fixed_rounds": True},
+                "group_defaults": "defaults",
+            },
             registration_sha256=hashlib.sha256(
                 (HERE / "DECISIONS.md").read_bytes()
             ).hexdigest(),
@@ -699,9 +743,7 @@ def run(profile, output):
                 text=True,
                 capture_output=True,
                 env=env,
-                timeout=900
-                if cell.get("panel") == "defaults" or "lgbm_params" in cell
-                else 180,
+                timeout=900 if uses_defaults(cell) else 180,
                 check=False,
             )
 

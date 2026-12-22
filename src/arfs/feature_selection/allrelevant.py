@@ -86,6 +86,7 @@ from ..utils import (
 from ._shadow import (
     by_width,
     column_units,
+    draw_shadow_groups,
     evidence_frame,
     exploratory_reasons,
     permute_groups,
@@ -695,9 +696,7 @@ class Leshy(_SelectorMixin, BaseEstimator):
             and not (isinstance(self.n_estimators, str) and self.n_estimators == "auto")
             and not _is_positive_int(self.n_estimators)
         ):
-            raise ValueError(
-                "n_estimators must be None, a positive integer or 'auto'."
-            )
+            raise ValueError("n_estimators must be None, a positive integer or 'auto'.")
         if self.early_stopping_rounds is not None:
             if not _is_positive_int(self.early_stopping_rounds):
                 raise ValueError(
@@ -709,9 +708,14 @@ class Leshy(_SelectorMixin, BaseEstimator):
                 )
             if is_lightgbm(self.estimator):
                 params = self.estimator.get_params()
-                if any(params.get(k) == "dart" for k in ("boosting_type", "boosting", "boost")):
+                if any(
+                    params.get(k) == "dart"
+                    for k in ("boosting_type", "boosting", "boost")
+                ):
                     # LightGBM ignores early stopping for DART with a warning.
-                    raise ValueError("early_stopping_rounds does not support DART boosting.")
+                    raise ValueError(
+                        "early_stopping_rounds does not support DART boosting."
+                    )
         for name, maximum in (("perc", 100), ("alpha", 1)):
             value = getattr(self, name)
             if (
@@ -985,7 +989,9 @@ def _split_fit_estimator(
                     categorical_feature=cat_idx,
                     eval_set=[(X_tt, y_tt)],
                     eval_sample_weight=None if w_tt is None else [w_tt],
-                    callbacks=[lgb.early_stopping(early_stopping_rounds, verbose=False)],
+                    callbacks=[
+                        lgb.early_stopping(early_stopping_rounds, verbose=False)
+                    ],
                     **(
                         {}
                         if class_weight is None
@@ -1734,9 +1740,10 @@ class GrootCV(_SelectorMixin, BaseEstimator):
     groups : mapping or None, keyword-only, default=None
         Group names mapped to sequences of fitted column labels, including pandas
         indexes and one-dimensional arrays. Unlisted columns become singletons.
-        The group score uses signed SHAP contributions. A group that is the only
-        one of its width is compared with a single shadow draw, giving a weak
-        reference against chance selection.
+        The group score uses signed SHAP contributions. Each group is compared
+        with shadow groups of its own width. All groups of a width, singletons
+        included, are copied by doubling until that width has at least five
+        shadow groups. Each copy keeps one row permutation for the whole fit.
 
     Attributes
     ----------
@@ -1850,11 +1857,15 @@ class GrootCV(_SelectorMixin, BaseEstimator):
         y = validate_target(y, len(X))
         sample_weight = validate_sample_weight(sample_weight, len(X))
         groups = resolve_groups(X.columns, self.groups)
+        shadow_counts = None
+        if groups is not None:
+            _, draws = draw_shadow_groups(list(groups.values()))
+            shadow_counts = {width: len(shadows) for width, shadows in draws.items()}
         reasons = exploratory_reasons(
             sample_weight,
             groups,
             custom_folds=self.folds is not None,
-            one_shadow_per_group=True,
+            shadow_counts=shadow_counts,
         )
         if sample_weight is not None:
             sample_weight = pd.Series(sample_weight)
@@ -2144,13 +2155,16 @@ def _reduce_vars_lgb_cv(
         group_options = {}
     else:
         positions = list(groups.values())
-        sources = [position for members in positions for position in members]
+        shadow_groups, draws = draw_shadow_groups(positions)
+        sources = [position for members in shadow_groups for position in members]
         shadow_names = _make_shadow_names(
             X.columns, [f"ShadowVar{i + 1}" for i in range(len(sources))]
         )
-        shadow = permute_groups(X, positions, shadow_names, rng)
+        shadow = permute_groups(X, shadow_groups, shadow_names, rng)
         augmented = pd.concat([X, shadow], axis=1)
-        group_options = {"groups": positions + shadow_positions(positions, X.shape[1])}
+        group_options = {
+            "groups": positions + shadow_positions(shadow_groups, X.shape[1])
+        }
     category_cols = categorical_positions + [
         X.shape[1] + offset
         for offset, position in enumerate(sources)
@@ -2215,8 +2229,8 @@ def _reduce_vars_lgb_cv(
     if groups is not None:
         n_groups = len(groups)
         references = np.empty(n_groups)
-        for units in by_width(positions).values():
-            references[units] = medians[n_groups:][units].max() / cutoff
+        for width, units in by_width(positions).items():
+            references[units] = medians[n_groups:][draws[width]].max() / cutoff
         real_medians = medians[:n_groups]
         support = _passes_shadow_reference(real_medians, references)
         selected = X.columns[support[column_units(groups, X.shape[1])]]

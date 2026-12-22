@@ -8,7 +8,11 @@ from sklearn import config_context
 from sklearn.ensemble import RandomForestRegressor
 
 from arfs.feature_selection import GrootCV, Leshy
-from arfs.feature_selection._shadow import resolve_groups, select_columns
+from arfs.feature_selection._shadow import (
+    draw_shadow_groups,
+    resolve_groups,
+    select_columns,
+)
 
 
 @pytest.mark.parametrize("local_config", [False, True])
@@ -98,7 +102,23 @@ def test_group_members_accept_index_and_one_dimensional_array():
             resolve_groups(columns, {"pair": invalid})
 
 
-def test_grootcv_unequal_width_warning_explains_single_shadow_reference():
+def test_shadow_groups_double_within_each_width_after_one_copy_of_every_group():
+    pairs = [(2 * i, 2 * i + 1) for i in range(5)]
+    groups = [(10,), *pairs, (11,), (12, 13, 14)]
+    shadows, draws = draw_shadow_groups(groups)
+    # One copy per group comes first, so widths with five need no other draw.
+    assert shadows[: len(groups)] == groups
+    assert draws[2] == [1, 2, 3, 4, 5]
+    assert {width: len(units) for width, units in draws.items()} == {1: 8, 2: 5, 3: 8}
+    for width, units in draws.items():
+        assert {len(shadows[unit]) for unit in units} == {width}
+    assert sorted(unit for units in draws.values() for unit in units) == list(
+        range(len(shadows))
+    )
+    assert [shadows[unit] for unit in draws[1]] == [(10,), (11,)] * 4
+
+
+def test_grootcv_unequal_width_warning_counts_the_shadow_groups():
     rng = np.random.default_rng(7)
     X = pd.DataFrame(rng.normal(size=(80, 3)), columns=["a", "b", "c"])
     selector = GrootCV(
@@ -109,10 +129,13 @@ def test_grootcv_unequal_width_warning_explains_single_shadow_reference():
         lgbm_params={"num_iterations": 5},
         groups={"pair": ["a", "b"]},
     )
-    with pytest.warns(UserWarning, match="only one shadow draw"):
+    with pytest.warns(UserWarning, match="Unequal group widths"):
         selector.fit(X, X.sum(axis=1))
     assert len(selector.exploratory_reasons_) == 1
-    assert "only one shadow draw" in selector.exploratory_reasons_[0]
+    assert (
+        "Shadow groups drawn: 8 of width 1, 8 of width 2."
+        in selector.exploratory_reasons_[0]
+    )
     assert selector.evidence_["exploratory"].all()
 
 
@@ -172,7 +195,9 @@ def test_grootcv_pandas_output_keeps_selected_nan_label():
 
 
 @pytest.mark.parametrize(
-    "groups, expected", [(None, [1, 4]), ({"pair": [0, 1]}, [1, 5])]
+    "groups, expected",
+    # The pair and the singleton each get seven more copies: 14 columns, then 7.
+    [(None, [1, 4]), ({"pair": [0, 1]}, [1, 5, *range(20, 27)])],
 )
 def test_grootcv_passes_categorical_positions_for_reordered_shadows(
     groups, expected, monkeypatch

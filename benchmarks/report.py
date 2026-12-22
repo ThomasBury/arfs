@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import decisions
-from designs import DEPENDENT_SCENARIOS
+from designs import DEPENDENT_SCENARIOS, GROUP_SCENARIOS
 
 METRICS = (
     ("recall", "Recall"),
@@ -46,6 +46,8 @@ def render(directory):
         return render_decision(directory, payload)
     if protocol["profile"] == "m03-ablation":
         return render_ablation(directory, payload)
+    if protocol["profile"] == "m03-groups":
+        raise ValueError("The m03-groups report needs --reference.")
     groups = defaultdict(list)
     unavailable = set()
     exploratory = set()
@@ -492,6 +494,159 @@ def render_ablation(directory, payload):
     return path
 
 
+GROUP_METRICS = (
+    ("Group recall", "group_recall"),
+    ("Singleton recall", "singleton_recall"),
+    ("False groups", "false_groups"),
+    ("Noise block kept", "noise_block_selected"),
+    ("False features", "false_selections"),
+    ("Any group kept", "any_group"),
+    ("Loss", "held_out_loss"),
+    ("Trees", "trees_fitted"),
+    ("Seconds", "wall_seconds"),
+    ("Peak MiB", "peak_rss_mib"),
+)
+
+
+def render_groups(candidate_dir, reference_dir):
+    """Compare grouped GrootCV fits from the candidate and reference wheels."""
+    candidate, reference = (
+        json.loads((path / "results.json").read_text())
+        for path in (candidate_dir, reference_dir)
+    )
+    builds = [
+        payload["protocol"].pop("arfs_build") for payload in (candidate, reference)
+    ]
+    protocol = candidate["protocol"]
+    if protocol["profile"] != "m03-groups" or protocol != reference["protocol"]:
+        raise ValueError("Both runs must use the same m03-groups protocol.")
+    if builds[0]["archive_sha256"] == builds[1]["archive_sha256"]:
+        raise ValueError("The candidate and reference runs used the same wheel.")
+    seeds = protocol["seeds"]
+    result = decisions.evaluate_groups(
+        candidate["results"], reference["results"], seeds
+    )
+    result["wheels"] = {
+        arm: build["archive_sha256"]
+        for arm, build in zip(("candidate", "reference"), builds, strict=True)
+    }
+    result["report_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    result["evaluator_sha256"] = hashlib.sha256(
+        Path(decisions.__file__).read_bytes()
+    ).hexdigest()
+    (candidate_dir / "decisions.json").write_text(
+        json.dumps(result, indent=2, allow_nan=False) + "\n"
+    )
+
+    lines = [
+        "# GrootCV group references (M03-C C3)",
+        "",
+        (
+            f"Candidate wheel `{result['wheels']['candidate']}`, reference 8.1.1 wheel "
+            f"`{result['wheels']['reference']}`, harness `{protocol['git_sha']}`. "
+            f"Seeds {seeds[0]}–{seeds[-1]}. The `groups` panel is matched at 192 trees; "
+            "`group_defaults` uses GrootCV's default settings and is not matched."
+        ),
+        "",
+        f"**{'All gates are met' if result['adopt'] else 'Not every gate is met'}.**",
+        "",
+        (
+            "Each interval is candidate minus reference, paired by seed after averaging "
+            "the two tasks (2,000 bootstrap draws, RNG seed 42)."
+        ),
+        "",
+        "| Panel | Scenario | Metric | Paired interval | Rule | Outcome |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for gate in result["gates"]:
+        lines.append(
+            f"| {gate['panel']} | {gate['scenario']} | {gate['metric']} | "
+            f"{format_interval(gate['interval'])} | {gate['rule']} | {gate['outcome']} |"
+        )
+
+    rows = [
+        *decisions.group_rows(candidate["results"], "candidate"),
+        *decisions.group_rows(reference["results"], "reference"),
+    ]
+    cohorts = decisions.collect(rows)
+    differences = ("false_groups", "false_selections", "held_out_loss", "wall_seconds")
+    lines.extend(
+        [
+            "",
+            "## Other paired differences",
+            "",
+            (
+                "These carry no gate. Loss is divided by the common all-feature loss. "
+                "Seconds come from concurrent workers."
+            ),
+            "",
+            "| Panel | Scenario | False groups | False features | Normalized loss | Seconds |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    unmatched = set()
+    for panel in decisions.GROUP_PANELS:
+        for scenario in GROUP_SCENARIOS:
+            pairs, missing = decisions.group_pairs(cohorts, seeds, panel, scenario)
+            unmatched.update(missing)
+            values = [
+                format_interval(
+                    None if missing else decisions.paired_interval(pairs, metric)
+                )
+                for metric in differences
+            ]
+            lines.append(f"| {panel} | {scenario} | " + " | ".join(values) + " |")
+
+    lines.extend(
+        [
+            "",
+            "## Results by wheel",
+            "",
+            (
+                "Means over seeds. `Any group kept` is the share of fits that select at "
+                "least one group. Widths and rows are those of the training matrices."
+            ),
+            "",
+            "| Panel | Scenario | Task | Wheel | Fits | "
+            + " | ".join(label for label, _ in GROUP_METRICS)
+            + " | Augmented widths | Training rows |",
+            "| " + " | ".join(["---"] * (len(GROUP_METRICS) + 7)) + " |",
+        ]
+    )
+    for (panel, scenario, task, arm), cohort in sorted(cohorts.items()):
+        done = [
+            {
+                **row,
+                "any_group": int(row["selected_groups"] > 0),
+                "peak_rss_mib": row["peak_rss_bytes"] / 2**20,
+            }
+            for row in cohort
+            if row["status"] == "ok"
+        ]
+        values = []
+        for _, metric in GROUP_METRICS:
+            found = [row[metric] for row in done if row.get(metric) is not None]
+            values.append(f"{sum(found) / len(found):.4g}" if found else "NA")
+        shapes = [shape for row in done for shape in row["fit_shapes"]]
+        for axis in (1, 0):
+            sizes = sorted({shape[axis] for shape in shapes})
+            values.append(
+                "–".join(map(str, sorted({sizes[0], sizes[-1]}))) if sizes else "NA"
+            )
+        lines.append(
+            f"| {panel} | {scenario} | {task} | {arm} | {len(done)} | "
+            + " | ".join(values)
+            + " |"
+        )
+    if unmatched:
+        lines.extend(["", "## Unmatched or missing cohorts", ""])
+        lines.extend(f"- {' / '.join(key)}" for key in sorted(unmatched))
+    lines.extend(["", *decision_exploratory(rows)])
+    path = candidate_dir / "summary.md"
+    path.write_text("\n".join(lines))
+    return path
+
+
 def with_decision_caveats(row):
     scenario, method = row["scenario"], row["method"]
     if scenario in DEPENDENT_SCENARIOS and method in {"Leshy", "BoostAGroota"}:
@@ -588,7 +743,14 @@ def decision_exploratory(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    print(render(parser.parse_args().directory))
+    parser.add_argument(
+        "--reference", type=Path, help="reference results for the m03-groups profile"
+    )
+    args = parser.parse_args()
+    if args.reference:
+        print(render_groups(args.directory, args.reference))
+    else:
+        print(render(args.directory))
 
 
 if __name__ == "__main__":
