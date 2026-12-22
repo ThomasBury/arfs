@@ -481,9 +481,14 @@
   −0.064. Within the R2 families on these development seeds, the false-feature
   upper bound exceeds the B3 margin of 0.25 once per leaf size: clustered for
   leaf 3 (0.325) and weighted for leaf 10 (0.3).
-- Next action: the maintainer chooses one configuration for B2 or keeps the
-  current default. Then freeze the part-two acceptance tests before any
-  selector edit.
+- B2 decision (maintainer, 2026-12-22): keep the current default. B3 does not
+  run; B4 and B5 apply, and GrootCV's learner defaults stay as in 8.1.1.
+- M03-B part-two acceptance tests: frozen in
+  `tests/test_m03b_default_acceptance.py` (SHA in the commit that adds it).
+  Codex CLI 0.178.0 (`-s workspace-write`, high) wrote them in a fresh session
+  from `PLAN.md`, the B2 decision and the public interface. On `512cc62`: 7
+  passed (default learner parameters and `lgbm_params` pass-through by key and
+  alias) and 3 failed, each on the missing B4 or B5 text.
 
 ## M04 — Equal-compute mode decision
 
