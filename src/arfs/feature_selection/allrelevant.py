@@ -1742,9 +1742,11 @@ class GrootCV(_SelectorMixin, BaseEstimator):
         LightGBM parameters that list columns, such as
         ``monotone_constraints``, ``feature_contri`` and
         ``interaction_constraints``, refer to the training matrix: the input
-        columns, then one shadow of each group (listed groups first, then
-        singletons), then the added copies. Columns left out of
-        ``interaction_constraints`` are never used, so leaving out shadows
+        columns, then one shadow of each group, then the added copies width by
+        width. Groups, singletons included, are ordered by their first input
+        column, members by input order, and widths by the first group that has
+        them. Each doubling repeats all groups of the width. Columns left out
+        of ``interaction_constraints`` are never used, so leaving out shadows
         weakens the reference.
 
     Attributes

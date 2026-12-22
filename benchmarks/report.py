@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -524,7 +525,16 @@ def render_groups(candidate_dir, reference_dir):
         raise ValueError("The candidate and reference runs used the same wheel.")
     if builds[1]["archive_sha256"] != decisions.GROUP_REFERENCE:
         raise ValueError("The reference run must use the registered 8.1.1 wheel.")
-    seeds = protocol["seeds"]
+    if not builds[0]["installed"] or not re.fullmatch(
+        "[0-9a-f]{64}", builds[0]["archive_sha256"] or ""
+    ):
+        raise ValueError("The candidate must be an installed wheel with a SHA-256.")
+    seeds = list(decisions.GROUP_SEEDS)
+    if protocol["seeds"] != seeds or any(
+        row["rows"] != decisions.GROUP_ROWS
+        for row in (*candidate["results"], *reference["results"])
+    ):
+        raise ValueError("Both runs must use the registered seeds and rows.")
     result = decisions.evaluate_groups(
         candidate["results"], reference["results"], seeds
     )

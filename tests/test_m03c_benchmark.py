@@ -260,7 +260,7 @@ def _write(path, rows, wheel, **protocol):
             "profile": "m03-groups",
             "seeds": SEEDS,
             "git_sha": "a" * 40,
-            "arfs_build": {"archive_sha256": wheel},
+            "arfs_build": {"installed": True, "archive_sha256": wheel},
             **protocol,
         },
         "results": rows,
@@ -290,6 +290,47 @@ def test_report_writes_gates_and_needs_two_comparable_wheels(load, arms, tmp_pat
     other = _write(tmp_path / "other", arms[1], REFERENCE_WHEEL, git_sha="b" * 40)
     with pytest.raises(ValueError, match="same m03-groups protocol"):
         report.render_groups(candidate, other)
+
+
+def _one_seed(payload):
+    payload["protocol"]["seeds"] = [200]
+    payload["results"] = [row for row in payload["results"] if row["seed"] == 200]
+
+
+def _other_rows(payload):
+    for row in payload["results"]:
+        row["rows"] = 400
+
+
+@pytest.mark.parametrize("damage", [_one_seed, _other_rows])
+def test_report_rejects_runs_outside_the_registration(load, arms, tmp_path, damage):
+    paths = [
+        _write(tmp_path / "candidate", arms[0], "c" * 64),
+        _write(tmp_path / "reference", arms[1], REFERENCE_WHEEL),
+    ]
+    for path in paths:
+        payload = json.loads((path / "results.json").read_text())
+        damage(payload)
+        (path / "results.json").write_text(json.dumps(payload))
+    with pytest.raises(ValueError, match="registered seeds and rows"):
+        load("report").render_groups(*paths)
+    assert not (paths[0] / "decisions.json").exists()
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        {"installed": True, "archive_sha256": None},
+        {"installed": True, "archive_sha256": "unknown"},
+        {"installed": False, "archive_sha256": "c" * 64},
+    ],
+)
+def test_report_needs_an_identified_candidate_wheel(load, arms, tmp_path, build):
+    candidate = _write(tmp_path / "candidate", arms[0], None, arfs_build=build)
+    reference = _write(tmp_path / "reference", arms[1], REFERENCE_WHEEL)
+    with pytest.raises(ValueError, match="installed wheel with a SHA-256"):
+        load("report").render_groups(candidate, reference)
+    assert not (candidate / "decisions.json").exists()
 
 
 def test_report_shows_incomplete_cohorts(load, arms, tmp_path):

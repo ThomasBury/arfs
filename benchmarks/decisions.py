@@ -10,7 +10,9 @@ MATCHED_PANELS = ("96", "192")
 PANELS = (*MATCHED_PANELS, "defaults")
 # M03-C panels and the fitted-tree target each one must match.
 GROUP_PANELS = {"groups": 192, "group_defaults": None}
-# The released 8.1.1 wheel registered in DECISIONS.md for M03-C.
+# Registered in DECISIONS.md for M03-C; the reference is the released 8.1.1 wheel.
+GROUP_SEEDS = tuple(range(200, 220))
+GROUP_ROWS = 2400
 GROUP_REFERENCE = "f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a"
 FAMILIES = {
     "ordinary regression": [

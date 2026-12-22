@@ -118,6 +118,33 @@ def test_shadow_groups_double_within_each_width_after_one_copy_of_every_group():
     assert [shadows[unit] for unit in draws[1]] == [(10,), (11,)] * 4
 
 
+def test_grootcv_trains_on_shadow_columns_in_the_documented_order(monkeypatch):
+    trained = []
+    train = lgb.train
+
+    def record(params, train_set, *args, **kwargs):
+        trained.append(np.asarray(train_set.data))
+        return train(params, train_set, *args, **kwargs)
+
+    monkeypatch.setattr(lgb, "train", record)
+    # Disjoint value ranges identify the source of each shadow column.
+    X = pd.DataFrame(
+        np.random.default_rng(7).random((80, 4)) + 10 * np.arange(4),
+        columns=["a", "b", "c", "d"],
+    )
+    GrootCV(
+        objective="l2",
+        n_folds=2,
+        n_iter=1,
+        n_jobs=1,
+        lgbm_params={"num_iterations": 2},
+        groups={"pair": ["d", "b"]},
+    ).fit(X, X["a"])
+    sources = trained[0].mean(axis=0) // 10
+    first = [0, 1, 3, 2]
+    assert sources.tolist() == [0, 1, 2, 3, *first, *[0, 2] * 3, *[1, 3] * 7]
+
+
 def test_grootcv_unequal_width_warning_counts_the_shadow_groups():
     rng = np.random.default_rng(7)
     X = pd.DataFrame(rng.normal(size=(80, 3)), columns=["a", "b", "c"])

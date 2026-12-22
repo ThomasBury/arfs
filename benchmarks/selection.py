@@ -38,6 +38,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from decisions import (
     GROUP_PANELS,
+    GROUP_ROWS,
+    GROUP_SEEDS,
     MATCHED_PANELS,
     PANELS,
     SELECTORS,
@@ -69,7 +71,7 @@ PROFILES = {
     "full": (20, 2400),
     "decision": (20, 2400),
     "m03-ablation": (20, 2400),
-    "m03-groups": (20, 2400),
+    "m03-groups": (len(GROUP_SEEDS), GROUP_ROWS),
 }
 # Registered M03-B B1 arms: explicit GrootCV learner overrides on the 8.1.1 wheel.
 ABLATION_ARMS = {
@@ -82,7 +84,6 @@ ABLATION_ARMS = {
 INSTALLED_PROFILES = {"full", "decision", "m03-ablation", "m03-groups"}
 SMOKE_SCENARIOS = ("null", "signal", "mixed", "poisson")
 DECISION_SEEDS = tuple(range(100, 120))
-GROUP_SEEDS = tuple(range(200, 220))
 LESHY_DECISION_ITERATIONS = 12
 METHODS = (
     "Leshy",
