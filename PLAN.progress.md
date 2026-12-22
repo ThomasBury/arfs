@@ -550,6 +550,51 @@
   and from a newly built wheel in a copy without Git metadata using the
   existing dependencies. Ruff 0.17.0 and strict Sphinx passed locally.
 
+- M03-B merged in PR #91 (merge commit `cd6b6c6`).
+- M03-C base: `cd6b6c6a62b8fc38cc9f9ec77dd8f50be6aed65a` on `main`. Branch:
+  `feat/m03-c-group-references`. Host: Claude Opus 5.6 (Claude Code), session
+  effort auto where the tier calls for high; reviewer: Codex CLI 0.179.0 at
+  xhigh. Both API keys unset; `codex login status` reports a ChatGPT sign-in.
+- M03-C base checks: `uv lock --check` → 0; Ruff 0.17.0 check → 0;
+  installed-wheel suite, split over parallel processes → 0 (2,864 passed, 2
+  skipped, 12 xfailed). No pre-existing failures.
+- M03-C acceptance tests: frozen at `b4eb679`, `tests/test_m03c_acceptance.py`
+  and the three decision-3 amendments to `tests/test_m02_acceptance.py`. Codex
+  CLI 0.179.0 (`-s workspace-write`, xhigh) wrote them in a fresh session from
+  `PLAN.md` and the public interface, before any selector edit. On the base: 6
+  failed, each on the missing shadow groups or warning text, and 150 passed.
+  They cover C1, C2 and the C5 warning. The host wrote the C3 harness and gate
+  tests (`tests/test_m03c_benchmark.py`).
+- M03-C implementation, harness and registration: `e1d387b`. Extra copies come
+  after one shadow per group, so group fits whose widths all have five groups
+  reproduce 8.1.1. `fab0442` only restores unrelated formatting (same AST).
+  `tests/test_grootcv_output.py` changed where it asserted the single-shadow
+  warning and the categorical shadow positions.
+- M03-C C3 run: harness `e1d387b`, candidate wheel built from it (SHA-256
+  `45389e44e447b94a42c7807ba124512a7414477b50670f38300a372664189222`), reference
+  the released 8.1.1 wheel, checked with `sha256sum -c SHA256SUMS`. Claude Code
+  stopped the run at 572 of 640 fits because the machine was low on memory; it
+  resumed from its checkpoint with an identical protocol. A time limit stopped
+  the resumed run once more at 635. Other programs loaded the machine during
+  the reference arm, so the paired runtimes are only indicative.
+- M03-C C3 outcome: all 12 gates met, so C1 is adopted. Noise-block selection
+  on group-singletons fell by 0.325 [0.2, 0.45] in the matched panel and 0.45
+  [0.275, 0.625] under defaults; false groups fell by 0.475 [0.275, 0.675] and
+  0.65 [0.425, 0.875]. Every recall difference is 0. A separate script
+  recomputed the gates from the raw rows with the same result. Evidence
+  committed at `ecc9dcb` under `benchmarks/results/m03-e1d387b/groups/`.
+- M03-C verification on `92eaf86`: `uv lock --check` → 0; Ruff 0.17.0 check →
+  0; build, install, `uv pip check` → 0; installed-wheel suite from a copy
+  without Git metadata → 0 (2,900 passed, 2 skipped, 12 xfailed); strict
+  Sphinx → 0. Frozen files unchanged since their freezing commits; no new skip,
+  xfail, `noqa` or `type: ignore`. Twelve feature-mode fits, twelve grouped
+  fits with six equal-width pairs and one grouped Leshy fit gave the same
+  support and exact evidence as the 8.1.1 wheel. The 8.1.1 renderer and
+  evaluator regenerate the M02 decision report byte for byte.
+- M03-C residual risks: recall was at its ceiling in every design, so the
+  gates cannot show a loss on weak signals. On group-null, 14 of 40 default
+  fits still select a group. Grouped fits take longer.
+
 ## M04 — Equal-compute mode decision
 
 - Status: pending. Proposed in `PLAN.md`, awaiting maintainer approval.
