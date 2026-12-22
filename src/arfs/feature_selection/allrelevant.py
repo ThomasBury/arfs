@@ -1739,6 +1739,13 @@ class GrootCV(_SelectorMixin, BaseEstimator):
         with shadow groups of its own width. All groups of a width, singletons
         included, are copied by doubling until that width has at least five
         shadow groups. Each copy keeps one row permutation for the whole fit.
+        LightGBM parameters that list columns, such as
+        ``monotone_constraints``, ``feature_contri`` and
+        ``interaction_constraints``, refer to the training matrix: the input
+        columns, then one shadow of each group (listed groups first, then
+        singletons), then the added copies. Columns left out of
+        ``interaction_constraints`` are never used, so leaving out shadows
+        weakens the reference.
 
     Attributes
     ----------

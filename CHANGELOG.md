@@ -25,6 +25,12 @@
   `exploratory_reasons_` now states the number of shadow groups at each width.
   Feature mode is unchanged. Refit grouped selectors to use the new reference,
   or stay on 8.1.1 to reproduce earlier selections.
+  If `lgbm_params` lists columns for a grouped fit, extend those lists to the
+  added shadow columns first. Three columns with one group of two now train on
+  27 columns instead of 6. `monotone_constraints` and `feature_contri` of the
+  old length raise `LightGBMError`. An old `interaction_constraints` raises
+  nothing, but the added shadows go unused and the reference stays weak. The
+  `groups` entry of the GrootCV docstring gives the column order.
 
 ## Release details
 

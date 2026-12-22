@@ -522,6 +522,8 @@ def render_groups(candidate_dir, reference_dir):
         raise ValueError("Both runs must use the same m03-groups protocol.")
     if builds[0]["archive_sha256"] == builds[1]["archive_sha256"]:
         raise ValueError("The candidate and reference runs used the same wheel.")
+    if builds[1]["archive_sha256"] != decisions.GROUP_REFERENCE:
+        raise ValueError("The reference run must use the registered 8.1.1 wheel.")
     seeds = protocol["seeds"]
     result = decisions.evaluate_groups(
         candidate["results"], reference["results"], seeds

@@ -220,6 +220,31 @@ def test_unusable_rows_leave_their_gates_inconclusive(load, arms, damage, arm):
     assert sum(gate["outcome"] == "inconclusive" for gate in result["gates"]) == 1
 
 
+@pytest.mark.parametrize("value", [None, float("nan")])
+@pytest.mark.parametrize("damaged", [(0,), (1,), (0, 1)])
+@pytest.mark.parametrize(
+    "metric",
+    ["group_recall", "singleton_recall", "false_groups"],
+)
+def test_a_metric_missing_from_one_task_leaves_its_gate_inconclusive(
+    load, arms, value, damaged, metric
+):
+    for arm in damaged:
+        for row in arms[arm]:
+            if (row["panel"], row["scenario"], row["task"]) == (
+                "groups",
+                "group_singletons",
+                "classification",
+            ):
+                row[metric] = value
+    result = load("decisions").evaluate_groups(*arms, SEEDS)
+    assert not result["adopt"]
+    gate = _gate(result, "groups", "group_singletons", metric)
+    assert gate["outcome"] == "inconclusive" and gate["interval"] is None
+    assert gate["unmatched"]
+    assert sum(gate["outcome"] == "inconclusive" for gate in result["gates"]) == 1
+
+
 def test_default_panel_is_not_held_to_the_tree_target(load, arms):
     for rows in arms:
         for row in rows:
@@ -247,11 +272,11 @@ def _write(path, rows, wheel, **protocol):
 def test_report_writes_gates_and_needs_two_comparable_wheels(load, arms, tmp_path):
     report = load("report")
     candidate = _write(tmp_path / "candidate", arms[0], "c" * 64)
-    reference = _write(tmp_path / "reference", arms[1], "d" * 64)
+    reference = _write(tmp_path / "reference", arms[1], REFERENCE_WHEEL)
     summary = report.render_groups(candidate, reference).read_text()
     decision = json.loads((candidate / "decisions.json").read_text())
     assert decision["adopt"] is True
-    assert decision["wheels"] == {"candidate": "c" * 64, "reference": "d" * 64}
+    assert decision["wheels"] == {"candidate": "c" * 64, "reference": REFERENCE_WHEEL}
     assert "All gates are met" in summary
     assert summary.count("| met |") == 12
 
@@ -259,7 +284,10 @@ def test_report_writes_gates_and_needs_two_comparable_wheels(load, arms, tmp_pat
         report.render(candidate)
     with pytest.raises(ValueError, match="same wheel"):
         report.render_groups(candidate, candidate)
-    other = _write(tmp_path / "other", arms[1], "d" * 64, git_sha="b" * 40)
+    unregistered = _write(tmp_path / "unregistered", arms[1], "d" * 64)
+    with pytest.raises(ValueError, match="registered 8.1.1 wheel"):
+        report.render_groups(candidate, unregistered)
+    other = _write(tmp_path / "other", arms[1], REFERENCE_WHEEL, git_sha="b" * 40)
     with pytest.raises(ValueError, match="same m03-groups protocol"):
         report.render_groups(candidate, other)
 
@@ -267,7 +295,7 @@ def test_report_writes_gates_and_needs_two_comparable_wheels(load, arms, tmp_pat
 def test_report_shows_incomplete_cohorts(load, arms, tmp_path):
     arms[0][:] = [row for row in arms[0] if row["scenario"] != "group_null"]
     candidate = _write(tmp_path / "candidate", arms[0], "c" * 64)
-    reference = _write(tmp_path / "reference", arms[1], "d" * 64)
+    reference = _write(tmp_path / "reference", arms[1], REFERENCE_WHEEL)
     summary = load("report").render_groups(candidate, reference).read_text()
     assert "| groups | group_null | NA | NA | NA | NA |" in summary
     assert "groups / group_null / regression / candidate" in summary

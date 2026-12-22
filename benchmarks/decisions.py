@@ -10,6 +10,8 @@ MATCHED_PANELS = ("96", "192")
 PANELS = (*MATCHED_PANELS, "defaults")
 # M03-C panels and the fitted-tree target each one must match.
 GROUP_PANELS = {"groups": 192, "group_defaults": None}
+# The released 8.1.1 wheel registered in DECISIONS.md for M03-C.
+GROUP_REFERENCE = "f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a"
 FAMILIES = {
     "ordinary regression": [
         (s, "regression")
@@ -310,6 +312,16 @@ def evaluate_groups(candidate, reference, seeds):
     for panel in GROUP_PANELS:
         for scenario, metric, rule in GROUP_GATES:
             pairs, missing = group_pairs(cohorts, seeds, panel, scenario)
+            # A gate averages both tasks, so neither may lack its metric.
+            missing = missing or sorted(
+                {
+                    (panel, scenario, row["task"], row["method"], f"no {metric}")
+                    for cell in pairs
+                    for pair in cell
+                    for row in pair
+                    if row.get(metric) is None or not np.isfinite(row[metric])
+                }
+            )
             result = None if missing else paired_interval(pairs, metric)
             if result is None:
                 outcome = "inconclusive"
