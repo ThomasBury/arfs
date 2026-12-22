@@ -591,6 +591,32 @@
   fits with six equal-width pairs and one grouped Leshy fit gave the same
   support and exact evidence as the 8.1.1 wheel. The 8.1.1 renderer and
   evaluator regenerate the M02 decision report byte for byte.
+- M03-C reviews: Codex CLI 0.179.0, read-only, xhigh, fresh session each time,
+  reviewer brief plus plan path, milestone and base only. An earlier attempt
+  never started because Codex waited on open stdin; the runs below add
+  `< /dev/null`. Reports are kept outside the repository.
+  1. On `5b33c4c`: three major findings, all reproduced. LightGBM parameters
+     that list columns break on refit: migration documented; mapping them to
+     shadows is new behavior outside the plan and deferred. The host also found
+     that an old `interaction_constraints` silently leaves added shadows
+     unused; documented. A gate could pass on one task, and the report took any
+     reference wheel: both fixed with tests in `1fad967`.
+  2. On `1fad967`: two major, one minor, all confirmed. The report trusted the
+     seed list in its input and took a candidate without a wheel digest; the
+     shadow column order documented in `1fad967` was wrong. Fixed with tests in
+     `03b97d6`.
+  3. On `03b97d6`: two major, both reproduced, neither fixed. Added shadow
+     names can collide with real labels after LightGBM normalizes trailing
+     spaces (`ShadowVar4` beside `ShadowVar4 `); 8.1.1 fails the same way with
+     `ShadowVar3` in both modes. A missing or off-target matched `group_null`
+     fit does not block `adopt`; the committed run has none. Two corrective
+     cycles are used, so this is escalated to the maintainer.
+- M03-C verification on `03b97d6`: `uv lock --check` → 0; Ruff check → 0;
+  strict Sphinx → 0; smoke benchmark and its report → 0. Installed-wheel suite
+  → 1: three subprocess tests hit their 60-second timeouts while a review ran
+  on the same machine. The three pass when rerun alone; no clean full run
+  exists on this commit. On `1fad967` the suite → 0 (2,918 passed, 2 skipped,
+  12 xfailed). Frozen files unchanged. The CI matrix has not run.
 - M03-C residual risks: recall was at its ceiling in every design, so the
   gates cannot show a loss on weak signals. On group-null, 14 of 40 default
   fits still select a group. Grouped fits take longer.
