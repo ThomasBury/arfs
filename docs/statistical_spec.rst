@@ -70,12 +70,12 @@ count is the number of folds actually used, and ``p_value`` is NaN.
 Signals on few rows
 ~~~~~~~~~~~~~~~~~~~
 
-With uniform weights and squared-error loss, the learner cannot isolate a
-signal confined to fewer training rows per fold than its minimum leaf size,
-``min_data_in_leaf``. Such a signal cannot form its own leaf, so its column
-can earn no more importance than noise. GrootCV keeps LightGBM's default
-minimum of 20 rows. Pass a smaller ``min_data_in_leaf`` in ``lgbm_params`` to
-change it.
+With uniform weights and squared-error loss, LightGBM cannot isolate a signal
+in its own leaf if it is active on fewer training rows per fold than the
+minimum leaf size, ``min_data_in_leaf``. A leaf can still capture part of the
+signal by including both affected and unaffected rows. GrootCV keeps LightGBM's
+default minimum of 20 rows. Pass a smaller ``min_data_in_leaf`` in
+``lgbm_params`` to change it.
 
 LightGBM estimates the rows in a candidate leaf from its Hessian sum, so the
 minimum is exact only when every row has the same Hessian. With non-uniform

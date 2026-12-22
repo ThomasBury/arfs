@@ -489,6 +489,66 @@
   from `PLAN.md`, the B2 decision and the public interface. On `512cc62`: 7
   passed (default learner parameters and `lgbm_params` pass-through by key and
   alias) and 3 failed, each on the missing B4 or B5 text.
+- M03-B B4 and B5: `11ad2732120ccc14df9193c38bd4f49c0905be8b`. The GrootCV
+  `lgbm_params` docstring, the method chooser in `docs/index.rst` and a new
+  "Signals on few rows" subsection of `docs/statistical_spec.rst` state the
+  minimum-leaf limit, the effect of weights and the `lgbm_params` override,
+  citing the ablation summary at the results commit `512cc62`; CHANGELOG
+  "Release details" entry. No package behaviour changed. Checked claim: the
+  rare regression design has 14.4 active rows per default training fold on
+  seeds 0–19 (range 10–18).
+- M03-B verification on `11ad273`, with the Verification commands: `uv lock
+  --check` → 0; Ruff 0.17.0 check → 0; build, export, venv, install, `uv pip
+  check` → 0; installed-wheel suite → 0 (2,861 passed, 2 skipped, 12 xfailed:
+  the base plus 16 new tests); strict Sphinx → 0. A first attempt failed at
+  install with a disk quota error on the RAM-backed `/tmp`; it was rerun after
+  removing old scratch environments. Both frozen M03-B test files are
+  unchanged since their freezing commits. `git diff 8c183b7` leaves the M01,
+  M02 and M03-A acceptance files unchanged and adds no skip, xfail, `noqa` or
+  `type: ignore`. `benchmarks/results/m02-b5500ee/` is unchanged since 8.1.1,
+  and the 8.1.1 renderer and evaluator regenerate its `summary.md` and
+  `decisions.json` byte for byte.
+- M03-B review round 1: reviewed SHA `11ad273`; Codex CLI 0.179.0 (it
+  updated itself from 0.178.0 during the session), `-s read-only`, xhigh,
+  given only the reviewer brief, `PLAN.md`, M03-B and base `8c183b7`. Two
+  earlier attempts never started: run from the Bash tool, `codex exec` waited
+  on an open stdin, and the second was stopped for low memory. The completed
+  run closed stdin with `< /dev/null`, a departure from the skill's command
+  form. Output kept outside the repository. Five findings:
+  1. Blocking, confirmed: `tests/test_m03b_ablation_acceptance.py` calls
+     `git ls-files`, and the installed-wheel CI workflow runs the tests from a
+     copy without Git metadata, so the test exits 128 there. Fixing it
+     required maintainer approval to amend the frozen test. See the follow-up
+     below.
+  2. Major, confirmed: the B5 statement held only for squared error.
+     LightGBM 4.6.0 estimates leaf rows from Hessian sums; with
+     `min_data_in_leaf=20` and uniform weights, a probe on 510 rows formed
+     smallest leaves of 20 rows (regression), 8 (Poisson) and 2 (binary).
+     Fixed in `820b0e7`: the spec scopes the limit to uniform weights and
+     squared error and states the Hessian estimate. The frozen test still
+     passes; it was not changed.
+  3. Major, confirmed: the ablation report built pairs from the observed
+     rows, so a cohort missing from every arm vanished from the intervals,
+     and one missing from a single arm raised `KeyError`. Fixed in `820b0e7`:
+     the report uses the 23 registered pairs and prints NA for an incomplete
+     arm or cell, and lists the incomplete cohorts. The two new
+     missing-cohort tests fail on the `11ad273` renderer. The committed B1
+     `summary.md` regenerates byte for byte. The run's recorded `report.py`
+     hash is the pre-fix renderer's.
+  4. Minor, confirmed: the worker test passed with early stopping stripped.
+     Fixed in `820b0e7`: it asserts that every LightGBM fit receives the
+     early-stopping callback; a 5-round fit with the callback stripped fails
+     the assertion.
+  5. Minor, confirmed: `workers.log` is ignored by `*.log` and was not
+     committed, though the registration requires it. Fixed in `820b0e7` by
+     force-adding it, leaving the hashed registration unchanged.
+- M03-B follow-up, approved by the maintainer: the B1 acceptance test reads
+  the copied benchmark artifacts directly and still validates the protocol,
+  fit rows and byte-for-byte report regeneration. The statistical spec now
+  explains that a leaf can capture part of a rare signal by including both
+  affected and unaffected rows. The 19 M03-B tests passed in the checkout
+  and from a newly built wheel in a copy without Git metadata using the
+  existing dependencies. Ruff 0.17.0 and strict Sphinx passed locally.
 
 ## M04 — Equal-compute mode decision
 

@@ -153,17 +153,8 @@ def test_selection_cli_offers_m03_ablation():
 
 
 def test_committed_b1_ablation_results_and_report(tmp_path):
-    paths = (
-        _run(
-            "git",
-            "ls-files",
-            "-z",
-            "--",
-            ":(glob)benchmarks/results/m03-*/ablation/results.json",
-        )
-        .decode()
-        .split("\0")[:-1]
-    )
+    # Installed-wheel CI copies the tracked artifacts without Git metadata.
+    paths = sorted(RESULTS.glob("m03-*/ablation/results.json"))
     assert paths, "Missing committed benchmarks/results/m03-*/ablation/results.json"
 
     baseline = json.loads((RESULTS / "m02-b5500ee/decision/results.json").read_bytes())
@@ -174,14 +165,12 @@ def test_committed_b1_ablation_results_and_report(tmp_path):
     }
     assert len(scenario_tasks) == 23
 
-    for path in paths:
-        source = ROOT / path
+    for source in paths:
         payload = json.loads(source.read_bytes())
         _check_protocol(payload["protocol"], source.parent.parent.name)
         _check_rows(payload["results"], scenario_tasks)
 
         summary = source.with_name("summary.md")
-        _run("git", "ls-files", "--error-unmatch", "--", str(summary.relative_to(ROOT)))
         _check_summary(summary.read_text(encoding="utf-8"))
         scratch = tmp_path / source.parent.relative_to(RESULTS)
         scratch.mkdir(parents=True)
