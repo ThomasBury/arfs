@@ -70,16 +70,20 @@ count is the number of folds actually used, and ``p_value`` is NaN.
 Signals on few rows
 ~~~~~~~~~~~~~~~~~~~
 
-With uniform weights, the learner cannot isolate a signal confined to fewer
-training rows per fold than its minimum leaf size, ``min_data_in_leaf``. Such
-a signal cannot form its own leaf, so its column can earn no more
-importance than noise. GrootCV keeps LightGBM's default minimum of 20 rows.
-Pass a smaller ``min_data_in_leaf`` in ``lgbm_params`` to change it.
+With uniform weights and squared-error loss, the learner cannot isolate a
+signal confined to fewer training rows per fold than its minimum leaf size,
+``min_data_in_leaf``. Such a signal cannot form its own leaf, so its column
+can earn no more importance than noise. GrootCV keeps LightGBM's default
+minimum of 20 rows. Pass a smaller ``min_data_in_leaf`` in ``lgbm_params`` to
+change it.
 
-With non-uniform weights, LightGBM checks leaf sizes against the weights, so
-the effective leaf size in rows changes with the weights. In a LightGBM
-4.6.0 probe with ``min_data_in_leaf=20``, weight 100 on 10 of 1,000 rows
-produced a 10-row leaf.
+LightGBM estimates the rows in a candidate leaf from its Hessian sum, so the
+minimum is exact only when every row has the same Hessian. With non-uniform
+weights, or with objectives whose Hessian varies by row such as Poisson and
+binary log loss, the effective leaf size in rows changes. In a LightGBM 4.6.0
+probe with ``min_data_in_leaf=20``, weight 100 on 10 of 1,000 rows produced a
+10-row leaf, and unweighted Poisson and binary fits on 510 rows formed leaves
+of 8 and 2 rows.
 
 In the `registered learner ablation
 <https://github.com/ThomasBury/arfs/blob/512cc625e7a8ad2cb7c075d317682f2f9b28b30c/benchmarks/results/m03-23a0fa9/ablation/summary.md>`_

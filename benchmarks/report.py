@@ -353,15 +353,30 @@ def render_ablation(directory, payload):
     protocol, rows = payload["protocol"], payload["results"]
     seeds = protocol["seeds"]
     arms = list(protocol["fit_settings"]["GrootCV"]["arms"])
-    by_arm = defaultdict(list)
-    for row in rows:
-        by_arm[row["panel"]].append(row)
     cohorts = decisions.collect(rows)
-    pairs = sorted({(row["scenario"], row["task"]) for row in rows})
+    # The registered pairs, not the observed ones, so a missing cohort prints NA.
+    pairs = decisions.R1_COHORTS
     families = {
         name: [cell for cell in cells if cell in pairs]
         for name, cells in decisions.FAMILIES.items()
     }
+    incomplete = {
+        arm: decisions.paired_rows(
+            cohorts, seeds, pairs, (arm, "GrootCV"), (arm, "GrootCV")
+        )[1]
+        for arm in arms
+    }
+
+    def complete_rows(arm, cells):
+        if any(key[1:3] in cells for key in incomplete[arm]):
+            return None
+        return [row for cell in cells for row in cohorts[(arm, *cell, "GrootCV")]]
+
+    def formatted(arm, cells, metric, digits):
+        found = complete_rows(arm, cells)
+        value = None if found is None else ablation_means(found).get(metric)
+        return "NA" if value is None else f"{value:.{digits}g}"
+
     lines = [
         "# GrootCV learner ablation (M03-B B1)",
         "",
@@ -379,11 +394,12 @@ def render_ablation(directory, payload):
         "| --- | --- | " + " | ".join("---" for _ in ABLATION_METRICS) + " |",
     ]
     for arm in arms:
-        means = ablation_means(by_arm[arm])
         overrides = json.dumps(protocol["fit_settings"]["GrootCV"]["arms"][arm])
         lines.append(
             f"| {arm} | `{overrides}` | "
-            + " | ".join(f"{means[metric]:.4g}" for _, metric in ABLATION_METRICS)
+            + " | ".join(
+                formatted(arm, pairs, metric, 4) for _, metric in ABLATION_METRICS
+            )
             + " |"
         )
     lines.extend(
@@ -409,7 +425,7 @@ def render_ablation(directory, payload):
         ]
     )
     scopes = {
-        "all 23 pairs" if len(pairs) == 23 else "all pairs": pairs,
+        "all 23 pairs": pairs,
         "rare regression": [("rare", "regression")],
         "rare classification": [("rare", "classification")],
         **{name: cells for name, cells in families.items() if cells},
@@ -440,13 +456,22 @@ def render_ablation(directory, payload):
     for scenario, task in pairs:
         values = []
         for arm in arms:
-            means = ablation_means(cohorts.get((arm, scenario, task, "GrootCV"), ()))
-            recall = means.get("recall")
+            cell = [(scenario, task)]
             values.append(
-                f"{'NA' if recall is None else f'{recall:.3g}'} / "
-                f"{means['false_selections']:.3g}"
+                f"{formatted(arm, cell, 'recall', 3)} / "
+                f"{formatted(arm, cell, 'false_selections', 3)}"
             )
         lines.append(f"| {scenario} | {task} | " + " | ".join(values) + " |")
+    missing = sorted({key for keys in incomplete.values() for key in keys})
+    if missing:
+        lines.extend(
+            [
+                "",
+                "## Missing, duplicate or failed cohorts",
+                "",
+                *(f"- {' / '.join(key)}" for key in missing),
+            ]
+        )
     reasons = sorted(
         {(row["scenario"], reason) for row in rows for reason in row["exploratory"]}
     )
