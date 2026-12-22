@@ -130,10 +130,25 @@ the learner can still affect the score distribution.
 
 In the `registered singleton-recall benchmark
 <https://github.com/ThomasBury/arfs/blob/ce99aece085bc14df066538eedb89db0e1c07cc8/benchmarks/results/m02-b5500ee/decision/results.json>`_,
-GrootCV kept the eight-column noise block in 16 of 40 fits with fixed groups.
+GrootCV in ARFS 8.1.1, with one shadow per group, kept the eight-column noise
+block in 16 of 40 fits with fixed groups.
 The recorded singleton-recall result measures recall for the neighboring
 individual signal columns. The false-group counts describe selection of
 noise groups.
+
+The `registered group reference comparison
+<https://github.com/ThomasBury/arfs/blob/ecc9dcbd138e40283b77495a90dc4c0fc1e80d2c/benchmarks/results/m03-e1d387b/groups/candidate/summary.md>`_
+(``benchmarks/results/m03-e1d387b/groups/candidate/summary.md``) paired the
+current reference with 8.1.1 on seeds 200–219. On the design with an
+eight-column noise block beside two signal and two noise singletons, GrootCV
+kept the block in 6 of 40 fits instead of 24 under default settings, and in 5
+instead of 18 with both versions at 192 trees. Group and singleton recall
+stayed at 1 in every fit of the designs with signals, which are strong, so the
+comparison does not show how weaker signals fare. With no signal at all, 14 of
+40 default fits still selected at least one group, down from 33. With a pair of
+substitutes beside ten singletons, only the pair gained shadows, and false
+selections did not change detectably. Selection took longer because the
+training matrix is wider.
 
 Association-based grouping is outside this procedure. Defining it would
 require decisions about asymmetric measures such as Theil's U, signed

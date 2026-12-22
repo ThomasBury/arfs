@@ -14,6 +14,17 @@
   `selected_features_` keeps its order: select `X[selector.selected_features_]`
   for the previous column order. Refit persisted pipelines whose later steps
   were fitted on the previous output order, or keep running them under 8.1.1.
+- GrootCV with `groups` can select different features. It now compares each
+  group with at least five shadow groups of its width, singletons included,
+  and draws eight for a group that is the only one of its width. It used to
+  draw one shadow per group. In the paired comparison with 8.1.1
+  (`benchmarks/results/m03-e1d387b/groups/candidate/summary.md`), an
+  eight-column noise group was kept in 6 of 40 default fits instead of 24, with
+  unchanged recall on strong signals. Group fits take longer, because the added
+  shadows widen the training matrix. The unequal-width warning in
+  `exploratory_reasons_` now states the number of shadow groups at each width.
+  Feature mode is unchanged. Refit grouped selectors to use the new reference,
+  or stay on 8.1.1 to reproduce earlier selections.
 
 ## Release details
 
