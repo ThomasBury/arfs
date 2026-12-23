@@ -1,0 +1,167 @@
+{
+  "adopt": true,
+  "gates": [
+    {
+      "panel": "groups",
+      "scenario": "group_singletons",
+      "metric": "noise_block_selected",
+      "rule": "upper < 0",
+      "interval": [
+        -0.325,
+        -0.45,
+        -0.2
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "groups",
+      "scenario": "group_singletons",
+      "metric": "false_groups",
+      "rule": "upper < 0",
+      "interval": [
+        -0.475,
+        -0.675,
+        -0.275
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "groups",
+      "scenario": "group_singletons",
+      "metric": "singleton_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "groups",
+      "scenario": "group_correlated",
+      "metric": "group_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "groups",
+      "scenario": "group_singletons",
+      "metric": "group_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "groups",
+      "scenario": "group_mixed",
+      "metric": "group_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "group_defaults",
+      "scenario": "group_singletons",
+      "metric": "noise_block_selected",
+      "rule": "upper < 0",
+      "interval": [
+        -0.45,
+        -0.625,
+        -0.275
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "group_defaults",
+      "scenario": "group_singletons",
+      "metric": "false_groups",
+      "rule": "upper < 0",
+      "interval": [
+        -0.65,
+        -0.875,
+        -0.425
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "group_defaults",
+      "scenario": "group_singletons",
+      "metric": "singleton_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "group_defaults",
+      "scenario": "group_correlated",
+      "metric": "group_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "group_defaults",
+      "scenario": "group_singletons",
+      "metric": "group_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    },
+    {
+      "panel": "group_defaults",
+      "scenario": "group_mixed",
+      "metric": "group_recall",
+      "rule": "lower >= -0.05",
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outcome": "met",
+      "unmatched": []
+    }
+  ],
+  "wheels": {
+    "candidate": "45389e44e447b94a42c7807ba124512a7414477b50670f38300a372664189222",
+    "reference": "f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a"
+  },
+  "report_sha256": "f5d966b0a8b84d731930e667c4d045fa2098b1c7b70db4aa02e3855711c156cd",
+  "evaluator_sha256": "f5e17a29011f30cf4539414d2aad44f3490a9e7fb5d429a562eb84176bf3f120"
+}

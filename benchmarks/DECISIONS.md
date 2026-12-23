@@ -157,3 +157,66 @@ keep their exploratory labels.
 
 The ablation applies no gate. Runtimes come from up to four concurrent
 workers and are descriptive.
+
+# M03-C group reference registration
+
+This registration follows step C3 of the approved M03 plan in
+[PLAN.md](../PLAN.md). It is registered before any fit on seeds 200–219. The
+candidate draws at least five shadow groups for every group width in GrootCV's
+group mode, doubling complete groups. B2 kept GrootCV's learner defaults, so
+both wheels use the same learner settings in each panel.
+
+## Run
+
+Run `benchmarks/selection.py --profile m03-groups` once from each wheel, with
+the same harness commit and the locked benchmark and test requirements:
+
+- Candidate: a wheel built from the commit that holds this registration, the
+  profile and the selector change.
+- Reference: the released ARFS 8.1.1 wheel from tag `8.1.1` at
+  `5c7c3e110eb188d98b1564d21dbd1f2e44c56e8d` (SHA-256
+  `f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a`, checked
+  against the release's `SHA256SUMS`).
+
+Write the outputs to `benchmarks/results/m03-<harness sha>/groups/candidate/`
+and `.../groups/reference/`. Render the report with
+`benchmarks/report.py <candidate> --reference <reference>`, which writes
+`summary.md` and `decisions.json` beside the candidate results. Commit them
+with both raw results and worker logs.
+
+Use seeds 200–219, 2,400 rows per dataset, regression and classification, and
+the four M02 fixed-group designs. Every fit is a grouped GrootCV:
+
+| Panel | Settings |
+| --- | --- |
+| groups | The M02 group settings: three design-specific folds, 64 trees per fold, early stopping removed and the registered learner. Every fit in both arms must land within `192 / 21` trees of 192. |
+| group_defaults | GrootCV's default settings: repeated folds, early stopping and the default iteration ceiling, with the task objective, fit and learner seeds and one thread. Fitted trees are reported and not matched. |
+
+## Gates
+
+Differences are candidate minus reference, paired by scenario, task and seed.
+Average the two tasks within a seed, then use the M02 bootstrap (2,000 draws,
+RNG seed 42). Adopt the change only if every gate holds in both panels:
+
+| Design | Metric | Rule |
+| --- | --- | --- |
+| group_singletons | selection of the declared `noise_block` | upper 95% bound below 0 |
+| group_singletons | false groups | upper 95% bound below 0 |
+| group_singletons | singleton recall | lower 95% bound at least −0.05 |
+| group_correlated, group_singletons, group_mixed, each separately | group recall | lower 95% bound at least −0.05 |
+
+A missing, duplicate, failed or off-target row, or a pair whose data differ
+between the wheels, makes the affected gate inconclusive. If any gate is not
+met or is inconclusive, revert the selector change, keep the evidence and
+return the result to the maintainer. On group_null, report false groups, false
+features and the share of fits that select any group, without a gate.
+
+## Pilot and cost
+
+The pilot ran development seed 0 for every cell with both wheels, 32 workers
+at three concurrent. All matched fits used 192 trees. Including startup and
+scoring, a matched worker took about 6 seconds with either wheel. A
+default-settings worker took 31 seconds on average with the candidate and 22
+with 8.1.1, at most 47. Peak worker RSS was at most 281 MiB. The 640
+registered fits should take about 50 minutes with four workers. Runtimes come
+from concurrent workers and are descriptive.

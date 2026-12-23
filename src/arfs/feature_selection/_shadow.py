@@ -116,9 +116,7 @@ def evidence_frame(columns, groups, **metrics):
     return pd.DataFrame({**units, **metrics})
 
 
-def exploratory_reasons(
-    weights, groups, *, custom_folds=False, one_shadow_per_group=False
-):
+def exploratory_reasons(weights, groups, *, custom_folds=False, shadow_counts=None):
     reasons = []
     if custom_folds:
         reasons.append("GrootCV uses custom folds. Row exchangeability is unverified.")
@@ -128,10 +126,14 @@ def exploratory_reasons(
         )
     if groups is not None and len({len(members) for members in groups.values()}) > 1:
         reason = "Unequal group widths use separate shadow references."
-        if one_shadow_per_group:
+        if shadow_counts:
+            counts = ", ".join(
+                f"{count} of width {width}"
+                for width, count in sorted(shadow_counts.items())
+            )
             reason += (
-                " A group that is the only one of its width has only one shadow draw,"
-                " so a noise group can be selected by chance."
+                f" Shadow groups drawn: {counts}. A reference from few shadow groups"
+                " is weak against chance selection."
             )
         reasons.append(reason)
     return reasons
@@ -143,6 +145,24 @@ def by_width(groups):
     for unit, members in enumerate(groups):
         widths.setdefault(len(members), []).append(unit)
     return widths
+
+
+def draw_shadow_groups(groups):
+    """List the source group of each shadow and the shadows available to each width.
+
+    The first shadows follow the order of ``groups``. Extra copies double all groups
+    of a width until it has at least five.
+    """
+    sources = list(range(len(groups)))
+    draws = {}
+    for width, units in by_width(groups).items():
+        copies = list(units)
+        while len(copies) < 5:
+            copies *= 2
+        extra = copies[len(units) :]
+        draws[width] = [*units, *range(len(sources), len(sources) + len(extra))]
+        sources.extend(extra)
+    return [groups[unit] for unit in sources], draws
 
 
 def shadow_positions(groups, offset):

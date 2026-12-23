@@ -86,6 +86,7 @@ from ..utils import (
 from ._shadow import (
     by_width,
     column_units,
+    draw_shadow_groups,
     evidence_frame,
     exploratory_reasons,
     permute_groups,
@@ -1599,6 +1600,8 @@ class BoostAGroota(_SelectorMixin, BaseEstimator):
 def _make_shadow_names(columns, names):
     """Keep generated names distinct from real columns and other shadows."""
     used = set(columns)
+    # LightGBM replaces spaces with underscores before it checks for duplicates.
+    used.update(name.replace(" ", "_") for name in columns if isinstance(name, str))
     shadow_names = []
     for name in names:
         while name in used:
@@ -1734,9 +1737,19 @@ class GrootCV(_SelectorMixin, BaseEstimator):
     groups : mapping or None, keyword-only, default=None
         Group names mapped to sequences of fitted column labels, including pandas
         indexes and one-dimensional arrays. Unlisted columns become singletons.
-        The group score uses signed SHAP contributions. A group that is the only
-        one of its width is compared with a single shadow draw, giving a weak
-        reference against chance selection.
+        The group score uses signed SHAP contributions. Each group is compared
+        with shadow groups of its own width. All groups of a width, singletons
+        included, are copied by doubling until that width has at least five
+        shadow groups. Each copy keeps one row permutation for the whole fit.
+        LightGBM parameters that list columns, such as
+        ``monotone_constraints``, ``feature_contri`` and
+        ``interaction_constraints``, refer to the training matrix: the input
+        columns, then one shadow of each group, then the added copies width by
+        width. Groups, singletons included, are ordered by their first input
+        column, members by input order, and widths by the first group that has
+        them. Each doubling repeats all groups of the width. Columns left out
+        of ``interaction_constraints`` are never used, so leaving out shadows
+        weakens the reference.
 
     Attributes
     ----------
@@ -1850,11 +1863,15 @@ class GrootCV(_SelectorMixin, BaseEstimator):
         y = validate_target(y, len(X))
         sample_weight = validate_sample_weight(sample_weight, len(X))
         groups = resolve_groups(X.columns, self.groups)
+        shadow_counts = None
+        if groups is not None:
+            _, draws = draw_shadow_groups(list(groups.values()))
+            shadow_counts = {width: len(shadows) for width, shadows in draws.items()}
         reasons = exploratory_reasons(
             sample_weight,
             groups,
             custom_folds=self.folds is not None,
-            one_shadow_per_group=True,
+            shadow_counts=shadow_counts,
         )
         if sample_weight is not None:
             sample_weight = pd.Series(sample_weight)
@@ -2144,13 +2161,16 @@ def _reduce_vars_lgb_cv(
         group_options = {}
     else:
         positions = list(groups.values())
-        sources = [position for members in positions for position in members]
+        shadow_groups, draws = draw_shadow_groups(positions)
+        sources = [position for members in shadow_groups for position in members]
         shadow_names = _make_shadow_names(
             X.columns, [f"ShadowVar{i + 1}" for i in range(len(sources))]
         )
-        shadow = permute_groups(X, positions, shadow_names, rng)
+        shadow = permute_groups(X, shadow_groups, shadow_names, rng)
         augmented = pd.concat([X, shadow], axis=1)
-        group_options = {"groups": positions + shadow_positions(positions, X.shape[1])}
+        group_options = {
+            "groups": positions + shadow_positions(shadow_groups, X.shape[1])
+        }
     category_cols = categorical_positions + [
         X.shape[1] + offset
         for offset, position in enumerate(sources)
@@ -2215,8 +2235,8 @@ def _reduce_vars_lgb_cv(
     if groups is not None:
         n_groups = len(groups)
         references = np.empty(n_groups)
-        for units in by_width(positions).values():
-            references[units] = medians[n_groups:][units].max() / cutoff
+        for width, units in by_width(positions).items():
+            references[units] = medians[n_groups:][draws[width]].max() / cutoff
         real_medians = medians[:n_groups]
         support = _passes_shadow_reference(real_medians, references)
         selected = X.columns[support[column_units(groups, X.shape[1])]]

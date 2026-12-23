@@ -283,14 +283,30 @@ def test_shadow_recorder_keeps_matrices_with_shared_shadow_draws():
     assert frames == [(tuple(range(len(X))), {"x0": [draw], "x1": [draw]})]
 
 
-def _check_single_draw(frames):
-    """Every matrix must slice the same shadow draw."""
-    draw = {}
-    for rows, shadows in frames:
+def _check_single_draw(frames, *, feature_mode=True):
+    """Recover each draw by matching its slices on overlapping input rows."""
+    draws = {}
+    # Start with the larger training slices so the validation slices overlap.
+    for rows, shadows in sorted(frames, key=lambda frame: -len(frame[0])):
         for name, columns in shadows.items():
-            assert len(columns) == 1
-            for row, source in zip(rows, columns[0]):
-                assert draw.setdefault((name, row), source) == source
+            assert columns
+            if feature_mode:
+                assert len(columns) == 1
+            slices = [dict(zip(rows, column)) for column in columns]
+            if name not in draws:
+                draws[name] = slices
+                continue
+            overlap = sorted(draws[name][0].keys() & slices[0].keys())
+            by_overlap = {tuple(part[row] for row in overlap): part for part in slices}
+            assert len(by_overlap) == len(slices) == len(draws[name])
+            for draw in draws[name]:
+                key = tuple(draw[row] for row in overlap)
+                assert key in by_overlap, "a shadow copy was redrawn between folds"
+                draw.update(by_overlap.pop(key))
+    for copies in draws.values():
+        for draw in copies:
+            assert len(set(draw.values())) == len(draw)
+    return draws
 
 
 # ============================================================ preserved behavior
@@ -671,15 +687,12 @@ def test_new_group_members_move_together(mode, recorded):
         assert len(set(draws)) == len(draws)  # one separate draw per shadow group
         for copies in per_width.values():
             assert len(set(copies)) == 1
-            if mode == "grootcv":
-                assert copies[0] == 1
-                continue
             needed = 1
             while len(copies) * needed < 5:
                 needed *= 2
             assert copies[0] == needed
     if mode == "grootcv":
-        _check_single_draw(frames)
+        _check_single_draw(frames, feature_mode=False)
 
 
 def test_new_group_score_sums_signed_member_contributions():
@@ -698,16 +711,21 @@ def test_new_group_score_sums_signed_member_contributions():
 
 
 @pytest.mark.parametrize("cutoff", [1, 2])
-def test_new_grootcv_normalizes_by_the_combined_fold_total(cutoff):
-    # One group holds every column, so group and shadow shares sum to one in
-    # every fold, and so do their medians.
-    X, y = _signal_data()
+def test_new_grootcv_normalizes_by_the_combined_fold_total(
+    cutoff, monkeypatch, recorded
+):
+    from tests.test_m03c_acceptance import check_grootcv_fold_scores
+
+    X, y, row_of_code = _coded_data()
     groups = {"all": list(X.columns)}
-    selector, _ = _fit(_selector("grootcv", cutoff=cutoff, groups=groups), X, y)
+    selector = _selector(
+        "grootcv", cutoff=cutoff, groups=groups, lgbm_params={"num_iterations": 2}
+    )
+    counts = check_grootcv_fold_scores(
+        selector, X, y, row_of_code, monkeypatch, recorded
+    )
     _check_evidence(selector, X, groups)
-    row = selector.evidence_.iloc[0]
-    total = row["importance"] + cutoff * row["shadow_reference"]
-    assert total == pytest.approx(1.0, abs=1e-9)
+    assert counts == {X.shape[1]: 8}
 
 
 @pytest.mark.parametrize("mode", MODES)

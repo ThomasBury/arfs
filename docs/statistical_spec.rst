@@ -50,8 +50,8 @@ final median check.
 GrootCV
 -------
 
-Draw one shadow per unit at the beginning of the fit. Every fold slices
-those same shadows and their original columns. Train a LightGBM model on
+Draw one shadow per feature at the beginning of the fit. Group mode can draw
+more, as described under `Fixed groups`_. Every fold slices those same shadows and their original columns. Train a LightGBM model on
 the training portion and explain its training rows, or a reproducible
 sample when ``max_shap_rows`` limits their number. Across each fold, divide
 all real and shadow scores by their combined total. A zero total leaves
@@ -114,21 +114,41 @@ same calculation applies to real and shadow groups. Opposing contributions
 can cancel within a group. GrootCV normalizes the group scores with the
 combined fold total described above.
 
-Compare a group with shadows that have the same number of columns. Leshy
-doubles complete shadow groups separately at each width until at least
-five are available at that width, then uses their percentile. GrootCV uses
-the largest same-width shadow median divided by ``cutoff``. A GrootCV group
-that is the only one of its width has a reference based on a single shadow
-draw. This gives a weak reference against chance selection of a noise group.
-Matching widths controls the number of summed contributions. Dependence and
+Compare a group with shadows that have the same number of columns. Both modes
+double complete shadow groups separately at each width, singletons included,
+until at least five are available at that width. A single group therefore gets
+eight shadow groups. Leshy redraws them in each iteration and uses their
+percentile. GrootCV draws them once, slices the same copies in every fold and
+uses the largest same-width shadow median divided by ``cutoff``. A width that
+already has five groups keeps one shadow per group, but its scores can change
+because the shadows added at other widths enter the training matrix and the
+fold total. In feature mode GrootCV keeps one shadow per column, so with fewer
+than five columns singleton group mode uses more shadows than feature mode.
+Even eight shadow groups are a small reference, and a noise group can still
+pass it by chance. Matching widths controls the number of summed contributions. Dependence and
 the learner can still affect the score distribution.
 
 In the `registered singleton-recall benchmark
 <https://github.com/ThomasBury/arfs/blob/ce99aece085bc14df066538eedb89db0e1c07cc8/benchmarks/results/m02-b5500ee/decision/results.json>`_,
-GrootCV kept the eight-column noise block in 16 of 40 fits with fixed groups.
+GrootCV in ARFS 8.1.1, with one shadow per group, kept the eight-column noise
+block in 16 of 40 fits with fixed groups.
 The recorded singleton-recall result measures recall for the neighboring
 individual signal columns. The false-group counts describe selection of
 noise groups.
+
+The `registered group reference comparison
+<https://github.com/ThomasBury/arfs/blob/ecc9dcbd138e40283b77495a90dc4c0fc1e80d2c/benchmarks/results/m03-e1d387b/groups/candidate/summary.md>`_
+(``benchmarks/results/m03-e1d387b/groups/candidate/summary.md``) paired the
+current reference with 8.1.1 on seeds 200–219. On the design with an
+eight-column noise block beside two signal and two noise singletons, GrootCV
+kept the block in 6 of 40 fits instead of 24 under default settings, and in 5
+instead of 18 with both versions at 192 trees. Group and singleton recall
+stayed at 1 in every fit of the designs with signals, which are strong, so the
+comparison does not show how weaker signals fare. With no signal at all, 14 of
+40 default fits still selected at least one group, down from 33. With a pair of
+substitutes beside ten singletons, only the pair gained shadows, and false
+selections did not change detectably. Selection took longer because the
+training matrix is wider.
 
 Association-based grouping is outside this procedure. Defining it would
 require decisions about asymmetric measures such as Theil's U, signed
@@ -147,7 +167,7 @@ Each fit records applicable conditions in ``exploratory_reasons_``, emits a
   between differently weighted rows.
 * Unequal group widths use separate shadow references. Width matching does
   not establish comparable score distributions across groups. GrootCV's
-  warning explains the single-shadow reference for groups of a unique width.
+  warning states the number of shadow groups drawn at each width.
 
 The benchmark measures the number of false features and the share of null
 runs with any selection. With fixed groups it also reports selected declared

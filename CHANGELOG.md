@@ -14,6 +14,23 @@
   `selected_features_` keeps its order: select `X[selector.selected_features_]`
   for the previous column order. Refit persisted pipelines whose later steps
   were fitted on the previous output order, or keep running them under 8.1.1.
+- GrootCV with `groups` can select different features. It now compares each
+  group with at least five shadow groups of its width, singletons included,
+  and draws eight for a group that is the only one of its width. It used to
+  draw one shadow per group. In the paired comparison with 8.1.1
+  (`benchmarks/results/m03-e1d387b/groups/candidate/summary.md`), an
+  eight-column noise group was kept in 6 of 40 default fits instead of 24, with
+  unchanged recall on strong signals. Group fits take longer, because the added
+  shadows widen the training matrix. The unequal-width warning in
+  `exploratory_reasons_` now states the number of shadow groups at each width.
+  Feature mode is unchanged. Refit grouped selectors to use the new reference,
+  or stay on 8.1.1 to reproduce earlier selections.
+  If `lgbm_params` lists columns for a grouped fit, extend those lists to the
+  added shadow columns first. Three columns with one group of two now train on
+  27 columns instead of 6. `monotone_constraints` and `feature_contri` of the
+  old length raise `LightGBMError`. An old `interaction_constraints` raises
+  nothing, but the added shadows go unused and the reference stays weak. The
+  `groups` entry of the GrootCV docstring gives the column order.
 
 ## Release details
 
@@ -51,6 +68,10 @@
   names, as without them, so integer labels keep their integer dtype. Selectors
   no longer reject their own names when a label is `NaN`, and these checks, like
   the transformers' column checks, tell a `None` label from a `NaN` one.
+- GrootCV, Leshy and BoostAGroota accept column labels that match a shadow name
+  once LightGBM replaces spaces with underscores, such as `ShadowVar3` beside
+  `ShadowVar3 ` with a trailing space. LightGBM used to raise an error for a
+  duplicate feature name.
 - The test dependencies include Polars, so CI runs the Polars output tests.
 
 # 8.1.1

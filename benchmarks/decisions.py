@@ -8,6 +8,12 @@ from designs import CLUSTERED_SCENARIOS, SCENARIOS, TEMPORAL_SCENARIOS
 SELECTORS = ("Leshy", "GrootCV")
 MATCHED_PANELS = ("96", "192")
 PANELS = (*MATCHED_PANELS, "defaults")
+# M03-C panels and the fitted-tree target each one must match.
+GROUP_PANELS = {"groups": 192, "group_defaults": None}
+# Registered in DECISIONS.md for M03-C; the reference is the released 8.1.1 wheel.
+GROUP_SEEDS = tuple(range(200, 220))
+GROUP_ROWS = 2400
+GROUP_REFERENCE = "f2f4ab7246740b9109340789652739fa9cbdf2f30e9602971a1f3c9d505eda2a"
 FAMILIES = {
     "ordinary regression": [
         (s, "regression")
@@ -37,6 +43,15 @@ FAMILIES = {
 }
 R1_COHORTS = sorted(
     (s, task) for cells in FAMILIES.values() for s, task in cells if s in SCENARIOS
+)
+# M03-C gates: scenario, metric, and the bound of candidate minus reference to meet.
+GROUP_GATES = (
+    ("group_singletons", "noise_block_selected", "upper < 0"),
+    ("group_singletons", "false_groups", "upper < 0"),
+    ("group_singletons", "singleton_recall", "lower >= -0.05"),
+    ("group_correlated", "group_recall", "lower >= -0.05"),
+    ("group_singletons", "group_recall", "lower >= -0.05"),
+    ("group_mixed", "group_recall", "lower >= -0.05"),
 )
 R2_LIMITS = {"false_selections": 0.25, "recall": 0.05, "held_out_loss": 0.01}
 
@@ -254,4 +269,84 @@ def evaluate(rows, seeds):
         "panels": panels,
         "retire_boostagroota": retirement(cohorts, seeds, winner),
         "group_power": group_power(cohorts, seeds),
+    }
+
+
+def group_rows(rows, arm):
+    """Label one wheel's rows and record whether each fit kept the noise block."""
+    labelled = []
+    for row in rows:
+        row = {**row, "method": arm}
+        if row["status"] == "ok" and "noise_block" in row["declared_groups"]:
+            block = row["declared_groups"]["noise_block"]
+            row["noise_block_selected"] = int(set(block) <= set(row["selected"]))
+        labelled.append(row)
+    return labelled
+
+
+def group_pairs(cohorts, seeds, panel, scenario):
+    """Pair both wheels on one design, or name the cohorts that cannot be paired."""
+    pairs, missing = paired_rows(
+        cohorts,
+        seeds,
+        [(scenario, "regression"), (scenario, "classification")],
+        (panel, "candidate"),
+        (panel, "reference"),
+        GROUP_PANELS[panel],
+    )
+    # Both wheels must have fitted the same data.
+    for pair in (pair for cell in pairs for pair in cell):
+        left, right = pair
+        if any(
+            left[key] != right[key]
+            for key in ("rows", "train_rows", "declared_groups", "all_features_loss")
+        ):
+            missing.append((panel, scenario, left["task"], "mismatched data"))
+    return ([], sorted(set(missing))) if missing else (pairs, [])
+
+
+def evaluate_groups(candidate, reference, seeds):
+    """Apply the registered M03-C gates to candidate minus reference."""
+    cohorts = collect(
+        [*group_rows(candidate, "candidate"), *group_rows(reference, "reference")]
+    )
+    gates = []
+    for panel in GROUP_PANELS:
+        for scenario, metric, rule in GROUP_GATES:
+            pairs, missing = group_pairs(cohorts, seeds, panel, scenario)
+            # A gate averages both tasks, so neither may lack its metric.
+            missing = missing or sorted(
+                {
+                    (panel, scenario, row["task"], row["method"], f"no {metric}")
+                    for cell in pairs
+                    for pair in cell
+                    for row in pair
+                    if row.get(metric) is None or not np.isfinite(row[metric])
+                }
+            )
+            result = None if missing else paired_interval(pairs, metric)
+            if result is None:
+                outcome = "inconclusive"
+            else:
+                _, low, high = result
+                met = high < 0 if rule == "upper < 0" else low >= -0.05
+                outcome = "met" if met else "not met"
+            gates.append(
+                {
+                    "panel": panel,
+                    "scenario": scenario,
+                    "metric": metric,
+                    "rule": rule,
+                    "interval": result,
+                    "outcome": outcome,
+                    "unmatched": missing,
+                }
+            )
+    # The null design has no gate, but its fits must be complete and on target too.
+    null_complete = not any(
+        group_pairs(cohorts, seeds, panel, "group_null")[1] for panel in GROUP_PANELS
+    )
+    return {
+        "adopt": null_complete and all(gate["outcome"] == "met" for gate in gates),
+        "gates": gates,
     }
