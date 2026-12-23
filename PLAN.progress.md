@@ -605,18 +605,27 @@
      seed list in its input and took a candidate without a wheel digest; the
      shadow column order documented in `1fad967` was wrong. Fixed with tests in
      `03b97d6`.
-  3. On `03b97d6`: two major, both reproduced, neither fixed. Added shadow
+  3. On `03b97d6`: two major, both reproduced. Added shadow
      names can collide with real labels after LightGBM normalizes trailing
      spaces (`ShadowVar4` beside `ShadowVar4 `); 8.1.1 fails the same way with
      `ShadowVar3` in both modes. A missing or off-target matched `group_null`
-     fit does not block `adopt`; the committed run has none. Two corrective
-     cycles are used, so this is escalated to the maintainer.
+     fit did not block `adopt`; the committed run has none. Escalated after two
+     corrective cycles; the maintainer then asked for PR delivery with
+     `oss-pr`, which requires open findings to be handled. Fixed with tests in
+     `48f83d0` (also Leshy and BoostAGroota) and `f395d8d`. No local review
+     covers these two commits; the GitHub reviews on the PR do.
 - M03-C verification on `03b97d6`: `uv lock --check` → 0; Ruff check → 0;
   strict Sphinx → 0; smoke benchmark and its report → 0. Installed-wheel suite
   → 1: three subprocess tests hit their 60-second timeouts while a review ran
   on the same machine. The three pass when rerun alone; no clean full run
   exists on this commit. On `1fad967` the suite → 0 (2,918 passed, 2 skipped,
   12 xfailed). Frozen files unchanged. The CI matrix has not run.
+- M03-C verification on `f395d8d`: `uv lock --check` → 0; Ruff check → 0;
+  installed-wheel suite from a copy without Git metadata → 0 (2,938 passed, 2
+  skipped, 12 xfailed); strict Sphinx → 0; smoke benchmark and report → 0.
+  Frozen files unchanged.
+- M03-C version: unchanged at 8.1.1. M03 is released after this unit merges,
+  and its version is chosen then.
 - M03-C residual risks: recall was at its ceiling in every design, so the
   gates cannot show a loss on weak signals. On group-null, 14 of 40 default
   fits still select a group. Grouped fits take longer.
