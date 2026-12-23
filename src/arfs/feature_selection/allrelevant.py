@@ -1600,6 +1600,8 @@ class BoostAGroota(_SelectorMixin, BaseEstimator):
 def _make_shadow_names(columns, names):
     """Keep generated names distinct from real columns and other shadows."""
     used = set(columns)
+    # LightGBM replaces spaces with underscores before it checks for duplicates.
+    used.update(name.replace(" ", "_") for name in columns if isinstance(name, str))
     shadow_names = []
     for name in names:
         while name in used:

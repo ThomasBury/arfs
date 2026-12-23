@@ -145,6 +145,25 @@ def test_grootcv_trains_on_shadow_columns_in_the_documented_order(monkeypatch):
     assert sources.tolist() == [0, 1, 2, 3, *first, *[0, 2] * 3, *[1, 3] * 7]
 
 
+@pytest.mark.parametrize("groups", [None, {}])
+@pytest.mark.parametrize("label", ["ShadowVar3", "ShadowVar4"])
+def test_grootcv_shadow_names_avoid_labels_lightgbm_rewrites(groups, label):
+    # LightGBM turns spaces into underscores, so "ShadowVar3 " takes "ShadowVar3_".
+    X = pd.DataFrame(
+        np.random.default_rng(7).normal(size=(80, 3)), columns=["a", label, f"{label} "]
+    )
+    selector = GrootCV(
+        objective="l2",
+        n_folds=2,
+        n_iter=1,
+        n_jobs=1,
+        lgbm_params={"num_iterations": 2, "min_data_in_leaf": 5},
+        groups=groups,
+    ).fit(X, X["a"])
+    assert selector.feature_names_in_.tolist() == ["a", label, f"{label} "]
+    assert "a" in selector.selected_features_
+
+
 def test_grootcv_unequal_width_warning_counts_the_shadow_groups():
     rng = np.random.default_rng(7)
     X = pd.DataFrame(rng.normal(size=(80, 3)), columns=["a", "b", "c"])

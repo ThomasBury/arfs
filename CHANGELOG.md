@@ -68,6 +68,10 @@
   names, as without them, so integer labels keep their integer dtype. Selectors
   no longer reject their own names when a label is `NaN`, and these checks, like
   the transformers' column checks, tell a `None` label from a `NaN` one.
+- GrootCV, Leshy and BoostAGroota accept column labels that match a shadow name
+  once LightGBM replaces spaces with underscores, such as `ShadowVar3` beside
+  `ShadowVar3 ` with a trailing space. LightGBM used to raise an error for a
+  duplicate feature name.
 - The test dependencies include Polars, so CI runs the Polars output tests.
 
 # 8.1.1
