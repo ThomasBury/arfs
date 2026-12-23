@@ -560,7 +560,7 @@ def render_groups(candidate_dir, reference_dir):
             "`group_defaults` uses GrootCV's default settings and is not matched."
         ),
         "",
-        f"**{'All gates are met' if result['adopt'] else 'Not every gate is met'}.**",
+        f"**{'All gates are met' if result['adopt'] else 'Adoption is not supported'}.**",
         "",
         (
             "Each interval is candidate minus reference, paired by seed after averaging "

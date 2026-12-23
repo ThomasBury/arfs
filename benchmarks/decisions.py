@@ -342,7 +342,11 @@ def evaluate_groups(candidate, reference, seeds):
                     "unmatched": missing,
                 }
             )
+    # The null design has no gate, but its fits must be complete and on target too.
+    null_complete = not any(
+        group_pairs(cohorts, seeds, panel, "group_null")[1] for panel in GROUP_PANELS
+    )
     return {
-        "adopt": all(gate["outcome"] == "met" for gate in gates),
+        "adopt": null_complete and all(gate["outcome"] == "met" for gate in gates),
         "gates": gates,
     }

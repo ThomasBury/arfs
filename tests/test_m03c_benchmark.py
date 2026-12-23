@@ -245,6 +245,20 @@ def test_a_metric_missing_from_one_task_leaves_its_gate_inconclusive(
     assert sum(gate["outcome"] == "inconclusive" for gate in result["gates"]) == 1
 
 
+@pytest.mark.parametrize("damage", [_drop, _duplicate, _fail, _other_data, _off_target])
+@pytest.mark.parametrize("arm", [0, 1])
+def test_unusable_null_rows_block_adoption(load, arms, damage, arm):
+    index = next(
+        i
+        for i, row in enumerate(arms[arm])
+        if (row["panel"], row["scenario"]) == ("groups", "group_null")
+    )
+    damage(arms[arm], index)
+    result = load("decisions").evaluate_groups(*arms, SEEDS)
+    assert not result["adopt"]
+    assert {gate["outcome"] for gate in result["gates"]} == {"met"}
+
+
 def test_default_panel_is_not_held_to_the_tree_target(load, arms):
     for rows in arms:
         for row in rows:
