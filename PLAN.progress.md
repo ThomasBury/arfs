@@ -186,8 +186,9 @@
 
 ## M03 — GrootCV output order, signals on few rows and group references
 
-- Status: in-progress. M03-A merged in PR #89 (merge commit `04063ab`,
-  2026-12-20), and a follow-up PR fixes its three deferred items. The maintainer approved the revised M03 on 2026-12-20,
+- Status: merged, release pending. M03-A merged in PR #89 (merge commit
+  `04063ab`, 2026-12-20), its three deferred items in PR #90, M03-B in PR #91
+  and M03-C in PR #92 (merge commit `fe8f9c2`, 2026-12-23). The maintainer approved the revised M03 on 2026-12-20,
   with decisions 1 to 4, the three PR units and the five-shadow rule for every width,
   width one included.
 - Risk: high
@@ -632,7 +633,10 @@
 
 ## M04 — Equal-compute mode decision
 
-- Status: pending. Proposed in `PLAN.md`, awaiting maintainer approval.
+- Status: pending. Approved by the maintainer on 2026-12-24. Its
+  dependency, M03, is merged.
+- Decisions: 1 and 2 approved as proposed. The outside-tool part of S2 moves to
+  M05, which has no specification yet.
 - Risk: medium
 - Depends on: M03 merged
 - PR unit: M04
