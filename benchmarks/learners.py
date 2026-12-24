@@ -33,11 +33,20 @@ def parameters(task, seed):
     }
 
 
-def estimator(task, seed, trees):
+def default_parameters(task, seed):
+    """The settings GrootCV passes to LightGBM by default, on one thread."""
+    return {
+        "objective": objective(task),
+        "num_threads": 1,
+        "verbosity": -1,
+        "seed": seed,
+    }
+
+
+def estimator(task, seed, trees, params=None):
     cls = lgb.LGBMClassifier if task == "classification" else lgb.LGBMRegressor
-    return cls(
-        n_estimators=trees, n_jobs=1, random_state=seed, **parameters(task, seed)
-    )
+    params = parameters(task, seed) if params is None else params
+    return cls(n_estimators=trees, n_jobs=1, random_state=seed, **params)
 
 
 def peak_rss_bytes():

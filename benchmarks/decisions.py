@@ -71,6 +71,14 @@ def collect(rows):
     return cohorts
 
 
+def matches_target(row, target):
+    """Accept a tree count near the target, or a shorter fit with nothing undecided."""
+    trees = row.get("trees_fitted", 0)
+    return abs(trees - target) <= target / 21 or (
+        trees < target and row.get("stopped_resolved", False)
+    )
+
+
 def paired_rows(cohorts, seeds, cells, left, right, target=None):
     """Require exactly one successful fit per expected seed before pairing."""
     missing, paired = [], []
@@ -80,7 +88,7 @@ def paired_rows(cohorts, seeds, cells, left, right, target=None):
             key = panel, scenario, task, method
             rows = cohorts.get(key, ())
             budget_ok = target is None or all(
-                abs(row.get("trees_fitted", 0) - target) <= target / 21 for row in rows
+                matches_target(row, target) for row in rows
             )
             if (
                 not budget_ok

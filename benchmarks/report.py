@@ -43,7 +43,7 @@ def comparison_group(method, rows, seed_count, target):
 def render(directory):
     payload = json.loads((directory / "results.json").read_text())
     protocol = payload["protocol"]
-    if protocol["profile"] == "decision":
+    if protocol["profile"] in {"decision", "m04-decision"}:
         return render_decision(directory, payload)
     if protocol["profile"] == "m03-ablation":
         return render_ablation(directory, payload)
@@ -697,6 +697,19 @@ def decision_metrics(rows):
                 )
         else:
             groups[key].append(row)
+    # M02 rows predate this field, and their report must not change.
+    stops = any("stopped_resolved" in row for row in rows)
+    stop_note = (
+        [
+            (
+                "Stopped resolved counts the fits that stopped because every unit was decided. "
+                "Such a fit matches its target with fewer trees."
+            ),
+            "",
+        ]
+        if stops
+        else []
+    )
     lines = [
         "",
         "## Scenario and method results",
@@ -706,8 +719,11 @@ def decision_metrics(rows):
             "Its runtime includes repeated validation scoring. Held-out losses use task-specific units."
         ),
         "",
-        "| Panel | Scenario | Task | Method | Seeds | Exploratory | Feature recall | Group recall | Singleton recall | False features | False groups | Loss | Seconds | Peak MiB | Trees |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        *stop_note,
+        "| Panel | Scenario | Task | Method | Seeds | Exploratory | Feature recall | Group recall | Singleton recall | False features | False groups | Loss | Seconds | Peak MiB | Trees |"
+        + (" Stopped resolved |" if stops else ""),
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+        + (" --- |" if stops else ""),
     ]
     for key, cohort in sorted(groups.items()):
         values = []
@@ -717,6 +733,9 @@ def decision_metrics(rows):
                 row[metric] / scale for row in cohort if row.get(metric) is not None
             ]
             values.append(format_interval(decisions.interval(data) if data else None))
+        if stops:
+            resolved = sum(row.get("stopped_resolved", False) for row in cohort)
+            values.append(f"{resolved}/{len(cohort)}")
         exploratory = "Yes" if any(row.get("exploratory") for row in cohort) else ""
         lines.append(
             "| " + " | ".join([*key, str(len(cohort)), exploratory, *values]) + " |"

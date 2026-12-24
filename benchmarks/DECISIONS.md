@@ -220,3 +220,56 @@ default-settings worker took 31 seconds on average with the candidate and 22
 with 8.1.1, at most 47. Peak worker RSS was at most 281 MiB. The 640
 registered fits should take about 50 minutes with four workers. Runtimes come
 from concurrent workers and are descriptive.
+
+# M04 equal-compute decision registration
+
+This registration follows the approved M04 plan in [PLAN.md](../PLAN.md). It is
+registered before any fit on seeds 300–319. It repeats the M02 decision runs
+above and changes only the matching rule, the learner in the default-settings
+panel and the seeds.
+
+## Run
+
+Run `benchmarks/selection.py --profile m04-decision` from an installed wheel of
+the merged M03 code (`fe8f9c29dc622a8d3f54f1a00cb74f5d2ec65f3f`, wheel SHA-256
+`d5672ba83f7e6f11634a2d5c259d3c485330a199208755f8b56fe341809dfddc`) with the
+locked benchmark and test requirements. Write the output to
+`benchmarks/results/m04-<harness sha>/decision/` and render it with
+`benchmarks/report.py`. Commit the raw results, worker log and both reports.
+
+Use seeds 300–319, 2,400 rows per dataset and every M02 decision panel: 96 and
+192 trees, default settings, fixed groups, individual fits on the
+signal-singleton design, and the grouped permutation comparator.
+
+## Changes from M02
+
+- **Matching.** A fit matches its target when its fitted trees are within
+  `target / 21` of the target, or when it fitted fewer trees and its row has
+  `stopped_resolved` set to true. Leshy sets it when it ends before `max_iter`,
+  which it does only once every unit is confirmed or rejected. Those decisions
+  are final, so the unused trees could not change the selection. Every other
+  selector reports false. Any other shortfall, and any excess beyond the
+  tolerance, stays unmatched.
+- **Default-settings panel.** Leshy's 100-tree learner uses the LightGBM
+  parameters GrootCV passes by default: the task objective, the learner seed,
+  one thread and LightGBM's own values for the rest. GrootCV sets
+  `is_unbalance` only when a class exceeds 80% of an unweighted binary target,
+  which no registered design reaches.
+- **Compute.** Report fitted trees for every fit. Runtime is the time each fit
+  took, so a fit that stops early is charged only for the work it did.
+
+R1, R2, the C6 group power check, the pairing and the bootstrap (2,000 draws,
+RNG seed 42) are unchanged. If a cohort is still unmatched, the decision that
+needs it stays inconclusive and returns to the maintainer. Do not change the
+protocol during the run.
+
+## Pilot and cost
+
+The pilot ran every cell once on development seed 0, 236 workers at three
+concurrent, in 985 seconds. Every matched-panel fit met the rule, 27 of them by
+stopping once resolved. Including startup and scoring, a default-settings
+worker averaged 64 seconds for Leshy and 21 for GrootCV, at most 100. Other
+workers averaged about 5 seconds. Peak worker RSS was at most 269 MiB. The
+4,720 registered fits should take four to six hours. If R1 reaches its runtime
+tiebreaker, serial fits add about ten hours for the default-settings panel and
+about one hour for each matched panel.
