@@ -34,6 +34,9 @@
 
 ## Release details
 
+- Isolation sampling now distinguishes categories such as `1` and `"1"` that
+  have the same text. A category found only in zero-weight rows retains
+  the unseen code `-1` even when its text matches a fitted category.
 - GrootCV keeps its learner defaults. Its docstring, the method chooser and
   the statistical specification now state that LightGBM's default
   `min_data_in_leaf` of 20 rows can hide a signal confined to fewer training

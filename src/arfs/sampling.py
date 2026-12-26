@@ -45,8 +45,9 @@ def sample(df, n=1000, sample_weight=None, method="gower", random_state=None):
         Ignored for ``"isoforest"``.
     sample_weight : pd.Series or np.array, optional
         Positional observation weights for the isolation forest fit only.
-        Zero-weight rows are omitted from its category vocabulary and fit;
-        missing categorical values and unseen score-only categories use code -1.
+        Zero-weight rows are omitted from its category vocabulary and fit.
+        Hashable categories are matched by their original values. Unhashable
+        objects use their text. Missing and unseen categories use code -1.
         Its subset draws and KS screen are unweighted. Gower representatives
         reject row weights; direct gower_matrix has separate feature weights.
     method : str, optional
@@ -122,9 +123,18 @@ def sample(df, n=1000, sample_weight=None, method="gower", random_state=None):
             return df.copy()
         fit_rows = slice(None) if sample_weight is None else sample_weight > 0
         for col in non_num_cols:
-            values = X[col].astype("string")
-            categories = values.iloc[fit_rows].astype("category").cat.categories
-            X[col] = categories.get_indexer(values)
+            values = X[col].astype(object)
+            if X[col].dtype == object:
+                # Preserve the text fallback for unhashable objects such as lists.
+                unhashable = ~values.map(pd.api.types.is_hashable)
+                if unhashable.any():
+                    values.loc[unhashable] = values[unhashable].map(str)
+            observed = values.iloc[fit_rows].dropna().unique()
+            # Sort by text as before, but match the original values (e.g. 1 and "1").
+            categories = pd.Index(
+                sorted(observed, key=str), dtype=object, tupleize_cols=False
+            )
+            X[col] = categories.get_indexer(pd.Index(values, dtype=object))
         idx = isof_find_sample(
             X, sample_weight=sample_weight, random_state=random_state
         )
