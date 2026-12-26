@@ -124,11 +124,10 @@ def sample(df, n=1000, sample_weight=None, method="gower", random_state=None):
         fit_rows = slice(None) if sample_weight is None else sample_weight > 0
         for col in non_num_cols:
             values = X[col].astype(object)
-            if X[col].dtype == object:
-                # Preserve the text fallback for unhashable objects such as lists.
-                unhashable = ~values.map(pd.api.types.is_hashable)
-                if unhashable.any():
-                    values.loc[unhashable] = values[unhashable].map(str)
+            # Extension arrays can also contain unhashable values such as lists.
+            unhashable = ~values.map(pd.api.types.is_hashable)
+            if unhashable.any():
+                values.loc[unhashable] = values[unhashable].map(str)
             observed = values.iloc[fit_rows].dropna().unique()
             # Sort by text as before, but match the original values (e.g. 1 and "1").
             categories = pd.Index(
