@@ -214,6 +214,52 @@ def test_isolation_category_codes_preserve_missingness_and_fit_vocabulary(
     assert_frame_equal(X, before)
 
 
+@pytest.mark.parametrize("dtype", [object, "category"])
+def test_isolation_distinguishes_categories_with_the_same_text(monkeypatch, dtype):
+    X = pd.DataFrame({"c": pd.Series([1, "1", 2, "2", None, 1, "1"], dtype=dtype)})
+    X["lists"] = [["z"], ["a"], ["z"], ["b"], None, ["a"], ["z"]]
+    seen = {}
+
+    def select(encoded, sample_weight, random_state=None):
+        seen["codes"] = encoded
+        return np.arange(len(encoded))
+
+    monkeypatch.setattr(sampling, "isof_find_sample", select)
+    result = sampling.sample(X, sample_weight=[1, 1, 1, 0, 1, 0, 0], method="isoforest")
+    assert_frame_equal(result, X)
+    codes = seen["codes"].c.to_numpy()
+    assert len(set(codes[:3])) == 3
+    assert (codes[:3] >= 0).all()
+    # Only the integer 2 was seen during fitting.
+    assert_array_equal(codes[3:], [-1, -1, codes[0], codes[1]])
+    assert_array_equal(seen["codes"].lists, [1, 0, 1, -1, -1, 0, 1])
+
+
+def test_isolation_handles_unhashable_arrow_values(monkeypatch):
+    pa = pytest.importorskip("pyarrow")
+    X = pd.DataFrame(
+        {
+            "items": pd.Series(
+                [[2], [1], [2], [3], None, [1]],
+                dtype=pd.ArrowDtype(pa.list_(pa.int64())),
+            ),
+            "record": pd.Series(
+                [{"n": 2}, {"n": 1}, {"n": 2}, {"n": 3}, None, {"n": 1}],
+                dtype=pd.ArrowDtype(pa.struct([("n", pa.int64())])),
+            ),
+        }
+    )
+
+    def select(encoded, sample_weight, random_state=None):
+        for col in X:
+            assert_array_equal(encoded[col], [1, 0, 1, -1, -1, 0])
+        return np.arange(len(encoded))
+
+    monkeypatch.setattr(sampling, "isof_find_sample", select)
+    result = sampling.sample(X, sample_weight=[1, 1, 1, 0, 1, 0], method="isoforest")
+    assert_frame_equal(result, X)
+
+
 def test_real_positive_row_scores_ignore_zero_weight_category_vocabulary(monkeypatch):
     X = pd.DataFrame({"c": ["a", "b", "c", "d"]})
     weights = np.array([1, 0, 1, 1])
