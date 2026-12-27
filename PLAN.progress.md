@@ -186,7 +186,7 @@
 
 ## M03 — GrootCV output order, signals on few rows and group references
 
-- Status: merged, release pending. M03-A merged in PR #89 (merge commit
+- Status: merged, release prepared as 9.0.0. M03-A merged in PR #89 (merge commit
   `04063ab`, 2026-12-20), its three deferred items in PR #90, M03-B in PR #91
   and M03-C in PR #92 (merge commit `fe8f9c2`, 2026-12-23). The maintainer approved the revised M03 on 2026-12-20,
   with decisions 1 to 4, the three PR units and the five-shadow rule for every width,
@@ -633,8 +633,10 @@
 
 ## M04 — Equal-compute mode decision
 
-- Status: in PR review. Approved by the maintainer on
-  2026-12-24. Its dependency, M03, is merged.
+- Status: merged in PR #95 (merge commit `7e177df`, 2026-12-27), after the
+  label fix in PR #94. Release prepared as 9.0.0. Approved by the maintainer on
+  2026-12-24. CI and Codex passed on both final heads; CodeRabbit was rate
+  limited there and had reviewed the commits before them.
 - Decisions: 1 and 2 approved as proposed. The outside-tool part of S2 moves to
   M05, which has no specification yet.
 - Risk: medium
@@ -722,7 +724,8 @@
   skipped, 12 xfailed). The third skip comes with a PR #93 test.
 - Strict Sphinx on `0005ab1` → 0. The maintainer asked for delivery with `oss-pr`;
   the label fix has its own PR.
-- Version: unchanged at 8.1.1. It is chosen after the milestone merges.
+- Version: the milestone PRs stayed at 8.1.1. The maintainer approved a 9.0.0
+  release PR for M03 and M04 on 2026-12-27.
 - GitHub review of PR #95 on `2c6a2f3`, CI green. Codex P2: a rerun of the M02
   profile would use M04's early-stop rule. Confirmed with a failing test and
   fixed in `386a8aa`. CodeRabbit minor: commit the comparator rerun separately.

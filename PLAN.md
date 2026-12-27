@@ -1,6 +1,6 @@
 # ARFS plan: reproducible pipelines and a shared shadow engine
 
-Status: **M01 and M02 merged and released in 8.1.1. M03 merged, not yet released. M04 approved on 2026-12-24. M05 needs a specification.**
+Status: **M01 and M02 merged and released in 8.1.1. M03 and M04 merged, release prepared as 9.0.0. M05 needs a specification.**
 Source: maintainer decisions of 2026-12-11, after a Claude redesign proposal and one
 Codex (gpt-6.2-sol, high) review round. Base commit: `8daac1e` (ARFS 7.0.0).
 M03 and M04 were drafted on 2026-12-19 from the M02 decision benchmark and
@@ -832,6 +832,8 @@ These are not milestones until the maintainer approves a specification.
 
 ARFS 8.1.1 publishes M01 and M02 together. PyPI and GitHub were at 6.0.1, so
 it also delivers the unreleased 7.0.0, 8.0.0 and 8.1.0 changes, and its
-release notes direct 6.0.1 users to their Upgrading entries. Each later
+release notes direct 6.0.1 users to their Upgrading entries. ARFS 9.0.0
+publishes M03 and M04. It is a major version because GrootCV's default output
+order and its grouped selections change. Each later
 milestone is released after it merges, with a version chosen under SemVer for
 its public changes.
