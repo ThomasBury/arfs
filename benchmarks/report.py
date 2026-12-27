@@ -219,7 +219,11 @@ def compare_baseline(rows):
 
 def render_decision(directory, payload):
     protocol, rows = payload["protocol"], payload["results"]
-    result = decisions.evaluate(rows, protocol["seeds"])
+    evaluated = rows
+    if protocol["profile"] != "m04-decision":
+        # M02 registered the tree target alone, without M04's early-stop rule.
+        evaluated = [{**row, "stopped_resolved": False} for row in rows]
+    result = decisions.evaluate(evaluated, protocol["seeds"])
     report_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     evaluator_sha = hashlib.sha256(Path(decisions.__file__).read_bytes()).hexdigest()
     result["report_sha256"] = report_sha

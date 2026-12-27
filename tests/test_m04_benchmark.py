@@ -80,6 +80,21 @@ def test_committed_report_regenerates(load, tmp_path):
     assert found == expected
 
 
+def test_m02_profile_keeps_its_registered_matching_rule(load, tmp_path):
+    # A rerun of the M02 profile now records the stop status too.
+    source = ROOT / "benchmarks/results/m02-b5500ee/decision"
+    payload = json.loads((source / "results.json").read_text())
+    for row in payload["results"]:
+        row["stopped_resolved"] = row["method"] == "Leshy"
+    (tmp_path / "results.json").write_text(json.dumps(payload))
+    load("report").render(tmp_path)
+    found, expected = (
+        json.loads((path / "decisions.json").read_text()) for path in (tmp_path, source)
+    )
+    for key in ("panels", "retire_boostagroota", "group_power"):
+        assert found[key] == expected[key]
+
+
 def test_committed_decisions_match_the_documented_outcome():
     decisions = json.loads((DECISION / "decisions.json").read_text())
     winners = {
