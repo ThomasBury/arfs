@@ -44,6 +44,9 @@
   fits. In the 8.1.1 comparison, where Leshy used a different learner on other
   seeds, it recovered that signal in 20 of 20.
   [Equal-compute decision report](benchmarks/results/m04-458fedf/decision/summary.md).
+- Isolation sampling now distinguishes categories such as `1` and `"1"` that
+  have the same text. A category found only in zero-weight rows retains
+  the unseen code `-1` even when its text matches a fitted category.
 - GrootCV keeps its learner defaults. Its docstring, the method chooser and
   the statistical specification now state that LightGBM's default
   `min_data_in_leaf` of 20 rows can hide a signal confined to fewer training
