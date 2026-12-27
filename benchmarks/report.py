@@ -317,7 +317,7 @@ def render_decision(directory, payload):
         lines.extend(["", "## Unmatched or missing cohorts", ""])
         lines.extend(f"- {' / '.join(key)}" for key in sorted(unmatched))
     report_rows = [with_decision_caveats(row) for row in rows]
-    lines.extend(decision_metrics(report_rows))
+    lines.extend(decision_metrics(report_rows, protocol["profile"]))
     lines.extend(decision_exploratory(report_rows))
     lines.extend(null_rates(rows))
     path = directory / "summary.md"
@@ -677,7 +677,7 @@ def with_decision_caveats(row):
     return {**row, "exploratory": [*row.get("exploratory", ()), reason]}
 
 
-def decision_metrics(rows):
+def decision_metrics(rows, profile):
     metrics = (
         "recall",
         "group_recall",
@@ -707,7 +707,11 @@ def decision_metrics(rows):
         [
             (
                 "Stopped resolved counts the fits that stopped because every unit was decided. "
-                "Such a fit matches its target with fewer trees."
+                + (
+                    "Such a fit matches its target with fewer trees."
+                    if profile == "m04-decision"
+                    else "This profile still matches them by tree count alone."
+                )
             ),
             "",
         ]

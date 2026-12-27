@@ -727,6 +727,8 @@
   profile would use M04's early-stop rule. Confirmed with a failing test and
   fixed in `386a8aa`. CodeRabbit minor: commit the comparator rerun separately.
   Done.
+- Second round on `64f1078`, CI green. Codex: no major issues. CodeRabbit minor:
+  the report's early-stop note was wrong for an M02 rerun. Fixed with a test.
 - Residual risks: recall is at its ceiling in most designs. Default-panel
   runtimes come from four concurrent workers and are descriptive. S2 stays
   open until M05 compares outside tools.

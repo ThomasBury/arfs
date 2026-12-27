@@ -101,7 +101,9 @@ def test_m02_profile_keeps_its_registered_matching_rule(load, tmp_path):
     for row in payload["results"]:
         row["stopped_resolved"] = row["method"] == "Leshy"
     (tmp_path / "results.json").write_text(json.dumps(payload))
-    load("report").render(tmp_path)
+    summary = load("report").render(tmp_path).read_text()
+    assert "Such a fit matches its target" not in summary
+    assert "This profile still matches them by tree count alone." in summary
     found, expected = (
         json.loads((path / "decisions.json").read_text()) for path in (tmp_path, source)
     )
