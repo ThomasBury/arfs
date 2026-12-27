@@ -491,7 +491,9 @@ def _with_column_names(measure, columns):
 
 def _measure_named_pair(measure, columns, x, y, **kwargs):
     positions = {columns[x.name]: x.name, columns[y.name]: y.name}
-    x, y = (values.rename(columns[values.name]) for values in (x, y))
+    # Series.rename would call a callable label.
+    x, y = x.copy(deep=False), y.copy(deep=False)
+    x.name, y.name = columns[x.name], columns[y.name]
     result = measure(x=x, y=y, **kwargs)
     # A measure may return both directions of the pair.
     return result.assign(

@@ -336,8 +336,9 @@ def test_custom_measure_receives_column_names(method, n_jobs):
         pd.Index([0, "b", "c"], dtype=object),
         pd.Index([True, False, "c"], dtype=object),
         pd.Index(["a", None, "c"], dtype=object),
+        pd.Index([len, "b", "c"], dtype=object),
     ],
-    ids=["multiindex", "mixed", "boolean", "missing"],
+    ids=["multiindex", "mixed", "boolean", "missing", "callable"],
 )
 def test_collinearity_accepts_any_unique_labels(columns, method, custom):
     seen = []
