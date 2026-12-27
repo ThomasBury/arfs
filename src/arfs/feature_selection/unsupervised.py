@@ -476,8 +476,11 @@ def _most_collinear(association_matrix_abs, threshold):
 
 def _with_column_names(measure, columns):
     """Let a custom measure see column names in a matrix built by position."""
+    # Returned names could not be matched to a missing label, so keep positions.
+    missing = not isinstance(columns, pd.MultiIndex) and columns.hasnans
     if (
-        measure in (weighted_theils_u, correlation_ratio)
+        missing
+        or measure in (weighted_theils_u, correlation_ratio)
         or _builtin_numeric_method(measure) is not None
     ):
         return measure
@@ -487,9 +490,16 @@ def _with_column_names(measure, columns):
 
 
 def _measure_named_pair(measure, columns, x, y, **kwargs):
-    row, col = x.name, y.name
-    result = measure(x=x.rename(columns[row]), y=y.rename(columns[col]), **kwargs)
-    return result.assign(row=row, col=col)
+    positions = {columns[x.name]: x.name, columns[y.name]: y.name}
+    x, y = (values.rename(columns[values.name]) for values in (x, y))
+    result = measure(x=x, y=y, **kwargs)
+    # A measure may return both directions of the pair.
+    return result.assign(
+        **{
+            side: [positions.get(name) for name in result[side]]
+            for side in ("row", "col")
+        }
+    )
 
 
 def _recursive_collinear_elimination(association_matrix, threshold):

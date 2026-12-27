@@ -15,6 +15,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
 
 from arfs import feature_selection as fs
+from arfs.association import cramer_v, cramer_v_matrix
 from arfs.feature_selection.unsupervised import _recursive_collinear_elimination
 
 CLASSES = [
@@ -356,8 +357,21 @@ def test_collinearity_accepts_any_unique_labels(columns, method, custom):
     selector = fs.CollinearityThreshold(method=method, **options).fit(X)
     if custom:
         # A symmetric measure sees each pair once, under the caller's labels.
+        # Positions stand in when a label is missing.
         assert len(seen) == 6
-        assert set(seen) == set(columns)
+        assert set(seen) == (set(range(3)) if None in columns else set(columns))
     # The numeric stand-in finds no association, so it drops nothing.
     dropped = not custom or method == "association"
     assert list(selector.get_support()) == [not dropped, True, True]
+
+
+def test_collinearity_accepts_measures_returning_both_directions():
+    codes = pd.DataFrame(
+        {"a": [0, 1, 1, 0, 1, 0], "b": [0, 1, 1, 0, 1, 1], "c": [0, 0, 1, 1, 0, 1]}
+    )
+    selector = fs.CollinearityThreshold(threshold=0.5, nom_nom_assoc=cramer_v)
+    matrix = selector.fit(codes.astype("category")).assoc_matrix_
+    expected = cramer_v_matrix(codes.astype("category"))
+    for row in expected.itertuples():
+        assert matrix.loc[row.row, row.col] == pytest.approx(row.val)
+    assert_array_equal(matrix, matrix.T)
