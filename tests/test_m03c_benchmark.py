@@ -202,7 +202,14 @@ def _off_target(rows, i):
     rows[i]["trees_fitted"] = 192 + 10
 
 
-@pytest.mark.parametrize("damage", [_drop, _duplicate, _fail, _other_data, _off_target])
+def _stopped_short(rows, i):
+    # M04 accepts a resolved early stop; the M03-C registration does not.
+    rows[i].update(trees_fitted=80, stopped_resolved=True)
+
+
+@pytest.mark.parametrize(
+    "damage", [_drop, _duplicate, _fail, _other_data, _off_target, _stopped_short]
+)
 @pytest.mark.parametrize("arm", [0, 1])
 def test_unusable_rows_leave_their_gates_inconclusive(load, arms, damage, arm):
     rows = arms[arm]
@@ -245,7 +252,9 @@ def test_a_metric_missing_from_one_task_leaves_its_gate_inconclusive(
     assert sum(gate["outcome"] == "inconclusive" for gate in result["gates"]) == 1
 
 
-@pytest.mark.parametrize("damage", [_drop, _duplicate, _fail, _other_data, _off_target])
+@pytest.mark.parametrize(
+    "damage", [_drop, _duplicate, _fail, _other_data, _off_target, _stopped_short]
+)
 @pytest.mark.parametrize("arm", [0, 1])
 def test_unusable_null_rows_block_adoption(load, arms, damage, arm):
     index = next(

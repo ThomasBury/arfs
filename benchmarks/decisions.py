@@ -284,7 +284,8 @@ def group_rows(rows, arm):
     """Label one wheel's rows and record whether each fit kept the noise block."""
     labelled = []
     for row in rows:
-        row = {**row, "method": arm}
+        # M03-C registered the tree target alone, without M04's early-stop rule.
+        row = {**row, "method": arm, "stopped_resolved": False}
         if row["status"] == "ok" and "noise_block" in row["declared_groups"]:
             block = row["declared_groups"]["noise_block"]
             row["noise_block_selected"] = int(set(block) <= set(row["selected"]))
