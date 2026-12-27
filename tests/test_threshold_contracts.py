@@ -307,3 +307,16 @@ def test_real_importance_fit_metadata(frame):
     ).fit(X, 3 * X.z - X.a)
     assert selector.n_features_in_ == 3
     assert_array_equal(selector.get_feature_names_out(), selector.transform(X).columns)
+
+
+@pytest.mark.parametrize("method", ["association", "correlation"])
+def test_custom_measure_receives_column_names(method):
+    def measure(x, y, sample_weight=None, as_frame=False):
+        value = 0.0 if "protected" in (x.name, y.name) else 1.0
+        return pd.DataFrame({"row": [x.name], "col": [y.name], "val": [value]})
+
+    X = pd.DataFrame(
+        np.arange(12.0).reshape(4, 3), columns=["protected", "first", "second"]
+    )
+    selector = fs.CollinearityThreshold(method=method, num_num_assoc=measure).fit(X)
+    assert list(selector.get_feature_names_out()) == ["protected", "second"]
