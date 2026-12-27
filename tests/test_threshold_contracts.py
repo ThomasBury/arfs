@@ -309,14 +309,55 @@ def test_real_importance_fit_metadata(frame):
     assert_array_equal(selector.get_feature_names_out(), selector.transform(X).columns)
 
 
-@pytest.mark.parametrize("method", ["association", "correlation"])
-def test_custom_measure_receives_column_names(method):
-    def measure(x, y, sample_weight=None, as_frame=False):
-        value = 0.0 if "protected" in (x.name, y.name) else 1.0
-        return pd.DataFrame({"row": [x.name], "col": [y.name], "val": [value]})
+def _ignore_protected(x, y, sample_weight=None, as_frame=False):
+    value = 0.0 if "protected" in (x.name, y.name) else 1.0
+    return pd.DataFrame({"row": [x.name], "col": [y.name], "val": [value]})
 
+
+@pytest.mark.parametrize("n_jobs", [1, 2])
+@pytest.mark.parametrize("method", ["association", "correlation"])
+def test_custom_measure_receives_column_names(method, n_jobs):
     X = pd.DataFrame(
         np.arange(12.0).reshape(4, 3), columns=["protected", "first", "second"]
     )
-    selector = fs.CollinearityThreshold(method=method, num_num_assoc=measure).fit(X)
+    selector = fs.CollinearityThreshold(
+        method=method, num_num_assoc=_ignore_protected, n_jobs=n_jobs
+    ).fit(X)
     assert list(selector.get_feature_names_out()) == ["protected", "second"]
+
+
+@pytest.mark.parametrize("custom", [False, True])
+@pytest.mark.parametrize("method", ["association", "correlation"])
+@pytest.mark.parametrize(
+    "columns",
+    [
+        pd.MultiIndex.from_tuples([("a", 0), ("a", 1), ("b", 0)]),
+        pd.Index([0, "b", "c"], dtype=object),
+        pd.Index([True, False, "c"], dtype=object),
+        pd.Index(["a", None, "c"], dtype=object),
+    ],
+    ids=["multiindex", "mixed", "boolean", "missing"],
+)
+def test_collinearity_accepts_any_unique_labels(columns, method, custom):
+    seen = []
+
+    def measure(x, y, sample_weight=None, as_frame=False):
+        seen.extend([x.name, y.name])
+        value = float(x.cat.codes.equals(y.cat.codes)) if x.dtype == "category" else 0.0
+        return pd.DataFrame({"row": [x.name], "col": [y.name], "val": [value]})
+
+    measure.is_symmetric = True
+    values = np.array([0.0, 1.0, 1.0, 0.0, 1.0, 0.0])
+    X = pd.DataFrame({0: values, 1: values, 2: [0.0, 0.0, 1.0, 1.0, 0.0, 1.0]})
+    if method == "association":
+        X = X.astype("category")
+    X.columns = columns
+    options = {"nom_nom_assoc": measure, "num_num_assoc": measure} if custom else {}
+    selector = fs.CollinearityThreshold(method=method, **options).fit(X)
+    if custom:
+        # A symmetric measure sees each pair once, under the caller's labels.
+        assert len(seen) == 6
+        assert set(seen) == set(columns)
+    # The numeric stand-in finds no association, so it drops nothing.
+    dropped = not custom or method == "association"
+    assert list(selector.get_support()) == [not dropped, True, True]
