@@ -633,7 +633,7 @@
 
 ## M04 — Equal-compute mode decision
 
-- Status: implemented locally, review pending. Approved by the maintainer on
+- Status: implemented and reviewed locally, not pushed. Approved by the maintainer on
   2026-12-24. Its dependency, M03, is merged.
 - Decisions: 1 and 2 approved as proposed. The outside-tool part of S2 moves to
   M05, which has no specification yet.
@@ -690,6 +690,31 @@
      trees. No decision uses them.
   3. Minor, the CHANGELOG gave an untested cause for the rare-signal
      difference: confirmed and reworded there, in the method chooser and here.
+- Combined M03 and M04 review on `91d48fa`, base `5c7c3e1`: Codex CLI 0.179.0,
+  read-only, xhigh. The reviewer also regenerated both M02 decision reports
+  byte for byte with the 8.1.1 tools.
+  1. Major, `CollinearityThreshold` passes integer positions instead of column
+     names to custom association measures since PR #90: confirmed against
+     8.1.1. It is a package change outside M04, so it is fixed with a test on
+     the separate branch `fix/collinearity-callback-labels` (`63dbd5d`, from
+     `fe8f9c2`; installed-wheel suite → 0, 2,940 passed, 2 skipped, 12
+     xfailed). Merge it before releasing M03.
+  2. Major, the early-stop rule also reached the M03-C gate: confirmed with
+     failing tests and fixed in `b1537c6`. No committed M03-C result changes.
+  3. Major, the harness accepts another wheel or fewer seeds under the M04
+     profile: rejected. The frozen acceptance tests call this profile's metadata
+     from any installed wheel and render two-seed reports.
+     `tests/test_m04_benchmark.py` pins the wheel, seeds and every cell of the
+     committed run.
+  4. Minor, the committed report shows NA for the comparator's trees: known
+     deviation from A3, described above. The raw rows stay as recorded.
+  5. Minor, 12 strict xfails: they came with new tests in PR #90, cover label
+     failures that 8.1.1 also has, and are recorded there as deferred. M04 adds
+     none. The maintainer decides whether to accept them as an exception.
+- Verification on `b1537c6`: Ruff check → 0; installed-wheel suite → 0 (2,966
+  passed, 2 skipped, 12 xfailed). Strict Sphinx → 0 on `91d48fa`; the docs have
+  not changed since. No independent review covers `b1537c6` or `63dbd5d`.
+- Next action: the maintainer decides on pushing both branches.
 - Residual risks: recall is at its ceiling in most designs. Default-panel
   runtimes come from four concurrent workers and are descriptive. S2 stays
   open until M05 compares outside tools.
