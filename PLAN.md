@@ -1,6 +1,6 @@
 # ARFS plan: reproducible pipelines and a shared shadow engine
 
-Status: **M01 and M02 merged and released in 8.1.1. M03 approved on 2026-12-20 after its plan challenge. M04 proposed, awaiting maintainer approval.**
+Status: **M01 and M02 merged and released in 8.1.1. M03 merged, not yet released. M04 approved on 2026-12-24. M05 needs a specification.**
 Source: maintainer decisions of 2026-12-11, after a Claude redesign proposal and one
 Codex (gpt-6.2-sol, high) review round. Base commit: `8daac1e` (ARFS 7.0.0).
 M03 and M04 were drafted on 2026-12-19 from the M02 decision benchmark and
@@ -710,7 +710,7 @@ release.
 
 ## M04: Equal-compute mode decision
 
-**Proposed, awaiting maintainer approval.** Risk: **medium**. It changes the
+**Approved by the maintainer on 2026-12-24.** Risk: **medium**. It changes the
 benchmark protocol and the documented recommendation. Package code changes
 only if R2 adds the BoostAGroota deprecation that M02 E6 already specifies.
 Depends on: M03 merged. PR unit: M04.
@@ -730,11 +730,14 @@ Depends on: M03 merged. PR unit: M04.
    depth 3, `min_data_in_leaf=3`, 100 trees), while GrootCV used its internal
    LightGBM defaults. The two modes were compared on different learners.
 
-### Decisions for approval
+### Approved decisions
 
 1. A fit that stops early because every unit is decided counts as matched.
 2. In the default-settings panel, Leshy's learner uses the LightGBM parameters
    GrootCV applies by default after M03, keeping 100 trees.
+3. M04 compares ARFS's own methods only. The outside-tool comparison that S2
+   requires, which M03 decision 4 deferred to M04, moves to M05. S2 stays open
+   until M05 is done.
 
 ### Public interface
 
@@ -802,6 +805,16 @@ uv run --locked --group docs python -m sphinx -W --keep-going -b html docs "$m04
 
 An independent review at high effort checks M04, followed by a review of the
 combined M03 and M04 diff and a full-suite run.
+
+---
+
+## M05: Outside-tool comparison
+
+**Not specified. Do not implement.** The maintainer moved this work out of M04
+on 2026-12-24. It covers the part of S2 that asks for current ARFS and outside
+tools at equal compute. Tools stop and spend compute differently, so the
+specification must first define how their compute is matched. It also needs
+acceptance criteria, a risk tier and maintainer approval.
 
 ---
 

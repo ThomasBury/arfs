@@ -59,6 +59,7 @@ from designs import (
 )
 from learners import (
     TREE_BUDGET,
+    default_parameters,
     estimator,
     objective,
     parameters,
@@ -71,6 +72,7 @@ PROFILES = {
     "full": (20, 2400),
     "decision": (20, 2400),
     "m03-ablation": (20, 2400),
+    "m04-decision": (20, 2400),
     "m03-groups": (len(GROUP_SEEDS), GROUP_ROWS),
 }
 # Registered M03-B B1 arms: explicit GrootCV learner overrides on the 8.1.1 wheel.
@@ -81,9 +83,11 @@ ABLATION_ARMS = {
     "leaf3_bin1": {"min_data_in_leaf": 3, "min_data_in_bin": 1},
     "leaf10_bin1": {"min_data_in_leaf": 10, "min_data_in_bin": 1},
 }
-INSTALLED_PROFILES = {"full", "decision", "m03-ablation", "m03-groups"}
+INSTALLED_PROFILES = {"full", "decision", "m03-ablation", "m03-groups", "m04-decision"}
 SMOKE_SCENARIOS = ("null", "signal", "mixed", "poisson")
 DECISION_SEEDS = tuple(range(100, 120))
+M04_SEEDS = tuple(range(300, 320))
+DECISION_PROFILES = {"decision", "m04-decision"}
 LESHY_DECISION_ITERATIONS = 12
 METHODS = (
     "Leshy",
@@ -160,6 +164,14 @@ def decision_cells(seeds=DECISION_SEEDS):
                         }
 
 
+def m04_cells(seeds=M04_SEEDS):
+    """The M02 decision fits on fresh seeds, with one learner in the defaults panel."""
+    for cell in decision_cells(seeds):
+        if cell["panel"] == "defaults":
+            cell["lgbm_params"] = {}
+        yield cell
+
+
 def ablation_cells():
     seeds, rows = PROFILES["m03-ablation"]
     for scenario in SCENARIOS:
@@ -199,6 +211,9 @@ def group_cells():
 def cells(profile):
     if profile == "decision":
         yield from decision_cells()
+        return
+    if profile == "m04-decision":
+        yield from m04_cells()
         return
     if profile == "m03-ablation":
         yield from ablation_cells()
@@ -290,7 +305,10 @@ def numeric_codes(X):
 def decision_selector(method, task, seed, panel, folds, groups, lgbm_params=None):
     if panel == "defaults":
         if method == "Leshy":
-            return Leshy(estimator(task, seed, 100), random_state=seed)
+            learner = None
+            if lgbm_params is not None:
+                learner = {**default_parameters(task, seed), **lgbm_params}
+            return Leshy(estimator(task, seed, 100, learner), random_state=seed)
         return GrootCV(
             objective=objective(task),
             folds=folds,
@@ -440,7 +458,7 @@ def run_cell(cell):
     )
     design = data(task, scenario, seed, cell["rows"])
     panel = cell.get("panel")
-    # Ablation arms use the default-settings panel with explicit learner overrides.
+    # A cell with lgbm_params uses GrootCV's default learner plus those overrides.
     defaults = uses_defaults(cell)
     X, y, weights, _, relevant = design
     train, test, folds = split(task, scenario, seed, design)
@@ -483,11 +501,12 @@ def run_cell(cell):
     )
     with redirect_stdout(sys.stderr):
         if method == "GroupedPermutation":
-            started = perf_counter()
-            ranks = grouped_permutation(
-                task, seed, X_train, y_train, w_train, folds, declared
-            )
-            elapsed = perf_counter() - started
+            with tree_counts() as counts:
+                started = perf_counter()
+                ranks = grouped_permutation(
+                    task, seed, X_train, y_train, w_train, folds, declared
+                )
+                elapsed = perf_counter() - started
             peak = peak_rss_bytes()
             comparisons = {}
             for selector, count in cell["selected_group_counts"].items():
@@ -507,6 +526,8 @@ def run_cell(cell):
                 "ranks": ranks,
                 "wall_seconds": elapsed,
                 "peak_rss_bytes": peak,
+                "trees_fitted": sum(counts),
+                "stopped_resolved": False,
                 "comparisons": comparisons,
                 "exploratory": exploratory,
                 "train_rows": len(train),
@@ -566,6 +587,10 @@ def run_cell(cell):
                 }
                 if panel:
                     measurement["fit_shapes"] = sorted(shapes)
+                    # Leshy ends before its cap only once no unit is undecided.
+                    measurement["stopped_resolved"] = (
+                        method == "Leshy" and fitted.n_iter_ < fitted.max_iter
+                    )
         if measurement.get("status") == "unavailable":
             return {**cell, **measurement}
         selected = measurement["selected"]
@@ -629,9 +654,11 @@ def metadata(profile):
     installed = module.is_relative_to(prefix)
     if profile in INSTALLED_PROFILES and not installed:
         raise ValueError(f"The {profile} benchmark requires an installed ARFS wheel.")
-    seeds = {"decision": DECISION_SEEDS, "m03-groups": GROUP_SEEDS}.get(
-        profile, range(PROFILES[profile][0])
-    )
+    seeds = {
+        "decision": DECISION_SEEDS,
+        "m03-groups": GROUP_SEEDS,
+        "m04-decision": M04_SEEDS,
+    }.get(profile, range(PROFILES[profile][0]))
     protocol = {
         "profile": profile,
         "seeds_per_cell": PROFILES[profile][0],
@@ -674,7 +701,7 @@ def metadata(profile):
                 (HERE / "DECISIONS.md").read_bytes()
             ).hexdigest(),
         )
-    if profile == "decision":
+    if profile in DECISION_PROFILES:
         protocol.update(
             tree_budgets=list(map(int, MATCHED_PANELS)),
             fit_settings={
@@ -691,6 +718,11 @@ def metadata(profile):
                 (HERE / "DECISIONS.md").read_bytes()
             ).hexdigest(),
         )
+    if profile == "m04-decision":
+        protocol["fit_settings"]["defaults"] = {
+            "learner": "GrootCV's default LightGBM parameters",
+            "leshy_trees": 100,
+        }
     return protocol
 
 
@@ -769,7 +801,7 @@ def run(profile, output):
                         checkpoint()
 
         execute(cells(profile))
-        if profile == "decision":
+        if profile in DECISION_PROFILES:
             checkpoint()
             execute(permutation_cells(records))
             checkpoint()

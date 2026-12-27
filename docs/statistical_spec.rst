@@ -135,6 +135,10 @@ block in 16 of 40 fits with fixed groups.
 The recorded singleton-recall result measures recall for the neighboring
 individual signal columns. The false-group counts describe selection of
 noise groups.
+The `equal-compute decision benchmark
+<https://github.com/ThomasBury/arfs/blob/main/benchmarks/results/m04-458fedf/decision/summary.md>`_
+repeated that check with the current group reference on seeds 300–319. Leshy
+and GrootCV both recovered every neighboring signal column, grouped or not.
 
 The `registered group reference comparison
 <https://github.com/ThomasBury/arfs/blob/ecc9dcbd138e40283b77495a90dc4c0fc1e80d2c/benchmarks/results/m03-e1d387b/groups/candidate/summary.md>`_

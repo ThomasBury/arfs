@@ -20,17 +20,20 @@ Choose a method
   a downstream model with all features and show Leshy and BoostAGroota.
   Download the :download:`regression notebook <notebooks/arfs_regression.ipynb>`
   or :download:`classification notebook <notebooks/arfs_classification.ipynb>`
-  from this build. GrootCV was favored under default settings. Some fits
-  missed the registered tree budgets, leaving both tree-budget comparisons
-  inconclusive. The feature-selection recommendation stays with GrootCV.
-  In rare-signal regression under defaults, GrootCV recovered the signal
-  in 0 of 20 fits, compared with 20 of 20 for Leshy.
-  `Decision benchmark report
-  <https://github.com/ThomasBury/arfs/blob/main/benchmarks/results/m02-b5500ee/decision/summary.md>`_.
+  from this build. The recommendation stays with GrootCV, but the benchmark
+  has no overall winner. With default settings and the same LightGBM
+  parameters, both had the same recall. GrootCV kept fewer noise features
+  (0.62 per fit against 0.85 for Leshy) and took less than half the time. At
+  equal tree budgets with the benchmark's shallow trees, Leshy kept fewer
+  (0.26 against 0.59 at 96 trees, 0.31 against 0.64 at 192), with recall within
+  the 0.05 margin.
+  `Equal-compute decision report
+  <https://github.com/ThomasBury/arfs/blob/main/benchmarks/results/m04-458fedf/decision/summary.md>`_.
   GrootCV keeps LightGBM's default ``min_data_in_leaf`` of 20 rows, so it can
-  miss signals confined to fewer training rows per fold. When rare rows
-  matter, set a smaller ``min_data_in_leaf`` in ``lgbm_params``: with 3, GrootCV
-  recovered the rare regression signal in 20 of 20 development fits.
+  miss signals confined to fewer training rows per fold. With that same
+  default, Leshy also missed the rare regression signal in all 20 fits. When
+  rare rows matter, set a smaller ``min_data_in_leaf`` in ``lgbm_params``: with
+  3, GrootCV recovered the rare regression signal in 20 of 20 development fits.
   `Learner ablation report
   <https://github.com/ThomasBury/arfs/blob/512cc625e7a8ad2cb7c075d317682f2f9b28b30c/benchmarks/results/m03-23a0fa9/ablation/summary.md>`_.
 * **Keep a fixed feature budget.** MRMR balances relevance to the target and

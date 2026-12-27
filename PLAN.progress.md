@@ -186,8 +186,9 @@
 
 ## M03 — GrootCV output order, signals on few rows and group references
 
-- Status: in-progress. M03-A merged in PR #89 (merge commit `04063ab`,
-  2026-12-20), and a follow-up PR fixes its three deferred items. The maintainer approved the revised M03 on 2026-12-20,
+- Status: merged, release pending. M03-A merged in PR #89 (merge commit
+  `04063ab`, 2026-12-20), its three deferred items in PR #90, M03-B in PR #91
+  and M03-C in PR #92 (merge commit `fe8f9c2`, 2026-12-23). The maintainer approved the revised M03 on 2026-12-20,
   with decisions 1 to 4, the three PR units and the five-shadow rule for every width,
   width one included.
 - Risk: high
@@ -632,7 +633,102 @@
 
 ## M04 — Equal-compute mode decision
 
-- Status: pending. Proposed in `PLAN.md`, awaiting maintainer approval.
+- Status: in PR review. Approved by the maintainer on
+  2026-12-24. Its dependency, M03, is merged.
+- Decisions: 1 and 2 approved as proposed. The outside-tool part of S2 moves to
+  M05, which has no specification yet.
 - Risk: medium
 - Depends on: M03 merged
 - PR unit: M04
+- Base and branch: `4671744` (local plan approval on top of `fe8f9c2`),
+  `feat/m04-equal-compute`.
+- Host: Claude Code, Opus 5.6. Preflight: API keys unset, Codex CLI 0.179.0 on a
+  ChatGPT sign-in. The base passed `uv lock --check`, Ruff 0.17.0 and the
+  installed-wheel suite (2,938 passed, 2 skipped, 12 xfailed).
+- Frozen acceptance tests: `46c99b8`, `tests/test_m04_acceptance.py`, written by
+  Codex at high effort from the plan. On the base, 15 failed for the missing
+  behavior and 5 preservation cases passed.
+- Registration and harness: `458fedf`, committed before any fit on seeds
+  300–319. The pilot ran development seed 0 only.
+- Run: `selection.py --profile m04-decision` from the wheel built at `fe8f9c2`
+  (SHA-256 `d5672ba83f7e6f11634a2d5c259d3c485330a199208755f8b56fe341809dfddc`),
+  four workers. All 4,720 rows are ok and no cohort is unmatched. In the
+  matched and group panels, 635 Leshy fits match only because they stopped with
+  every unit decided. Evidence is under
+  `benchmarks/results/m04-458fedf/decision/`.
+- R1, Leshy minus GrootCV. At 96 trees: recall 0.007 [−0.005, 0.021], false
+  features −0.324 [−0.411, −0.241], Leshy. At 192 trees: −0.013
+  [−0.024, −0.004] and −0.337 [−0.450, −0.224], Leshy. Defaults: 0 [0, 0] and
+  0.228 [0.109, 0.352], GrootCV. The panels disagree, so the rule retains
+  GrootCV. The serial runtime tiebreaker was not reached.
+- R2: BoostAGroota stays, because R1 has no overall winner. No deprecation and
+  no package change. C6: both selectors pass with 0 [0, 0].
+- A separate script, sharing no code with `decisions.py`, recomputed every
+  interval, the matching and the seed coverage from the raw rows with the same
+  result.
+- Documentation: the method chooser, CHANGELOG, statistical specification and
+  benchmark README give the new result. The README needs no change because the
+  recommendation did not change. Under defaults with the same LightGBM
+  parameters, both selectors recover the rare regression signal in 0 of 20
+  fits. M02 had 20 of 20 for Leshy with another learner on other seeds; no
+  ablation isolates the cause.
+- Verification on `c76a0e3`: `uv lock --check` → 0; Ruff check → 0; build and
+  `uv pip check` → 0; installed-wheel suite from a copy without Git metadata →
+  0 (2,961 passed, 2 skipped, 12 xfailed); strict Sphinx → 0. The wheel built
+  there has the same file contents as the tested one. Frozen files are
+  unchanged; no new skip, xfail, `noqa` or `type: ignore`.
+- Review on `ed6be60`: Codex CLI 0.179.0, read-only, high, reviewer brief plus
+  plan path, milestone and base only. The report is kept outside the repository.
+  1. Major, regenerated M02 reports differ in bytes: rejected. The 8.1.1
+     renderer regenerates `summary.md` and `decisions.json` byte for byte. The
+     current one changes only its own two recorded hashes, as after every
+     harness edit since M02, and the frozen test masks only those.
+  2. Minor, the 160 grouped-permutation rows lack fitted trees and stop status:
+     confirmed. The harness now records both, with a test. The committed rows
+     are raw evidence and stay as they are, so the report shows NA. Rerunning
+     all 160 fits reproduced their ranks and comparisons exactly, each with 192
+     trees. The rerun, from harness `386a8aa` and the registered wheel, is
+     committed under `benchmarks/results/m04-458fedf/comparator/`. No decision
+     uses these rows.
+  3. Minor, the CHANGELOG gave an untested cause for the rare-signal
+     difference: confirmed and reworded there, in the method chooser and here.
+- Combined M03 and M04 review on `91d48fa`, base `5c7c3e1`: Codex CLI 0.179.0,
+  read-only, xhigh. The reviewer also regenerated both M02 decision reports
+  byte for byte with the 8.1.1 tools.
+  1. Major, `CollinearityThreshold` passes integer positions instead of column
+     names to custom association measures since PR #90: confirmed against
+     8.1.1. It is a package change outside M04, so it is fixed with a test on
+     the separate branch `fix/collinearity-callback-labels`, PR #94. Merge it
+     before releasing M03.
+  2. Major, the early-stop rule also reached the M03-C gate: confirmed with
+     failing tests and fixed in `b1537c6`. No committed M03-C result changes.
+  3. Major, the harness accepts another wheel or fewer seeds under the M04
+     profile: rejected. The frozen acceptance tests call this profile's metadata
+     from any installed wheel and render two-seed reports.
+     `tests/test_m04_benchmark.py` pins the wheel, seeds and every cell of the
+     committed run.
+  4. Minor, the committed report shows NA for the comparator's trees: the
+     committed rerun described above supplies them. The raw rows stay as
+     recorded.
+  5. Minor, 12 strict xfails: they came with new tests in PR #90, cover label
+     failures that 8.1.1 also has, and are recorded there as deferred. M04 adds
+     none. The maintainer decides whether to accept them as an exception.
+- Verification on `b1537c6`: Ruff check → 0; installed-wheel suite → 0 (2,966
+  passed, 2 skipped, 12 xfailed). Strict Sphinx → 0 on `91d48fa`; the docs have
+  not changed since. The GitHub reviews cover `b1537c6`.
+- `main` moved to `967a590` (PR #93, isolation sampling). Merged locally in
+  `e40ece6`, keeping both CHANGELOG entries. On that commit: `uv lock --check` →
+  0; Ruff check → 0; suite from a wheel built there → 0 (2,968 passed, 3
+  skipped, 12 xfailed). The third skip comes with a PR #93 test.
+- Strict Sphinx on `0005ab1` → 0. The maintainer asked for delivery with `oss-pr`;
+  the label fix has its own PR.
+- Version: unchanged at 8.1.1. It is chosen after the milestone merges.
+- GitHub review of PR #95 on `2c6a2f3`, CI green. Codex P2: a rerun of the M02
+  profile would use M04's early-stop rule. Confirmed with a failing test and
+  fixed in `386a8aa`. CodeRabbit minor: commit the comparator rerun separately.
+  Done.
+- Second round on `64f1078`, CI green. Codex: no major issues. CodeRabbit minor:
+  the report's early-stop note was wrong for an M02 rerun. Fixed with a test.
+- Residual risks: recall is at its ceiling in most designs. Default-panel
+  runtimes come from four concurrent workers and are descriptive. S2 stays
+  open until M05 compares outside tools.

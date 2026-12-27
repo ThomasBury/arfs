@@ -43,7 +43,7 @@ def comparison_group(method, rows, seed_count, target):
 def render(directory):
     payload = json.loads((directory / "results.json").read_text())
     protocol = payload["protocol"]
-    if protocol["profile"] == "decision":
+    if protocol["profile"] in {"decision", "m04-decision"}:
         return render_decision(directory, payload)
     if protocol["profile"] == "m03-ablation":
         return render_ablation(directory, payload)
@@ -219,7 +219,11 @@ def compare_baseline(rows):
 
 def render_decision(directory, payload):
     protocol, rows = payload["protocol"], payload["results"]
-    result = decisions.evaluate(rows, protocol["seeds"])
+    evaluated = rows
+    if protocol["profile"] != "m04-decision":
+        # M02 registered the tree target alone, without M04's early-stop rule.
+        evaluated = [{**row, "stopped_resolved": False} for row in rows]
+    result = decisions.evaluate(evaluated, protocol["seeds"])
     report_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     evaluator_sha = hashlib.sha256(Path(decisions.__file__).read_bytes()).hexdigest()
     result["report_sha256"] = report_sha
@@ -313,7 +317,7 @@ def render_decision(directory, payload):
         lines.extend(["", "## Unmatched or missing cohorts", ""])
         lines.extend(f"- {' / '.join(key)}" for key in sorted(unmatched))
     report_rows = [with_decision_caveats(row) for row in rows]
-    lines.extend(decision_metrics(report_rows))
+    lines.extend(decision_metrics(report_rows, protocol["profile"]))
     lines.extend(decision_exploratory(report_rows))
     lines.extend(null_rates(rows))
     path = directory / "summary.md"
@@ -673,7 +677,7 @@ def with_decision_caveats(row):
     return {**row, "exploratory": [*row.get("exploratory", ()), reason]}
 
 
-def decision_metrics(rows):
+def decision_metrics(rows, profile):
     metrics = (
         "recall",
         "group_recall",
@@ -697,6 +701,23 @@ def decision_metrics(rows):
                 )
         else:
             groups[key].append(row)
+    # M02 rows predate this field, and their report must not change.
+    stops = any("stopped_resolved" in row for row in rows)
+    stop_note = (
+        [
+            (
+                "Stopped resolved counts the fits that stopped because every unit was decided. "
+                + (
+                    "Such a fit matches its target with fewer trees."
+                    if profile == "m04-decision"
+                    else "This profile still matches them by tree count alone."
+                )
+            ),
+            "",
+        ]
+        if stops
+        else []
+    )
     lines = [
         "",
         "## Scenario and method results",
@@ -706,8 +727,11 @@ def decision_metrics(rows):
             "Its runtime includes repeated validation scoring. Held-out losses use task-specific units."
         ),
         "",
-        "| Panel | Scenario | Task | Method | Seeds | Exploratory | Feature recall | Group recall | Singleton recall | False features | False groups | Loss | Seconds | Peak MiB | Trees |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        *stop_note,
+        "| Panel | Scenario | Task | Method | Seeds | Exploratory | Feature recall | Group recall | Singleton recall | False features | False groups | Loss | Seconds | Peak MiB | Trees |"
+        + (" Stopped resolved |" if stops else ""),
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+        + (" --- |" if stops else ""),
     ]
     for key, cohort in sorted(groups.items()):
         values = []
@@ -717,6 +741,9 @@ def decision_metrics(rows):
                 row[metric] / scale for row in cohort if row.get(metric) is not None
             ]
             values.append(format_interval(decisions.interval(data) if data else None))
+        if stops:
+            resolved = sum(row.get("stopped_resolved", False) for row in cohort)
+            values.append(f"{resolved}/{len(cohort)}")
         exploratory = "Yes" if any(row.get("exploratory") for row in cohort) else ""
         lines.append(
             "| " + " | ".join([*key, str(len(cohort)), exploratory, *values]) + " |"

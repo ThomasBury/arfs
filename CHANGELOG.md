@@ -34,6 +34,16 @@
 
 ## Release details
 
+- GrootCV remains the recommendation for feature selection, and BoostAGroota
+  remains available. A new comparison on fresh seeds counts a Leshy fit that
+  stops once every feature is decided as matched, and gives both selectors the
+  same LightGBM parameters under default settings. No fit missed its tree
+  budget. Leshy kept fewer noise features at equal tree budgets, and GrootCV
+  kept fewer under default settings, so there is no overall winner. Under
+  these default settings, both recovered the rare regression signal in 0 of 20
+  fits. In the 8.1.1 comparison, where Leshy used a different learner on other
+  seeds, it recovered that signal in 20 of 20.
+  [Equal-compute decision report](benchmarks/results/m04-458fedf/decision/summary.md).
 - Isolation sampling now distinguishes categories such as `1` and `"1"` that
   have the same text. A category found only in zero-weight rows retains
   the unseen code `-1` even when its text matches a fitted category.
