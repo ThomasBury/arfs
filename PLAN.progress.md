@@ -687,7 +687,9 @@
      confirmed. The harness now records both, with a test. The committed rows
      are raw evidence and stay as they are, so the report shows NA. Rerunning
      all 160 fits reproduced their ranks and comparisons exactly, each with 192
-     trees. No decision uses them.
+     trees. The rerun, from harness `386a8aa` and the registered wheel, is
+     committed under `benchmarks/results/m04-458fedf/comparator/`. No decision
+     uses these rows.
   3. Minor, the CHANGELOG gave an untested cause for the rare-signal
      difference: confirmed and reworded there, in the method chooser and here.
 - Combined M03 and M04 review on `91d48fa`, base `5c7c3e1`: Codex CLI 0.179.0,
@@ -696,9 +698,8 @@
   1. Major, `CollinearityThreshold` passes integer positions instead of column
      names to custom association measures since PR #90: confirmed against
      8.1.1. It is a package change outside M04, so it is fixed with a test on
-     the separate branch `fix/collinearity-callback-labels` (`63dbd5d`, from
-     `fe8f9c2`; installed-wheel suite → 0, 2,940 passed, 2 skipped, 12
-     xfailed). Merge it before releasing M03.
+     the separate branch `fix/collinearity-callback-labels`, PR #94. Merge it
+     before releasing M03.
   2. Major, the early-stop rule also reached the M03-C gate: confirmed with
      failing tests and fixed in `b1537c6`. No committed M03-C result changes.
   3. Major, the harness accepts another wheel or fewer seeds under the M04
@@ -706,14 +707,15 @@
      from any installed wheel and render two-seed reports.
      `tests/test_m04_benchmark.py` pins the wheel, seeds and every cell of the
      committed run.
-  4. Minor, the committed report shows NA for the comparator's trees: known
-     deviation from A3, described above. The raw rows stay as recorded.
+  4. Minor, the committed report shows NA for the comparator's trees: the
+     committed rerun described above supplies them. The raw rows stay as
+     recorded.
   5. Minor, 12 strict xfails: they came with new tests in PR #90, cover label
      failures that 8.1.1 also has, and are recorded there as deferred. M04 adds
      none. The maintainer decides whether to accept them as an exception.
 - Verification on `b1537c6`: Ruff check → 0; installed-wheel suite → 0 (2,966
   passed, 2 skipped, 12 xfailed). Strict Sphinx → 0 on `91d48fa`; the docs have
-  not changed since. No independent review covers `b1537c6` or `63dbd5d`.
+  not changed since. The GitHub reviews cover `b1537c6`.
 - `main` moved to `967a590` (PR #93, isolation sampling). Merged locally in
   `e40ece6`, keeping both CHANGELOG entries. On that commit: `uv lock --check` →
   0; Ruff check → 0; suite from a wheel built there → 0 (2,968 passed, 3
@@ -721,6 +723,10 @@
 - Strict Sphinx on `0005ab1` → 0. The maintainer asked for delivery with `oss-pr`;
   the label fix has its own PR.
 - Version: unchanged at 8.1.1. It is chosen after the milestone merges.
+- GitHub review of PR #95 on `2c6a2f3`, CI green. Codex P2: a rerun of the M02
+  profile would use M04's early-stop rule. Confirmed with a failing test and
+  fixed in `386a8aa`. CodeRabbit minor: commit the comparator rerun separately.
+  Done.
 - Residual risks: recall is at its ceiling in most designs. Default-panel
   runtimes come from four concurrent workers and are descriptive. S2 stays
   open until M05 compares outside tools.

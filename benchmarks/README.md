@@ -28,7 +28,10 @@ are manual.
 The ``m04-decision`` profile repeats those runs on fresh seeds. It accepts a
 Leshy fit that stops below its tree target once every unit is decided, and
 gives Leshy GrootCV's LightGBM parameters in the default-settings panel. Its
-registration is in the same file.
+registration is in the same file. The grouped-permutation rows in
+`results/m04-458fedf/decision/` lack a tree count. `results/m04-458fedf/comparator/`
+holds a later rerun of those 160 fits from the same wheel: identical results
+at 192 trees each.
 
 For feature-mode equivalence, run `python -I benchmarks/shadow_diagnostics.py
 OUTPUT.json` from each installed wheel with the same locked dependencies and

@@ -58,6 +58,20 @@ def test_comparator_worker_reports_its_trees(load, committed):
     assert next(iter(measured["ranks"])) == next(iter(row["ranks"]))
 
 
+def test_comparator_rerun_adds_trees_to_the_same_results(committed):
+    rerun = json.loads((DECISION.parent / "comparator/results.json").read_text())
+    assert rerun["protocol"]["arfs_build"]["archive_sha256"] == WHEEL
+    original = [
+        row for row in committed["results"] if row["method"] == "GroupedPermutation"
+    ]
+    assert len(original) == 160
+    measured = {"wall_seconds", "peak_rss_bytes"}
+    for row, again in zip(original, rerun["results"], strict=True):
+        assert (again["trees_fitted"], again["stopped_resolved"]) == (192, False)
+        for key in row.keys() - measured:
+            assert again[key] == row[key], key
+
+
 def test_committed_report_regenerates(load, tmp_path):
     shutil.copy(DECISION / "results.json", tmp_path)
     summary = load("report").render(tmp_path)
