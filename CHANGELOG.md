@@ -34,6 +34,16 @@
 
 ## Release details
 
+- GrootCV remains the recommendation for feature selection, and BoostAGroota
+  remains available. A new comparison on fresh seeds counts a Leshy fit that
+  stops once every feature is decided as matched, and gives both selectors the
+  same LightGBM parameters under default settings. No fit missed its tree
+  budget. Leshy kept fewer noise features at equal tree budgets, and GrootCV
+  kept fewer under default settings, so there is no overall winner. The
+  rare-signal advantage reported for Leshy in 8.1.1 came from its learner
+  settings: with GrootCV's, both recovered the rare regression signal in 0 of
+  20 fits.
+  [Equal-compute decision report](benchmarks/results/m04-458fedf/decision/summary.md).
 - GrootCV keeps its learner defaults. Its docstring, the method chooser and
   the statistical specification now state that LightGBM's default
   `min_data_in_leaf` of 20 rows can hide a signal confined to fewer training

@@ -25,6 +25,11 @@ benchmark dependencies and a separate output directory. Generate its report
 with the same ``report.py`` command. The registered full and decision runs
 are manual.
 
+The ``m04-decision`` profile repeats those runs on fresh seeds. It accepts a
+Leshy fit that stops below its tree target once every unit is decided, and
+gives Leshy GrootCV's LightGBM parameters in the default-settings panel. Its
+registration is in the same file.
+
 For feature-mode equivalence, run `python -I benchmarks/shadow_diagnostics.py
 OUTPUT.json` from each installed wheel with the same locked dependencies and
 single-thread settings. Compare the saved captures with

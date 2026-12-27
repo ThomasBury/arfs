@@ -1,0 +1,80 @@
+{
+  "recommendation": "GrootCV",
+  "decisive": false,
+  "panels": {
+    "96": {
+      "status": "decisive",
+      "winner": "Leshy",
+      "intervals": {
+        "recall": [
+          0.007142857142857143,
+          -0.0047619047619047615,
+          0.02142857142857143
+        ],
+        "false_selections": [
+          -0.3239130434782608,
+          -0.4108695652173913,
+          -0.24130434782608695
+        ]
+      }
+    },
+    "192": {
+      "status": "decisive",
+      "winner": "Leshy",
+      "intervals": {
+        "recall": [
+          -0.013095238095238094,
+          -0.023809523809523808,
+          -0.0035714285714285713
+        ],
+        "false_selections": [
+          -0.3369565217391305,
+          -0.45,
+          -0.22391304347826088
+        ]
+      }
+    },
+    "defaults": {
+      "status": "decisive",
+      "winner": "GrootCV",
+      "intervals": {
+        "recall": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "false_selections": [
+          0.22826086956521743,
+          0.10869565217391305,
+          0.3521739130434782
+        ]
+      }
+    }
+  },
+  "retire_boostagroota": {
+    "eligible": false,
+    "reason": "R1 inconclusive"
+  },
+  "group_power": {
+    "Leshy": {
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "passes": true,
+      "unmatched": []
+    },
+    "GrootCV": {
+      "interval": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "passes": true,
+      "unmatched": []
+    }
+  },
+  "report_sha256": "c51c1902679cf8202ac2a620a09264518b0ed3593fb26054f6e431e7b7617c96",
+  "evaluator_sha256": "e74d956ead4e71f150f878143a122eec685cf2bafd40822f6da6d16da222feca"
+}
