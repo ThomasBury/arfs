@@ -714,6 +714,10 @@
 - Verification on `b1537c6`: Ruff check → 0; installed-wheel suite → 0 (2,966
   passed, 2 skipped, 12 xfailed). Strict Sphinx → 0 on `91d48fa`; the docs have
   not changed since. No independent review covers `b1537c6` or `63dbd5d`.
+- `main` moved to `967a590` (PR #93, isolation sampling). Merged locally in
+  `e40ece6`, keeping both CHANGELOG entries. On that commit: `uv lock --check` →
+  0; Ruff check → 0; suite from a wheel built there → 0 (2,968 passed, 3
+  skipped, 12 xfailed). The third skip comes with a PR #93 test.
 - Next action: the maintainer decides on pushing both branches.
 - Residual risks: recall is at its ceiling in most designs. Default-panel
   runtimes come from four concurrent workers and are descriptive. S2 stays
