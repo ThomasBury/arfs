@@ -633,7 +633,7 @@
 
 ## M04 — Equal-compute mode decision
 
-- Status: implemented and reviewed locally, not pushed. Approved by the maintainer on
+- Status: in PR review. Approved by the maintainer on
   2026-12-24. Its dependency, M03, is merged.
 - Decisions: 1 and 2 approved as proposed. The outside-tool part of S2 moves to
   M05, which has no specification yet.
@@ -718,7 +718,9 @@
   `e40ece6`, keeping both CHANGELOG entries. On that commit: `uv lock --check` →
   0; Ruff check → 0; suite from a wheel built there → 0 (2,968 passed, 3
   skipped, 12 xfailed). The third skip comes with a PR #93 test.
-- Next action: the maintainer decides on pushing both branches.
+- Strict Sphinx on `0005ab1` → 0. The maintainer asked for delivery with `oss-pr`;
+  the label fix has its own PR.
+- Version: unchanged at 8.1.1. It is chosen after the milestone merges.
 - Residual risks: recall is at its ceiling in most designs. Default-panel
   runtimes come from four concurrent workers and are descriptive. S2 stays
   open until M05 compares outside tools.
