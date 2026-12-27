@@ -668,14 +668,28 @@
   result.
 - Documentation: the method chooser, CHANGELOG, statistical specification and
   benchmark README give the new result. The README needs no change because the
-  recommendation did not change. The earlier 20 of 20 against 0 of 20
-  rare-regression contrast came from the learners: with the same parameters,
-  both selectors score 0 of 20 under defaults.
+  recommendation did not change. Under defaults with the same LightGBM
+  parameters, both selectors recover the rare regression signal in 0 of 20
+  fits. M02 had 20 of 20 for Leshy with another learner on other seeds; no
+  ablation isolates the cause.
 - Verification on `c76a0e3`: `uv lock --check` → 0; Ruff check → 0; build and
   `uv pip check` → 0; installed-wheel suite from a copy without Git metadata →
   0 (2,961 passed, 2 skipped, 12 xfailed); strict Sphinx → 0. The wheel built
   there has the same file contents as the tested one. Frozen files are
   unchanged; no new skip, xfail, `noqa` or `type: ignore`.
+- Review on `ed6be60`: Codex CLI 0.179.0, read-only, high, reviewer brief plus
+  plan path, milestone and base only. The report is kept outside the repository.
+  1. Major, regenerated M02 reports differ in bytes: rejected. The 8.1.1
+     renderer regenerates `summary.md` and `decisions.json` byte for byte. The
+     current one changes only its own two recorded hashes, as after every
+     harness edit since M02, and the frozen test masks only those.
+  2. Minor, the 160 grouped-permutation rows lack fitted trees and stop status:
+     confirmed. The harness now records both, with a test. The committed rows
+     are raw evidence and stay as they are, so the report shows NA. Rerunning
+     all 160 fits reproduced their ranks and comparisons exactly, each with 192
+     trees. No decision uses them.
+  3. Minor, the CHANGELOG gave an untested cause for the rare-signal
+     difference: confirmed and reworded there, in the method chooser and here.
 - Residual risks: recall is at its ceiling in most designs. Default-panel
   runtimes come from four concurrent workers and are descriptive. S2 stays
   open until M05 compares outside tools.

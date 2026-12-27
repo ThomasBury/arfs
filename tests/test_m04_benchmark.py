@@ -45,6 +45,19 @@ def test_committed_run_is_the_registered_one(load, committed):
     assert {row["status"] for row in rows} == {"ok"}
 
 
+def test_comparator_worker_reports_its_trees(load, committed):
+    # The committed comparator rows predate these two fields.
+    row = next(
+        row for row in committed["results"] if row["method"] == "GroupedPermutation"
+    )
+    keys = ("panel", "scenario", "task", "seed", "method", "rows")
+    cell = {key: row[key] for key in (*keys, "selected_group_counts")}
+    measured = load("selection").run_cell(cell)
+    assert measured["trees_fitted"] == 192
+    assert measured["stopped_resolved"] is False
+    assert next(iter(measured["ranks"])) == next(iter(row["ranks"]))
+
+
 def test_committed_report_regenerates(load, tmp_path):
     shutil.copy(DECISION / "results.json", tmp_path)
     summary = load("report").render(tmp_path)

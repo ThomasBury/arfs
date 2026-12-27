@@ -30,10 +30,10 @@ Choose a method
   `Equal-compute decision report
   <https://github.com/ThomasBury/arfs/blob/main/benchmarks/results/m04-458fedf/decision/summary.md>`_.
   GrootCV keeps LightGBM's default ``min_data_in_leaf`` of 20 rows, so it can
-  miss signals confined to fewer training rows per fold. Leshy misses them too
-  when its learner uses that default. When rare rows matter, set a smaller
-  ``min_data_in_leaf`` in ``lgbm_params``: with 3, GrootCV recovered the rare
-  regression signal in 20 of 20 development fits.
+  miss signals confined to fewer training rows per fold. With that same
+  default, Leshy also missed the rare regression signal in all 20 fits. When
+  rare rows matter, set a smaller ``min_data_in_leaf`` in ``lgbm_params``: with
+  3, GrootCV recovered the rare regression signal in 20 of 20 development fits.
   `Learner ablation report
   <https://github.com/ThomasBury/arfs/blob/512cc625e7a8ad2cb7c075d317682f2f9b28b30c/benchmarks/results/m03-23a0fa9/ablation/summary.md>`_.
 * **Keep a fixed feature budget.** MRMR balances relevance to the target and

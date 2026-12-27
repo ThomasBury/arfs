@@ -39,10 +39,10 @@
   stops once every feature is decided as matched, and gives both selectors the
   same LightGBM parameters under default settings. No fit missed its tree
   budget. Leshy kept fewer noise features at equal tree budgets, and GrootCV
-  kept fewer under default settings, so there is no overall winner. The
-  rare-signal advantage reported for Leshy in 8.1.1 came from its learner
-  settings: with GrootCV's, both recovered the rare regression signal in 0 of
-  20 fits.
+  kept fewer under default settings, so there is no overall winner. Under
+  these default settings, both recovered the rare regression signal in 0 of 20
+  fits. In the 8.1.1 comparison, where Leshy used a different learner on other
+  seeds, it recovered that signal in 20 of 20.
   [Equal-compute decision report](benchmarks/results/m04-458fedf/decision/summary.md).
 - GrootCV keeps its learner defaults. Its docstring, the method chooser and
   the statistical specification now state that LightGBM's default

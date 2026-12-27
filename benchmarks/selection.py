@@ -501,11 +501,12 @@ def run_cell(cell):
     )
     with redirect_stdout(sys.stderr):
         if method == "GroupedPermutation":
-            started = perf_counter()
-            ranks = grouped_permutation(
-                task, seed, X_train, y_train, w_train, folds, declared
-            )
-            elapsed = perf_counter() - started
+            with tree_counts() as counts:
+                started = perf_counter()
+                ranks = grouped_permutation(
+                    task, seed, X_train, y_train, w_train, folds, declared
+                )
+                elapsed = perf_counter() - started
             peak = peak_rss_bytes()
             comparisons = {}
             for selector, count in cell["selected_group_counts"].items():
@@ -525,6 +526,8 @@ def run_cell(cell):
                 "ranks": ranks,
                 "wall_seconds": elapsed,
                 "peak_rss_bytes": peak,
+                "trees_fitted": sum(counts),
+                "stopped_resolved": False,
                 "comparisons": comparisons,
                 "exploratory": exploratory,
                 "train_rows": len(train),
