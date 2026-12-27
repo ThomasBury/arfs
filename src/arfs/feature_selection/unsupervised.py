@@ -10,6 +10,7 @@ Module Structure:
 - ``CollinearityThreshold`` child of the ``BaseThresholdSelector``, filter out collinear columns
 """
 
+from functools import partial
 from numbers import Integral, Real
 
 import numpy as np
@@ -18,6 +19,7 @@ from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_is_fitted
 
 from ..association import (
+    _builtin_numeric_method,
     association_matrix,
     correlation_ratio,
     plot_association_matrix,
@@ -375,9 +377,9 @@ class CollinearityThreshold(_SelectorMixin, BaseEstimator):
             X=X,
             sample_weight=sample_weight,
             n_jobs=self.n_jobs,
-            nom_nom_assoc=self.nom_nom_assoc,
-            num_num_assoc=self.num_num_assoc,
-            nom_num_assoc=self.nom_num_assoc,
+            nom_nom_assoc=_with_column_names(self.nom_nom_assoc, columns),
+            num_num_assoc=_with_column_names(self.num_num_assoc, columns),
+            nom_num_assoc=_with_column_names(self.nom_num_assoc, columns),
         )
         matrix = (
             pd.DataFrame(0.0, index=positions, columns=positions)
@@ -470,6 +472,36 @@ def _most_collinear(association_matrix_abs, threshold):
     # not necessarily but avoids exceeding 1
     most_collinear_series /= 2
     return most_collinear_series.idxmax(), to_drop
+
+
+def _with_column_names(measure, columns):
+    """Let a custom measure see column names in a matrix built by position."""
+    # Returned names could not be matched to a missing label, so keep positions.
+    missing = not isinstance(columns, pd.MultiIndex) and columns.hasnans
+    if (
+        missing
+        or measure in (weighted_theils_u, correlation_ratio)
+        or _builtin_numeric_method(measure) is not None
+    ):
+        return measure
+    named = partial(_measure_named_pair, measure, columns)
+    named.is_symmetric = getattr(measure, "is_symmetric", False)
+    return named
+
+
+def _measure_named_pair(measure, columns, x, y, **kwargs):
+    positions = {columns[x.name]: x.name, columns[y.name]: y.name}
+    # Series.rename would call a callable label.
+    x, y = x.copy(deep=False), y.copy(deep=False)
+    x.name, y.name = columns[x.name], columns[y.name]
+    result = measure(x=x, y=y, **kwargs)
+    # A measure may return both directions of the pair.
+    return result.assign(
+        **{
+            side: [positions.get(name) for name in result[side]]
+            for side in ("row", "col")
+        }
+    )
 
 
 def _recursive_collinear_elimination(association_matrix, threshold):
