@@ -633,10 +633,49 @@
 
 ## M04 — Equal-compute mode decision
 
-- Status: pending. Approved by the maintainer on 2026-12-24. Its
-  dependency, M03, is merged.
+- Status: implemented locally, review pending. Approved by the maintainer on
+  2026-12-24. Its dependency, M03, is merged.
 - Decisions: 1 and 2 approved as proposed. The outside-tool part of S2 moves to
   M05, which has no specification yet.
 - Risk: medium
 - Depends on: M03 merged
 - PR unit: M04
+- Base and branch: `4671744` (local plan approval on top of `fe8f9c2`),
+  `feat/m04-equal-compute`.
+- Host: Claude Code, Opus 5.6. Preflight: API keys unset, Codex CLI 0.179.0 on a
+  ChatGPT sign-in. The base passed `uv lock --check`, Ruff 0.17.0 and the
+  installed-wheel suite (2,938 passed, 2 skipped, 12 xfailed).
+- Frozen acceptance tests: `46c99b8`, `tests/test_m04_acceptance.py`, written by
+  Codex at high effort from the plan. On the base, 15 failed for the missing
+  behavior and 5 preservation cases passed.
+- Registration and harness: `458fedf`, committed before any fit on seeds
+  300–319. The pilot ran development seed 0 only.
+- Run: `selection.py --profile m04-decision` from the wheel built at `fe8f9c2`
+  (SHA-256 `d5672ba83f7e6f11634a2d5c259d3c485330a199208755f8b56fe341809dfddc`),
+  four workers. All 4,720 rows are ok and no cohort is unmatched. In the
+  matched and group panels, 635 Leshy fits match only because they stopped with
+  every unit decided. Evidence is under
+  `benchmarks/results/m04-458fedf/decision/`.
+- R1, Leshy minus GrootCV. At 96 trees: recall 0.007 [−0.005, 0.021], false
+  features −0.324 [−0.411, −0.241], Leshy. At 192 trees: −0.013
+  [−0.024, −0.004] and −0.337 [−0.450, −0.224], Leshy. Defaults: 0 [0, 0] and
+  0.228 [0.109, 0.352], GrootCV. The panels disagree, so the rule retains
+  GrootCV. The serial runtime tiebreaker was not reached.
+- R2: BoostAGroota stays, because R1 has no overall winner. No deprecation and
+  no package change. C6: both selectors pass with 0 [0, 0].
+- A separate script, sharing no code with `decisions.py`, recomputed every
+  interval, the matching and the seed coverage from the raw rows with the same
+  result.
+- Documentation: the method chooser, CHANGELOG, statistical specification and
+  benchmark README give the new result. The README needs no change because the
+  recommendation did not change. The earlier 20 of 20 against 0 of 20
+  rare-regression contrast came from the learners: with the same parameters,
+  both selectors score 0 of 20 under defaults.
+- Verification on `c76a0e3`: `uv lock --check` → 0; Ruff check → 0; build and
+  `uv pip check` → 0; installed-wheel suite from a copy without Git metadata →
+  0 (2,961 passed, 2 skipped, 12 xfailed); strict Sphinx → 0. The wheel built
+  there has the same file contents as the tested one. Frozen files are
+  unchanged; no new skip, xfail, `noqa` or `type: ignore`.
+- Residual risks: recall is at its ceiling in most designs. Default-panel
+  runtimes come from four concurrent workers and are descriptive. S2 stays
+  open until M05 compares outside tools.
