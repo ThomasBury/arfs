@@ -1,8 +1,8 @@
 # Changes
 
-# Unreleased
+# 9.0.0
 
-## Upgrading
+## Upgrading to 9.0
 
 - GrootCV's default feature-mode `transform` returns the selected columns in
   fitted input order, the order of `get_support()` and
