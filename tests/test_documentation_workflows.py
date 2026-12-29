@@ -197,7 +197,11 @@ def test_saved_notebook_outputs_have_no_errors_or_local_paths():
             for output in entry.get("outputs", []):
                 assert output["output_type"] != "error", path
                 text = {k: v for k, v in output.get("data", {}).items() if "image" not in k}
-                assert not local_path.search(json.dumps([output.get("text"), text])), path
+                # A URL can contain /home/ without being a local path.
+                text = re.sub(
+                    r"https?://[^\s\"\\]+", "", json.dumps([output.get("text"), text])
+                )
+                assert not local_path.search(text), path
 
 
 def run_tagged(notebook, tags, namespace=None):
