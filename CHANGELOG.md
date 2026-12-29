@@ -1,5 +1,14 @@
 # Changes
 
+# Unreleased
+
+- `CollinearityThreshold` accepts a `functools.partial` of a symmetric measure,
+  such as `partial(weighted_corr, method="pearson")` or `partial(cramer_v)`. It
+  used to raise "Index contains duplicate entries, cannot reshape", because the
+  partial hid the measure's `is_symmetric` marker and each pair was computed
+  twice. `association_matrix` no longer repeats those pairs in its rows. A
+  partial that sets its own `is_symmetric` keeps that value.
+
 # 9.0.0
 
 ## Upgrading to 9.0

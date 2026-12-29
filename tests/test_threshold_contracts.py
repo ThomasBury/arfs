@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -15,7 +16,14 @@ from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
 
 from arfs import feature_selection as fs
-from arfs.association import cramer_v, cramer_v_matrix
+from arfs.association import (
+    association_matrix,
+    cramer_v,
+    cramer_v_matrix,
+    wcorr_matrix,
+    weighted_corr,
+    xy_to_matrix,
+)
 from arfs.feature_selection.unsupervised import _recursive_collinear_elimination
 
 CLASSES = [
@@ -376,3 +384,49 @@ def test_collinearity_accepts_measures_returning_both_directions():
     for row in expected.itertuples():
         assert matrix.loc[row.row, row.col] == pytest.approx(row.val)
     assert_array_equal(matrix, matrix.T)
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+def test_collinearity_accepts_a_pearson_partial(weighted):
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(60, 3)), columns=list("abc"))
+    X["d"] = X["a"] ** 3
+    weights = rng.uniform(0.5, 2, size=60) if weighted else None
+    pearson = partial(weighted_corr, method="pearson")
+    selector = fs.CollinearityThreshold(num_num_assoc=pearson)
+    matrix = selector.fit(X, sample_weight=weights).assoc_matrix_
+    expected = xy_to_matrix(wcorr_matrix(X, weights, method="pearson"))
+    assert_frame_equal(matrix, expected, check_names=False)
+
+
+def test_partial_measure_keeps_the_symmetry_of_the_wrapped_measure():
+    codes = pd.DataFrame(
+        {"a": [0, 1, 1, 0, 1, 0], "b": [0, 1, 1, 0, 1, 1], "c": [0, 0, 1, 1, 0, 1]}
+    ).astype("category")
+    inner = partial(cramer_v)
+    inner.label = "attributes stop partial from flattening"
+    for measure in (partial(cramer_v), partial(inner, as_frame=True)):
+        selector = fs.CollinearityThreshold(threshold=0.5, nom_nom_assoc=measure)
+        reference = fs.CollinearityThreshold(threshold=0.5, nom_nom_assoc=cramer_v)
+        assert_frame_equal(
+            selector.fit(codes).assoc_matrix_, reference.fit(codes).assoc_matrix_
+        )
+        assert_frame_equal(
+            association_matrix(codes, nom_nom_assoc=measure),
+            association_matrix(codes, nom_nom_assoc=cramer_v),
+        )
+
+
+def test_partial_measure_can_override_symmetry():
+    calls = []
+
+    def measure(x, y, sample_weight=None, as_frame=False, value=0.0):
+        calls.append((x.name, y.name))
+        return pd.DataFrame({"row": [x.name], "col": [y.name], "val": [value]})
+
+    measure.is_symmetric = True
+    directional = partial(measure, value=0.5)
+    directional.is_symmetric = False
+    X = pd.DataFrame({"a": [0.0, 1.0, 2.0], "b": [2.0, 0.0, 1.0]})
+    fs.CollinearityThreshold(num_num_assoc=directional).fit(X)
+    assert calls == [("a", "b"), ("b", "a")]

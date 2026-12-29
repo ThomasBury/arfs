@@ -20,6 +20,7 @@ from sklearn.utils.validation import check_is_fitted
 
 from ..association import (
     _builtin_numeric_method,
+    _is_symmetric,
     association_matrix,
     correlation_ratio,
     plot_association_matrix,
@@ -485,7 +486,7 @@ def _with_column_names(measure, columns):
     ):
         return measure
     named = partial(_measure_named_pair, measure, columns)
-    named.is_symmetric = getattr(measure, "is_symmetric", False)
+    named.is_symmetric = _is_symmetric(measure)
     return named
 
 
