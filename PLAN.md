@@ -1,6 +1,6 @@
 # ARFS plan: reproducible pipelines and a shared shadow engine
 
-Status: **M01 and M02 merged and released in 8.1.1. M03 and M04 merged, release prepared as 9.0.0. M05 needs a specification.**
+Status: **M01 and M02 merged and released in 8.1.1. M03 and M04 merged and released in 9.0.0. M05 needs a specification.**
 Source: maintainer decisions of 2026-12-11, after a Claude redesign proposal and one
 Codex (gpt-6.2-sol, high) review round. Base commit: `8daac1e` (ARFS 7.0.0).
 M03 and M04 were drafted on 2026-12-19 from the M02 decision benchmark and
