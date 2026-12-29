@@ -186,6 +186,16 @@ def test_readme_and_documentation_local_links_exist():
                         assert (path.parent / unquote(target)).is_file(), (path, target)
 
 
+def test_saved_notebook_outputs_have_no_errors_or_local_paths():
+    local_path = re.compile(r"(?:/home|/Users|/tmp|/root)/|[A-Za-z]:\\\\Users")
+    for path in (DOCS / "notebooks").glob("*.ipynb"):
+        for entry in json.loads(path.read_text())["cells"]:
+            for output in entry.get("outputs", []):
+                assert output["output_type"] != "error", path
+                text = {k: v for k, v in output.get("data", {}).items() if "image" not in k}
+                assert not local_path.search(json.dumps([output.get("text"), text])), path
+
+
 def run_tagged(notebook, tags, namespace=None):
     """Run the named computational cells without executing figures or a kernel."""
     namespace = {} if namespace is None else namespace

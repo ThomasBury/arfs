@@ -4,8 +4,10 @@ ARFS feature selection
 ARFS provides feature selection and preprocessing for pandas data. Start with
 the `offline GrootCV example <https://github.com/ThomasBury/arfs#first-fit-with-grootcv>`_
 to fit a selector and reuse it on held-out rows. See
-`Upgrading to 5.0 <https://github.com/ThomasBury/arfs/blob/main/CHANGELOG.md#upgrading-to-50>`_
-for migration steps.
+`Upgrading to 9.0 <https://github.com/ThomasBury/arfs/blob/main/CHANGELOG.md#upgrading-to-90>`_
+for migration steps. If you are coming from 6.0.1, also read
+`Upgrading to 7.0 <https://github.com/ThomasBury/arfs/blob/main/CHANGELOG.md#upgrading-to-70>`_ and
+`Upgrading to 8.0 <https://github.com/ThomasBury/arfs/blob/main/CHANGELOG.md#upgrading-to-80>`_.
 
 Choose a method
 ---------------

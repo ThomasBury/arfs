@@ -30,6 +30,8 @@ outputs in ``docs/notebooks``.
      --output-dir docs/_build/notebooks docs/notebooks/*.ipynb
 
 The default run uses local fixtures and skips the optional Titanic example.
+The ``Notebooks`` workflow runs every notebook this way on each push and pull
+request, and fails if one of them does.
 The association notebook ends with a reference for trying PPS separately.
 
 Run classification again with OpenML enabled to refresh its saved Titanic
@@ -46,6 +48,8 @@ Scikit-learn can reuse its local cache on later runs.
 
 Check that the review copy shows five Titanic splits before updating the
 classification notebook. Use that enabled run for the saved outputs.
+Before saving outputs, shorten local paths in warning text to file names and
+leave out progress-bar widgets.
 For a first-fit smoke test outside the checkout, install ARFS with
 ``python -m pip install arfs`` in a fresh Python 3.12 environment and run the
 tutorial through its first fit.

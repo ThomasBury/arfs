@@ -8,6 +8,9 @@
   partial hid the measure's `is_symmetric` marker and each pair was computed
   twice. `association_matrix` no longer repeats those pairs in its rows. A
   partial that sets its own `is_symmetric` keeps that value.
+- The tutorials, their saved outputs and the upgrade links match the released
+  package. The MRMR comparison explains why MRMR can pick a near-copy over a
+  weak signal. CI now runs every notebook from start to finish.
 
 # 9.0.0
 
