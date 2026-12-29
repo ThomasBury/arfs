@@ -101,6 +101,13 @@ def asymmetric_function(func):
     return func
 
 
+def _is_symmetric(func):
+    # functools.partial hides the attributes of the function it wraps.
+    while isinstance(func, partial) and not hasattr(func, "is_symmetric"):
+        func = func.func
+    return getattr(func, "is_symmetric", False)
+
+
 def create_col_combinations(func, selected_cols):
     """
     Create column combinations or permutations based on the symmetry of the function.
@@ -112,6 +119,8 @@ def create_col_combinations(func, selected_cols):
     ----------
     func : callable
         The function to check for symmetry. Should be decorated with `@symmetric_function`.
+        A `functools.partial` has the symmetry of the function it wraps, unless
+        it sets its own `is_symmetric`.
     selected_cols : list
         The columns to be combined or permuted.
 
@@ -123,7 +132,7 @@ def create_col_combinations(func, selected_cols):
         otherwise, permutations are returned.
     """
 
-    if getattr(func, "is_symmetric", False):
+    if _is_symmetric(func):
         # If the function is symmetric, use combinations
         return list(combinations(selected_cols, 2)) if selected_cols else []
     else:
