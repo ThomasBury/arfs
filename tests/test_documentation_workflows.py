@@ -187,7 +187,11 @@ def test_readme_and_documentation_local_links_exist():
 
 
 def test_saved_notebook_outputs_have_no_errors_or_local_paths():
-    local_path = re.compile(r"(?:/home|/Users|/tmp|/root)/|[A-Za-z]:\\\\Users")
+    local_path = re.compile(
+        r"(?:/home|/Users|/tmp|/var/folders|/root)/|[A-Za-z]:\\\\Users"
+    )
+    for prefix in ["/tmp", "/var/folders/ab/T", "/private/var/folders/ab/T"]:
+        assert local_path.search(f"{prefix}/ipykernel_1/2.py:8: UserWarning")
     for path in (DOCS / "notebooks").glob("*.ipynb"):
         for entry in json.loads(path.read_text())["cells"]:
             for output in entry.get("outputs", []):
