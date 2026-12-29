@@ -1,0 +1,36 @@
+name: Notebooks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  notebooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ARFS_RUN_TITANIC: "0"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.12.15"
+          python-version: "3.12"
+      - name: Install the locked docs dependencies
+        run: |
+          uv sync --python 3.12 --locked --group docs
+          uv run --no-sync python -m ipykernel install --prefix "$RUNNER_TEMP/kernels" --name arfs-docs
+      - name: Run every notebook from start to finish
+        run: |
+          export JUPYTER_PATH="$RUNNER_TEMP/kernels/share/jupyter"
+          # xargs exits with 123 if any notebook fails, after trying all of them.
+          printf '%s\0' docs/notebooks/*.ipynb | xargs -0 -P 4 -I{} sh -c '
+            if uv run --no-sync python -m nbconvert --to notebook --execute \
+              --ExecutePreprocessor.kernel_name=arfs-docs --ExecutePreprocessor.timeout=120 \
+              --output-dir "$RUNNER_TEMP/notebooks" "$1"
+            then echo "PASSED $1"
+            else echo "FAILED $1"; exit 1
+            fi' sh {}
