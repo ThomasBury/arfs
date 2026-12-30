@@ -186,6 +186,43 @@ def test_readme_and_documentation_local_links_exist():
                         assert (path.parent / unquote(target)).is_file(), (path, target)
 
 
+# An absolute POSIX or Windows path. The lookbehinds skip URL and relative paths.
+LOCAL_PATH = re.compile(
+    r"(?<![\w.:/~-])/[\w.@~-]+/[\w.@~-]|file:///|(?<!\w)[A-Za-z]:[\\/]"
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "is_local"),
+    [
+        ("/home/me/a.py:3: UserWarning", True),
+        ("first line\n/tmp/ipykernel_1/2.py:8: UserWarning", True),
+        ("/private/var/folders/ab/T/ipykernel_1/2.py:8: UserWarning", True),
+        ("/opt/venv/lib/python3.12/site-packages/example.py", True),
+        (r"C:\Users\alice\test.py", True),
+        (repr(r"C:\Users\alice\test.py"), True),
+        ("<a href='https://example.org'>/home/alice/report.html</a>", True),
+        ("https://example.org/home/documentation", False),
+        ("docs/notebooks/arfs_regression.ipynb", False),
+        ("lasso.py:357: ConvergenceWarning", False),
+        ("<td>3 / 3 / 1</td></tr>", False),
+    ],
+)
+def test_local_path_pattern(text, is_local):
+    assert bool(LOCAL_PATH.search(text)) is is_local
+
+
+def test_saved_notebook_outputs_have_no_errors_or_local_paths():
+    for path in (DOCS / "notebooks").glob("*.ipynb"):
+        for entry in json.loads(path.read_text())["cells"]:
+            for output in entry.get("outputs", []):
+                assert output["output_type"] != "error", path
+                data = output.get("data", {})
+                texts = [v for k, v in data.items() if not k.startswith("image/")]
+                for text in [output.get("text", ""), *texts]:
+                    assert not LOCAL_PATH.search("".join(text)), path
+
+
 def run_tagged(notebook, tags, namespace=None):
     """Run the named computational cells without executing figures or a kernel."""
     namespace = {} if namespace is None else namespace
