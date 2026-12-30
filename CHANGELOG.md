@@ -1,6 +1,6 @@
 # Changes
 
-# Unreleased
+# 9.0.1
 
 - `CollinearityThreshold` accepts a `functools.partial` of a symmetric measure,
   such as `partial(weighted_corr, method="pearson")` or `partial(cramer_v)`. It
@@ -8,8 +8,8 @@
   partial hid the measure's `is_symmetric` marker and each pair was computed
   twice. `association_matrix` no longer repeats those pairs in its rows. A
   partial that sets its own `is_symmetric` keeps that value.
-- The tutorials, their saved outputs and the upgrade links match the released
-  package. The MRMR comparison explains why MRMR can pick a near-copy over a
+- The tutorials, their saved outputs and the upgrade links match ARFS 9.0.
+  The MRMR comparison explains why MRMR can pick a near-copy over a
   weak signal. CI now runs every notebook from start to finish.
 
 # 9.0.0
