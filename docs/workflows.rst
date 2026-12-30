@@ -76,6 +76,25 @@ Use these review records for earlier execution ledgers and the runtime matrix:
 * `Tree preprocessing <https://github.com/ThomasBury/arfs/blob/main/reviews/tree-preprocessing.md>`_
 * `Release validation <https://github.com/ThomasBury/arfs/blob/main/reviews/R33-release-evidence.md>`_
 
+Publish a release
+-----------------
+
+Merge the version bump, tag the merge commit with the bare version number, and
+publish a GitHub release for that tag without attaching files. The ``Release``
+workflow builds the package from the tag and stops if the tag and package
+versions differ. After a maintainer approves the ``pypi`` environment, it
+uploads the files to PyPI and attaches the same files, with checksums, to the
+GitHub release. PyPI never accepts the same filename twice, so fix a bad upload
+with a new version.
+
+Two settings are needed once, before the first automated release:
+
+* A ``pypi`` environment in the GitHub repository settings, with a required
+  reviewer. GitHub creates a missing environment without any approval step.
+* A GitHub `trusted publisher <https://docs.pypi.org/trusted-publishers/adding-a-publisher/>`_
+  for ``arfs`` on PyPI, with owner ``ThomasBury``, repository ``arfs``, workflow
+  ``release.yml`` and environment ``pypi``. No API token is stored.
+
 Opt-in MRMR row sampling
 ------------------------
 
