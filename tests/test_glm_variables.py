@@ -938,6 +938,46 @@ def test_cross_validation_helper_keeps_the_levels_of_an_array():
     assert_allclose(scores, expected)
 
 
+def test_ties_between_similar_labels_do_not_depend_on_order():
+    # 1 and "1" give the same encoded names.
+    rng = np.random.default_rng(0)
+    level = rng.choice(list("abc"), 300)
+    y = 1.0 * (level == "a") + rng.normal(size=300)
+    table = pd.DataFrame({1: level, "1": level})
+    first = StepwiseFeatureSelection().fit(table, y).selected_groups_
+    second = StepwiseFeatureSelection().fit(table.iloc[:, ::-1], y).selected_groups_
+    assert len(first) == 1
+    assert type(first[0]) is type(second[0])
+
+
+def test_direct_fits_reject_identifiers_but_folds_do_not():
+    raw, rng = raw_data(23, 200)
+    table = original_table(raw)
+    y = respond("gaussian", raw, rng)
+    model = EnetGLM(alpha=0.05, L1_wt=1.0)
+    for dtype in (object, "category"):
+        policy = pd.Series([f"p{i}" for i in range(200)], dtype=dtype)
+        with pytest.raises(ValueError, match="'policy' has 200 levels"):
+            model.fit(table.assign(policy=policy), y)
+        with pytest.raises(ValueError, match="'policy' has 200 levels"):
+            weighted_cross_val_score(model, table.assign(policy=policy), y, n_jobs=1)
+        # Accepted for 200 rows, although a fold has too few rows for it.
+        table["garage"] = pd.Series([f"g{i % 95}" for i in range(200)], dtype=dtype)
+        assert len(weighted_cross_val_score(model, table, y, n_jobs=1)) == 5
+
+
+@pytest.mark.parametrize("intercept", [True, False])
+def test_prediction_of_a_declared_level_without_training_rows(intercept):
+    rng = np.random.default_rng(0)
+    level = pd.Series(rng.choice(["a", "b"], 200))
+    y = 3.0 + (level == "a") + rng.normal(size=200)
+    table = pd.DataFrame({"level": pd.Categorical(level, categories=["a", "b", "c"])})
+    model = EnetGLM(alpha=0, L1_wt=1.0, fit_intercept=intercept).fit(table, y)
+    absent = pd.DataFrame({"level": pd.Categorical(["c"], categories=["a", "b", "c"])})
+    expected = y[level == "b"].mean() if intercept else 0.0
+    assert_allclose(model.predict(absent), expected, atol=1e-8)
+
+
 def test_encoded_names_cannot_collide_with_input_columns():
     rng = np.random.default_rng(0)
     table = pd.DataFrame({"a": rng.choice(["b", "c"], 300)})

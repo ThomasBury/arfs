@@ -233,6 +233,7 @@ def _grouped_design(X, y, sample_weight, groups, family, link, fit_intercept, po
     return GroupedDesign.build(
         design,
         int(added_intercept is not None),
+        X.columns,
         origin,
         resolve_variables(X, X.columns, groups),
         y,
@@ -426,6 +427,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         self.tweedie_power = tweedie_power
         self.groups = groups
 
+    _check_level_counts = True
+
     def fit(
         self,
         X: pd.DataFrame,
@@ -474,6 +477,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
         input_names = X.columns.to_numpy(copy=True)
         inputs = text_as_categories(X)
+        if self._check_level_counts:
+            check_level_counts(inputs)
         X, origin, levels = encode_training(inputs)
         if groups is None and levels:
             groups = {}  # A categorical column is one variable.
@@ -729,6 +734,7 @@ def weighted_cross_val_score(estimator, X, y, sample_weight=None, cv=5, n_jobs=-
             estimator = clone(estimator).set_params(groups=infer_groups(X))
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
         X = text_as_categories(_glm_frame(X))
+        check_level_counts(X)
     splitter = check_cv(
         cv,
         y,
@@ -796,6 +802,9 @@ def _fit_and_score(
         X_train, X_test = X[train_index, :], X[test_index, :]
     y_train, y_test = y[train_index], y[test_index]
     estimator = clone(estimator)
+    if isinstance(estimator, EnetGLM):
+        # The complete table was checked, and a fold has fewer rows per level.
+        estimator._check_level_counts = False
 
     if sample_weight is not None:
         sample_weight_train = validate_sample_weight(

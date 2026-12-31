@@ -285,8 +285,9 @@ Numeric codes, such as a region number, need the pandas ``category`` type to cou
 as levels. Missing values need a level of their own. A column with more than one
 level per two rows is refused, because it looks like an identifier. Selection
 ignores levels that first appear in later data, but predictions of
-``best_estimator_`` do not accept them. In that model, a level that has no training
-rows is predicted like the reference level, which is the last one.
+``best_estimator_`` do not accept them. With an intercept, that model predicts a
+declared level without training rows like the reference level, which is the last
+one. Without an intercept, such a level adds nothing to the linear predictor.
 
 A table that is already encoded needs ``groups``, because column names and values do
 not show reliably which columns belong together. A mapping gives the columns of

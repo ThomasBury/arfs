@@ -296,7 +296,7 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
         _, intercept = _standardize(exog, sample_weight)
         offset = int(added is not None)
         design = GroupedDesign.build(
-            exog, offset, origin, variables, y, sample_weight, family, intercept
+            exog, offset, labels, origin, variables, y, sample_weight, family, intercept
         )
         dispersion = design.resolve_dispersion(self.dispersion)
         search = _Search(design, design.prices(self.level), dispersion)

@@ -267,14 +267,16 @@ class GroupedDesign:
     matrix: np.ndarray  # intercept, if any, then the bases
 
     @classmethod
-    def build(cls, design, offset, origin, variables, y, weights, family, intercept):
+    def build(
+        cls, design, offset, labels, origin, variables, y, weights, family, intercept
+    ):
         """Group the columns of ``design``.
 
         ``offset`` is the number of generated columns before the encoded columns,
-        ``origin`` the input position of each encoded column, and ``intercept`` the
+        ``labels`` the input labels, ``origin`` the input position of each encoded
+        column, and ``intercept`` the
         position of the intercept in ``design`` or None.
         """
-        labels = design.columns[offset:]
         values = design.to_numpy(dtype=float)
         if not np.isfinite(values).all():
             raise ValueError("X must contain finite numbers only.")
@@ -288,13 +290,14 @@ class GroupedDesign:
                         "out of the groups."
                     )
                 continue
-            ordered = sorted(encoded, key=lambda position: _label_key(labels[position]))
+            # By input label, then by level: generated names could collide.
+            ordered = sorted(encoded, key=lambda i: (_label_key(labels[origin[i]]), i))
             basis = _basis(
                 values[:, [offset + position for position in ordered]],
                 weights,
                 intercept is not None,
             )
-            key = [_label_key(labels[position]) for position in ordered]
+            key = [_label_key(labels[origin[i]]) for i in ordered]
             entries.append((key, name, tuple(members), encoded, basis))
         entries.sort(key=lambda entry: entry[0])
         first = 0 if intercept is None else 1
