@@ -111,7 +111,7 @@ def _standardize(design, sample_weight=None):
     return (values - center) / spread, intercept
 
 
-def _refit_support(model, support, converged, orthogonal=False):
+def _refit_support(model, support, converged, solution=None):
     """Unpenalized refit of ``support``, embedded as statsmodels' refit=True does.
 
     Mirrors ``statsmodels.base.elastic_net.fit_elasticnet`` (0.14 and 0.15):
@@ -120,9 +120,11 @@ def _refit_support(model, support, converged, orthogonal=False):
     ``mu`` and ``scale`` side effects of ``GLM.fit_regularized``. The iteration
     count is the refit's: the penalized step does not report its own.
 
-    ``orthogonal`` fits an orthogonal basis of the columns, which must be
-    independent, and maps the result back. Column scales and near copies then do
-    not disturb the fit.
+    ``solution`` is the linear predictor of a known solution. The fit then starts
+    there, in an orthogonal basis of the columns, which must be independent, and
+    the result is mapped back. Column scales and near copies do not disturb it, and
+    it does not end at means outside the range of the family, as a fit from the
+    default start can under an inverse link.
     """
     k_exog = model.exog.shape[1]
     columns = np.flatnonzero(support)
@@ -131,16 +133,22 @@ def _refit_support(model, support, converged, orthogonal=False):
     init_args = {key: getattr(model, key, None) for key in model._init_keys}
     if len(columns):
         exog = model.exog[:, columns]
-        if orthogonal:
+        start = back = None
+        if solution is not None:
             size = np.linalg.norm(exog, axis=0)
             triangle = np.linalg.qr(exog / size, mode="r")
             back = np.linalg.inv(triangle) / size[:, None]
             exog = exog @ back
-        reduced = model.__class__(model.endog, exog, **init_args).fit()
-        params[columns] = back @ reduced.params if orthogonal else reduced.params
+            start = np.linalg.lstsq(exog, solution, rcond=None)[0]
+            if np.allclose(model.family.link.inverse(exog @ start), model.endog):
+                start = None  # A perfect fit has no dispersion to start from.
+        reduced = model.__class__(model.endog, exog, **init_args).fit(
+            start_params=start
+        )
+        params[columns] = reduced.params if back is None else back @ reduced.params
         reduced_cov = reduced.normalized_cov_params
         cov[np.ix_(columns, columns)] = (
-            back @ reduced_cov @ back.T if orthogonal else reduced_cov
+            reduced_cov if back is None else back @ reduced_cov @ back.T
         )
     else:
         # As statsmodels does, fit one column without iterating to get the results class.
@@ -516,14 +524,21 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             var_weights=sample_weight,
             family=objective,
         )
-        refitted = support.copy()
+        refitted, solution = support.copy(), None
         if groups is not None:
             # As for a reference level: redundant columns make the refit unstable.
             refitted[support] = independent_columns(standardized[:, support])
+            fit = design.refit(chosen)
+            if fit is None:
+                raise ValueError(f"The refit for alpha={self.alpha:g} did not converge.")
+            solution = design.predictor(chosen, fit)
         result = _refit_support(
-            model, refitted, converged, orthogonal=groups is not None
+            model, refitted, converged, solution
         )
-        if groups is not None and not result.refit_converged:
+        if groups is not None and not (
+            result.refit_converged
+            and np.isfinite(design.deviance(model.exog @ result.params))
+        ):
             raise ValueError(f"The refit for alpha={self.alpha:g} did not converge.")
         self.model, self.result, self.objective = model, result, objective
         self.coef_ = self.result.params
@@ -534,7 +549,7 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         k_params = np.linalg.matrix_rank(model.exog[:, selected]) if selected.any() else 0
         if groups is not None:
             # A kept column can have a zero estimate, and scales can differ widely.
-            k_params = design.rank(chosen)
+            k_params = refitted.sum()
             self._support = support
             self.groups_ = design.group_columns(input_names)
             names = [design.names[i] for i in design.input_order(chosen)]
@@ -687,6 +702,9 @@ def weighted_cross_val_score(estimator, X, y, sample_weight=None, cv=5, n_jobs=-
     validate_target(y, len(X))
     sample_weight = validate_sample_weight(sample_weight, len(X))
     if isinstance(estimator, EnetGLM):
+        if _infers(estimator.groups):
+            # The folds of X lose the metadata of Patsy.
+            estimator = clone(estimator).set_params(groups=infer_groups(X))
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
     splitter = check_cv(
         cv,

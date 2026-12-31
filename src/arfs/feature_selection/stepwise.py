@@ -280,7 +280,7 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
 
         ends = {}
         for name, start in (("empty", ()), ("full", tuple(design.candidates))):
-            if len(design.columns(start)) < len(y) and search.fit(start) is not None:
+            if design.rank(start) < len(y) and search.fit(start) is not None:
                 ends[name] = search.descend(start)
         if not ends:
             raise ValueError(

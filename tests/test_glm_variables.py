@@ -22,7 +22,12 @@ from threadpoolctl import threadpool_limits
 
 from arfs.feature_selection import LassoFeatureSelection, StepwiseFeatureSelection
 from arfs.feature_selection._glm_groups import GroupedDesign
-from arfs.feature_selection.lasso import EnetGLM, _grouped_design, grid_search_cv
+from arfs.feature_selection.lasso import (
+    EnetGLM,
+    _grouped_design,
+    grid_search_cv,
+    weighted_cross_val_score,
+)
 from arfs.preprocessing import PatsyTransformer
 
 LINKS = sm.families.links
@@ -351,14 +356,16 @@ def test_refit_keeps_a_direction_that_near_copies_share():
     assert design.refit(tuple(design.candidates)).deviance < 1e-8
 
 
-@pytest.mark.parametrize("gap", [5e-9, 1e-7, 1e-3])
-def test_group_lasso_refits_every_direction_that_it_counts(gap):
+@pytest.mark.parametrize("groups", [{}, {"both": ["a", "near"]}])
+@pytest.mark.parametrize("gap", [1.5e-9, 5e-9, 1e-7, 1e-3])
+def test_group_lasso_refits_every_direction_that_it_counts(gap, groups):
     a = np.tile([-1.0, -1, 1, 1], 10)
     b = np.tile([-1.0, 1, -1, 1], 10)
     X = pd.DataFrame({"a": a, "near": a + gap * b})
-    model = EnetGLM(alpha=0, L1_wt=1.0, groups={}).fit(X, b)
-    assert model.n_params_ == 3
-    assert_allclose(model.predict(X), b, atol=1e-3)
+    model = EnetGLM(alpha=0, L1_wt=1.0, groups=groups).fit(X, b)
+    explained = model.deviance_ < 1e-3
+    assert model.n_params_ == 2 + explained
+    assert explained or gap < 5e-9
 
 
 def test_a_level_without_events_is_compared_by_its_limiting_deviance():
@@ -717,11 +724,35 @@ def test_an_unconverged_refit_cannot_win_the_group_lasso_search(monkeypatch):
     raw, rng = raw_data(n=200)
     X, groups = encode(raw)
     y = respond("poisson", raw, rng)
-    fit = sm.GLM.fit
-    monkeypatch.setattr(sm.GLM, "fit", lambda self, **kw: fit(self, maxiter=1))
+    monkeypatch.setattr(GroupedDesign, "refit", lambda self, chosen: None)
     for score in ("bic", "level", "deviance"):
         with pytest.raises(ValueError, match="did not converge"):
             grid_search_cv(X, y, family="poisson", score=score, groups=groups, n_jobs=1)
+
+
+def test_group_lasso_refit_keeps_valid_gamma_means():
+    # Under the inverse link, plain iterations can end at negative means.
+    for seed in range(20):
+        rng = np.random.default_rng(seed)
+        X = pd.DataFrame(rng.normal(size=(60, 3)), columns=list("abc"))
+        y = np.exp(0.8 * X.a.to_numpy()) * rng.gamma(1, 1, 60) + 1e-3
+        model = EnetGLM("gamma", alpha=0, L1_wt=1.0, groups={}).fit(X, y)
+        assert (model.predict(X) > 0).all()
+        design = _grouped_design(X, y, None, {}, "gamma", None, True, 1.5)
+        best = design.refit(tuple(design.candidates))
+        assert_allclose(model.deviance_, best.deviance, rtol=1e-6)
+
+
+def test_the_full_start_accepts_redundant_columns():
+    # 42 columns for 40 rows, but only 4 independent directions.
+    rng = np.random.default_rng(0)
+    basis, _ = np.linalg.qr(np.column_stack([np.ones(40), rng.normal(size=(40, 4))]))
+    u, v, w, error = np.sqrt(40) * basis[:, 1:].T
+    X = pd.DataFrame({f"copy{i}": u for i in range(38)})
+    X = X.assign(second=u + 0.1 * v, third=u + 0.2 * v + 0.01 * w)
+    selector = StepwiseFeatureSelection().fit(X, 2 * w + error)
+    assert list(selector.starts_.index) == ["empty", "full"]
+    assert len(selector.selected_groups_) == 3
 
 
 # --------------------------------------------------------------------------- Patsy
@@ -792,3 +823,15 @@ def test_infer_rejects_stale_metadata_and_interactions():
     crossed = PatsyTransformer("C(region) * z").fit_transform(frame)
     with pytest.raises(ValueError, match="does not support the interaction"):
         selector.fit(crossed, y)
+
+
+def test_infer_works_in_the_cross_validation_helper():
+    frame, y = patsy_data()
+    design = PatsyTransformer("C(region) + z").fit_transform(frame)
+    weights = np.where(np.arange(len(y)) < 390, 1.0, 0.0)
+    model = EnetGLM(alpha=0.01, L1_wt=1.0, groups="infer")
+    scores = weighted_cross_val_score(model, design, y, weights, cv=3, n_jobs=1)
+    groups = {"C(region)": [c for c in design if c.startswith("C(region)")]}
+    model.set_params(groups=groups)
+    expected = weighted_cross_val_score(model, design, y, weights, cv=3, n_jobs=1)
+    assert_allclose(scores, expected)
