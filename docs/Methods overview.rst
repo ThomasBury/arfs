@@ -233,7 +233,8 @@ common dispersion, plus ``log(n)`` per parameter. The dispersion comes from the
 least penalized fit that converged and uses at most half of the rows as
 parameters. ``tweedie_power`` sets the Tweedie variance power (1.5 by default). Backend
 summary information criteria are unchanged and can differ from these corrected
-attributes. A nonfinite candidate score aborts the search with its penalty value;
+attributes. A nonfinite candidate score aborts the search. The error names its
+penalty, or for Gamma and Tweedie BIC the missing common dispersion;
 invalid candidates are not silently discarded. Variance-weighted fixed-scale
 likelihoods are quasi-likelihoods; finite BIC does not establish calibrated
 selection or post-selection significance.

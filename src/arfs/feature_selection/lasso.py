@@ -212,30 +212,29 @@ def _map_family_link(
     return family_mapping[family](**options)
 
 
-def _common_dispersion_bic(fits):
+def _pearson_dispersion(fit):
+    """Pearson dispersion of a fit, or NaN if it is not a usable reference.
+
+    The refit must have converged and leave at least half of the rows as residual
+    degrees of freedom: a nearly saturated fit gives an unstable estimate.
+    """
+    if not fit.result.refit_converged or 2 * fit.n_params_ > fit.model.nobs:
+        return np.nan
+    # Not result.scale: without selected columns, it belongs to another model.
+    dispersion = fit.pearson_chi2_ / (fit.model.nobs - fit.n_params_)
+    return dispersion if np.isfinite(dispersion) and dispersion > 0 else np.nan
+
+
+def _common_dispersion_bic(deviances, n_params, dispersions, nobs):
     """BIC of Gamma and Tweedie fits, listed from the smallest penalty up.
 
     Their log-likelihood depends on the dispersion. If each fit used its own
     estimate, a better mean model could get a worse BIC. All fits therefore
-    share one Pearson dispersion. It comes from the least penalized fit whose
-    refit converged and which leaves at least half of the rows as residual
-    degrees of freedom: a nearly saturated fit gives an unstable estimate.
+    share the first usable Pearson dispersion, from the least penalized fit.
     """
-    dispersion = next(
-        (
-            fit.result.scale
-            for fit in fits
-            if fit.result.refit_converged
-            and 2 * fit.n_params_ <= fit.model.nobs
-            and np.isfinite(fit.result.scale)
-            and fit.result.scale > 0
-        ),
-        np.nan,
-    )
-    return [
-        fit.deviance_ / dispersion + np.log(fit.model.nobs) * fit.n_params_
-        for fit in fits
-    ]
+    usable = [value for value in dispersions if not np.isnan(value)]
+    dispersion = usable[0] if usable else np.nan
+    return np.asarray(deviances) / dispersion + np.log(nobs) * np.asarray(n_params)
 
 
 class EnetGLM(RegressorMixin, BaseEstimator):
@@ -750,7 +749,13 @@ def grid_search_cv(
         if score == "bic":
             estimator.fit(X=X, y=y, sample_weight=sample_weight)
             if common_dispersion:
-                fits.append(estimator)
+                fits.append(
+                    (
+                        estimator.deviance_,
+                        estimator.n_params_,
+                        _pearson_dispersion(estimator),
+                    )
+                )
                 continue
             param_score.append(estimator.bic_)
         else:
@@ -763,7 +768,7 @@ def grid_search_cv(
                 f"{score} for alpha={param:g} is not finite; cannot compare penalty candidates."
             )
     if common_dispersion:
-        param_score = _common_dispersion_bic(fits)
+        param_score = _common_dispersion_bic(*zip(*fits, strict=True), len(y))
         if not np.isfinite(param_score).all():
             raise ValueError(
                 "bic is not finite; cannot compare penalty candidates without a "

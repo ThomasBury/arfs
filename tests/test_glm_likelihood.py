@@ -345,24 +345,38 @@ def test_bic_search_uses_one_dispersion_for_all_penalties(family):
 
 
 def test_common_dispersion_skips_unusable_reference_fits():
-    def candidate(scale, n_params, converged=True, deviance=50.0):
-        result = SimpleNamespace(scale=scale, refit_converged=converged)
+    def candidate(pearson_chi2, n_params, converged=True):
         return SimpleNamespace(
-            result=result,
+            result=SimpleNamespace(refit_converged=converged),
             model=SimpleNamespace(nobs=100.0),
             n_params_=n_params,
-            deviance_=deviance,
+            pearson_chi2_=pearson_chi2,
         )
 
-    saturated = candidate(1e-6, 51)
-    unconverged = candidate(7.0, 9, converged=False)
-    usable = candidate(2.0, 5)
-    fits = [saturated, unconverged, usable, candidate(9.0, 1)]
-    assert_allclose(
-        lasso._common_dispersion_bic(fits),
-        [25 + np.log(100) * fit.n_params_ for fit in fits],
+    saturated = lasso._pearson_dispersion(candidate(1e-6, 51))
+    unconverged = lasso._pearson_dispersion(candidate(700.0, 9, converged=False))
+    perfect = lasso._pearson_dispersion(candidate(0.0, 9))
+    usable = lasso._pearson_dispersion(candidate(190.0, 5))
+    assert np.isnan([saturated, unconverged, perfect]).all()
+    assert usable == 2
+    criteria = lasso._common_dispersion_bic(
+        [40.0, 50.0, 60.0], [9, 5, 1], [saturated, usable, 9.0], 100
     )
-    assert np.isnan(lasso._common_dispersion_bic([saturated, unconverged])).all()
+    assert_allclose(criteria, [20, 25, 30] + np.log(100) * np.array([9, 5, 1]))
+    assert np.isnan(
+        lasso._common_dispersion_bic([40.0], [9], [unconverged], 100)
+    ).all()
+
+
+def test_dispersion_without_selected_columns_describes_the_empty_model():
+    # A log link and no column: every mean is 1.
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(100, 2)), columns=list("ab"))
+    y = rng.gamma(2, 1, 100)
+    model = EnetGLM("gamma", "log", alpha=1e3, L1_wt=1.0, fit_intercept=False)
+    model.fit(X, y)
+    assert not model.coef_.any()
+    assert_allclose(lasso._pearson_dispersion(model), np.mean((y - 1) ** 2))
 
 
 def test_tweedie_power_reaches_the_family_and_is_validated():
