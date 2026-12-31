@@ -88,9 +88,11 @@ def encode(X, levels):
             raise ValueError(
                 f"Column {label!r} has missing values. Give them a level of their own."
             )
-        codes = levels[i].get_indexer(pd.Index(column, dtype=object))
+        # As objects: an interval index would also match the numbers it contains.
+        values = pd.Index(column, dtype=object)
+        codes = pd.Index(levels[i], dtype=object).get_indexer(values)
         if (codes < 0).any():
-            unknown = column[codes < 0].iloc[0]
+            unknown = values[codes < 0][0]
             raise ValueError(
                 f"Column {label!r} has the level {unknown!r}, absent from the fitted "
                 "data. Declare every level in a pandas categorical column."

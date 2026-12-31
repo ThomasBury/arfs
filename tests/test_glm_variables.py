@@ -847,6 +847,27 @@ def test_binned_numbers_are_one_variable(method):
     assert list(selector.selected_groups_) == ["age"]
 
 
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_overlapping_intervals_are_levels(method):
+    rng = np.random.default_rng(0)
+    code = rng.integers(0, 3, 600)
+    bands = pd.IntervalIndex.from_tuples([(0, 2), (1, 3), (5, 6)])
+    table = pd.DataFrame({"band": pd.Categorical.from_codes(code, bands)})
+    y = 1.5 * (code == 1) + rng.normal(size=600)
+    selector = SELECTORS[method]("gaussian", None).fit(table, y)
+    assert list(selector.selected_groups_) == ["band"]
+
+
+def test_a_number_inside_an_interval_is_not_a_level():
+    age = np.random.default_rng(0).uniform(0, 2, 200)
+    table = pd.DataFrame({"age": pd.cut(age, [0, 1, 2])})
+    model = EnetGLM(alpha=0, L1_wt=1.0).fit(table, age)
+    expected = pd.Series(age).groupby(age > 1).transform("mean")
+    assert_allclose(model.predict(table), expected)
+    with pytest.raises(ValueError, match="'age' has the level 0.5"):
+        model.predict(pd.DataFrame({"age": [0.5, 1.5]}))
+
+
 @pytest.mark.parametrize("intercept", [True, False])
 @pytest.mark.parametrize("method", list(SELECTORS))
 def test_a_single_level_is_not_an_intercept(method, intercept):
