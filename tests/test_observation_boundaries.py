@@ -1,18 +1,16 @@
 """Observation validation regressions promoted from reviews 1A, 1B and 04."""
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from pandas.testing import assert_frame_equal, assert_series_equal
-from sklearn.inspection import permutation_importance
 from sklearn.model_selection import ShuffleSplit, train_test_split
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from sklearn.tree import DecisionTreeRegressor
 
 from arfs import association as a
-from arfs import benchmark, utils
 from arfs import feature_selection as fs
+from arfs import utils
 from arfs.feature_selection import allrelevant as ar
 from arfs.feature_selection.lasso import EnetGLM, weighted_cross_val_score
 from arfs.gbm import GradientBoosting, _make_split
@@ -339,53 +337,3 @@ def test_pairwise_series_are_aligned_by_position():
         a.cramer_v(categories, labels),
         a.cramer_v(categories.to_numpy(), labels.to_numpy()),
     )
-
-
-@pytest.mark.parametrize("task", ["regression", "classification"])
-def test_benchmark_weights_match_independent_reference(task, monkeypatch):
-    rng = np.random.default_rng(742)
-    X = pd.DataFrame(rng.normal(size=(120, 3)), columns=["signal", "noise", "other"])
-    y = 2 * X.signal + rng.normal(size=120)
-    if task == "classification":
-        y = (y > 0).astype(int)
-    weights = pd.Series(np.where(X.signal > 0, 20.0, 1.0), index=X.index + 300)
-    estimator = (
-        DecisionTreeClassifier if task == "classification" else DecisionTreeRegressor
-    )
-    actual = {}
-
-    def capture(model, features, target, **kwargs):
-        actual["weights"] = kwargs["sample_weight"].copy()
-        actual["result"] = permutation_importance(model, features, target, **kwargs)
-        return actual["result"]
-
-    monkeypatch.setattr(benchmark, "permutation_importance", capture)
-    model = estimator(max_depth=3, random_state=8)
-    fig = benchmark.sklearn_pimp_bench(model, X, y, task=task, sample_weight=weights)
-    try:
-        tr, va = train_test_split(
-            np.arange(len(X)),
-            stratify=y if task == "classification" else None,
-            random_state=42,
-        )
-        reference = estimator(max_depth=3, random_state=8).fit(
-            X.iloc[tr], y.iloc[tr], sample_weight=weights.iloc[tr]
-        )
-        expected = permutation_importance(
-            reference,
-            X.iloc[va],
-            y.iloc[va],
-            sample_weight=weights.iloc[va],
-            n_repeats=10,
-            random_state=42,
-            n_jobs=1,
-        )
-        unweighted = permutation_importance(
-            reference, X.iloc[va], y.iloc[va], n_repeats=10, random_state=42, n_jobs=1
-        )
-        assert_array_equal(actual["weights"], weights.iloc[va])
-        assert_allclose(actual["result"].importances, expected.importances)
-        assert not np.allclose(expected.importances, unweighted.importances)
-        fig.canvas.draw()
-    finally:
-        plt.close(fig)

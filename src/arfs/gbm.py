@@ -917,15 +917,3 @@ def _make_split(
 
 
 # --- Optional Utility Function ---
-def gbm_flavour(estimator: object) -> str:
-    """Identifies the type of GBM estimator (basic check)."""
-    model_str = str(type(estimator)).lower()
-    if "lightgbm" in model_str:
-        return "lgb"
-    elif "catboost" in model_str:
-        return "cat"
-    elif "xgboost" in model_str:
-        return "xgb"
-    else:
-        # Could add checks for sklearn GBMs etc.
-        return "unknown"

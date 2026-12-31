@@ -871,10 +871,3 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         ):
             raise ValueError("input_features must match feature_names_in_.")
         return self.selected_features_.copy()
-
-
-def drop_existing_sm_constant_from_df(X):
-    X = X.drop(columns=["Intercept"]) if "Intercept" in X.columns else X
-    X = X.drop(columns=["const"]) if "const" in X.columns else X
-    X = X.drop(columns=["intercept"]) if "intercept" in X.columns else X
-    return X

@@ -14,8 +14,9 @@ closeout review.
    loose pandas code that users would have to track by hand.
 3. Kept: VariableImportance, the threshold selectors, CollinearityThreshold,
    MRMR (as a separate fixed-budget option), weighted associations, tree
-   preprocessing, PatsyTransformer, `gbm.py`, `sample()`. The removal of
-   EnetGLM and LassoFeatureSelection is postponed: they stay unchanged.
+   preprocessing, PatsyTransformer, `gbm.py`, `sample()`. EnetGLM and
+   LassoFeatureSelection stay too: ARFS keeps a selector for GLMs (confirmed on
+   2026-12-31).
 4. `make_fs_summary` returns a plain table. When it is printed in a terminal, rich formats it.
 5. Remove `gower_topn` after keeping it on a reference branch.
 6. One shared shadow engine. Leshy and GrootCV remain as modes. The benchmark
@@ -824,7 +825,8 @@ These are not milestones until the maintainer approves a specification.
 
 - Association-based automatic grouping, deferred in M02 C7. Plan it after M04
   settles the shadow references it would rely on.
-- Removal of EnetGLM and LassoFeatureSelection, postponed in decision 3.
+- Removal of BoostAGroota. Decide it after a new benchmark, because several bugs
+  were fixed since the last one (maintainer decision of 2026-12-31).
 - Retiring `tests/selection_screen.py`, which duplicates the registered
   harness and is kept only to reproduce the historical R33 review evidence.
 

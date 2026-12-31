@@ -1,5 +1,24 @@
 # Changes
 
+# Unreleased
+
+## Upgrading
+
+- The `arfs.benchmark` module has been removed, with `sklearn_pimp_bench`,
+  `compare_varimp` and `highlight_tick`. For permutation importance, call
+  `sklearn.inspection.permutation_importance` on a fitted model and held-out
+  rows. To compare importance methods, fit Leshy or BoostAGroota once for each
+  `importance` value.
+- These functions have been removed because nothing in ARFS used them:
+  - `arfs.association`: `wcorr` and `plot_association_matrix_int`. Use
+    `weighted_corr(x, y, w, method="pearson")` and `plot_association_matrix`.
+  - `arfs.feature_selection.lasso`: `drop_existing_sm_constant_from_df`.
+  - `arfs.gbm`: `gbm_flavour`.
+  - `arfs.preprocessing`: `highlight_discarded`. Use `print_fs_summary` for a
+    colored summary.
+  - `arfs.utils`: `set_my_plt_style`, `is_xgboost`, `is_list_of_bool`,
+    `is_list_of_int` and the `qualitative_colors` list.
+
 # 9.0.1
 
 - `CollinearityThreshold` accepts a `functools.partial` of a symmetric measure,

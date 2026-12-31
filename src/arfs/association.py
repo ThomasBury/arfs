@@ -43,7 +43,6 @@ descending with stable ties in callback order. Matrix results have a fresh
 RangeIndex; no-pair matrices have row/col/val columns with float values.
 """
 
-import gc
 import warnings
 from functools import partial
 from itertools import chain, combinations, permutations, product
@@ -892,26 +891,6 @@ def wcov(x, y, w):
         "pearson",
     )
     return np.dot(w * data[:, 0], data[:, 1]) / w.sum()
-
-
-def wcorr(x, y, w):
-    """wcov computes the weighted Pearson correlation coefficient
-
-    Parameters
-    ----------
-    x : array-like of shape (n_samples,)
-        the predictor 1 array
-    y : array-like of shape (n_samples,)
-        the predictor 2 array
-    w : array-like of shape (n_samples,)
-        the sample weights array
-
-    Returns
-    -------
-    float
-        weighted correlation coefficient
-    """
-    return weighted_corr(x, y, w, method="pearson")
 
 
 def wrank(x, w):
@@ -2916,98 +2895,3 @@ def plot_association_matrix(
     if show:
         plt.show()
     return fig, ax
-
-
-def plot_association_matrix_int(
-    assoc_mat, suffix_dic=None, cmap="PuOr", figsize=(800, 600), cluster_matrix=True
-):
-    """Plot the interactive sorted associations/correlation matrix.
-    The sorting is done using hierarchical clustering,
-    very like in seaborn or other packages.
-    Categorical(nom): uncertainty coefficient & correlation ratio from 0 to 1.
-    The uncertainty coefficient is assymmetrical, (approximating how much the elements on the
-    left PROVIDE INFORMATION on elements in the row). Continuous(con): symmetrical numerical
-    correlations (Spearman's) from -1 to 1
-
-    Parameters
-    ----------
-    assoc_mat : pd.DataFrame
-        the square association frame
-    suffix_dic : Dict[str, str], optional
-        dictionary of data type for adding suffixes to column names
-        in the plotting utility for association matrix, by default None
-    cmap : str, optional
-        the colormap. Please use a scientific colormap. See the ``scicomap`` package, by default "PuOr"
-    figsize : Tuple[float, float], optional
-        figure size in inches, by default None
-    cluster_matrix : bool
-        whether or not to cluster the square matrix, by default True
-
-    Returns
-    -------
-    panel.Column
-        the panel object
-    """
-    try:
-        import holoviews as hv
-    except ImportError:
-        raise ImportError(
-            "Holoviews is not installed. Please install it using 'pip install holoviews'."
-        )
-
-    try:
-        import panel as pn
-    except ImportError:
-        raise ImportError(
-            "Panel is not installed. Please install it using 'pip install panel'."
-        )
-
-    cmap = cmap if cmap is not None else "coolwarm"
-
-    # rename the columns for keeping track of num vs cat columns
-    if suffix_dic is not None:
-        rename_dic = {c: f"{c}_{suffix_dic[c]}" for c in assoc_mat.columns}
-        assoc_mat = assoc_mat.rename(columns=rename_dic)
-        assoc_mat = assoc_mat.rename(index=rename_dic)
-
-    if cluster_matrix:
-        assoc_mat = cluster_sq_matrix(assoc_mat)
-
-    heatmap = hv.HeatMap((assoc_mat.columns, assoc_mat.index, assoc_mat)).redim.range(
-        z=(-1, 1)
-    )
-
-    heatmap.opts(
-        tools=["tap", "hover"],
-        height=figsize[1],
-        width=figsize[0],
-        toolbar="left",
-        colorbar=True,
-        cmap=cmap,
-        fontsize={"title": 12, "ticks": 12, "minor_ticks": 12},
-        xrotation=90,
-        invert_xaxis=False,
-        invert_yaxis=True,
-        xlabel="",
-        ylabel="",
-    )
-    title_str = "**Continuous (con) and Categorical (nom) Associations **"
-    sub_title_str = (
-        "*Categorical(nom): uncertainty coefficient & correlation ratio from 0 to 1. The uncertainty "
-        "coefficient is asymmetrical, (approximating how much the elements on the "
-        "left PROVIDE INFORMATION on elements in the row). Continuous(con): symmetrical numerical "
-        "correlations (Spearman's) from -1 to 1*"
-    )
-    panel_layout = pn.Column(
-        pn.pane.Markdown(title_str, align="start", style={"color": "#575757"}),  # bold
-        pn.pane.Markdown(
-            sub_title_str, align="start", style={"color": "#575757"}
-        ),  # italic
-        heatmap,
-        background="#ebebeb",
-    )
-
-    gc.enable()
-    del assoc_mat
-    gc.collect()
-    return panel_layout
