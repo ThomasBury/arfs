@@ -18,9 +18,23 @@
     colored summary.
   - `arfs.utils`: `set_my_plt_style`, `is_xgboost`, `is_list_of_bool`,
     `is_list_of_int` and the `qualitative_colors` list.
+- `family="tweedie"` in `EnetGLM`, `LassoFeatureSelection` and `grid_search_cv`
+  now uses a variance power of 1.5. It used to be 1, which is Poisson variance.
+  Set the new `tweedie_power` parameter to choose another value from 1 to 2, or
+  1 for the previous variance.
+- With `family="gamma"` or `"tweedie"`, `score="bic"` can select different
+  features. See Fixes.
 
 ## Fixes
 
+- For Gamma and Tweedie, `score="bic"` in `LassoFeatureSelection` and
+  `grid_search_cv` compares all penalties on one common dispersion. Each
+  candidate used to be scored with its own estimate, so a feature that lowered
+  the deviance could still worsen BIC. A real Tweedie signal could be dropped,
+  and noise could be kept when a Gamma response was not truly Gamma. The search
+  does not use `EnetGLM.bic_` for these families, because that value keeps the
+  fit's own dispersion. `EnetGLM` also records `n_params_`, the rank of the
+  selected design.
 - `PatsyTransformer` accepts text in pandas string columns (`str` and `string`)
   and in arrays. It used to raise "Cannot interpret '<StringDtype...>' as a data
   type". Pandas 3 uses `str` for text by default, so ordinary text columns

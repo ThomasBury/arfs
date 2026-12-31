@@ -226,7 +226,12 @@ penalty. Surviving columns are refit without regularization, so returned
 coefficients do not retain ridge shrinkage. Pure ridge (``L1_wt=0``) is unsupported.
 Summary p-values do not account for using the same data to select variables.
 The wrapper's AIC/BIC use the returned log-likelihood, retained row count and
-selected design rank, counting mean parameters without dispersion. Backend
+selected design rank, counting mean parameters without dispersion. For Gamma and
+Tweedie, these attributes use each fit's own dispersion and must not be compared
+between models. The BIC search instead minimizes the deviance divided by one
+common dispersion, plus ``log(n)`` per parameter. The dispersion comes from the
+least penalized fit that converged and uses at most half of the rows as
+parameters. ``tweedie_power`` sets the Tweedie variance power (1.5 by default). Backend
 summary information criteria are unchanged and can differ from these corrected
 attributes. A nonfinite candidate score aborts the search with its penalty value;
 invalid candidates are not silently discarded. Variance-weighted fixed-scale

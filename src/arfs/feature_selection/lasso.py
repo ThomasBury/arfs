@@ -18,6 +18,7 @@ With this submodule, users can easily leverage Lasso Regularized GLMs and conduc
 improving model performance and interpretability in various datasets.
 """
 
+from numbers import Real
 from typing import Optional, Union
 
 import numpy as np
@@ -138,6 +139,7 @@ def _refit_support(model, support, converged):
         model.df_model, model.df_resid = df_model, df_resid
     result.regularized = True
     result.converged = converged
+    result.refit_converged = bool(len(columns) == 0 or reduced.converged)
     result.method = "elastic_net"
     result.fit_history = {"iteration": reduced.fit_history["iteration"]}
     model.mu = model.predict(params)
@@ -145,7 +147,16 @@ def _refit_support(model, support, converged):
     return result
 
 
-def _alpha_grid(X, y, sample_weight, family, link, fit_intercept, n_iterations):
+def _alpha_grid(
+    X,
+    y,
+    sample_weight,
+    family,
+    link,
+    fit_intercept,
+    n_iterations,
+    tweedie_power=1.5,
+):
     """Lasso penalties from alpha_max / 1000 to alpha_max, ascending.
 
     alpha_max is the smallest penalty that keeps every standardized coefficient
@@ -155,7 +166,7 @@ def _alpha_grid(X, y, sample_weight, family, link, fit_intercept, n_iterations):
     design, _ = _with_intercept(X, fit_intercept)
     standardized, intercept = _standardize(design, sample_weight)
     if intercept is not None:
-        objective = _map_family_link(family=family, link=link)
+        objective = _map_family_link(family, link, tweedie_power)
         model = sm.GLM(y, standardized, var_weights=sample_weight, family=objective)
         null = np.zeros(standardized.shape[1])
         # Any link: the intercept-only MLE has mean equal to the weighted mean of y.
@@ -172,7 +183,9 @@ def _alpha_grid(X, y, sample_weight, family, link, fit_intercept, n_iterations):
     return np.logspace(-3, 3, n_iterations)
 
 
-def _map_family_link(family: str = "gaussian", link: Optional[str] = None):
+def _map_family_link(
+    family: str = "gaussian", link: Optional[str] = None, tweedie_power: float = 1.5
+):
     family_mapping = {
         "gaussian": sm.families.Gaussian,
         "binomial": sm.families.Binomial,
@@ -189,11 +202,40 @@ def _map_family_link(family: str = "gaussian", link: Optional[str] = None):
         "cloglog": sm.genmod.families.links.CLogLog(),
         "inverse_squared": sm.genmod.families.links.InverseSquared(),
     }
+    options = {}
+    if family == "tweedie":
+        if not isinstance(tweedie_power, Real) or not 1 <= tweedie_power <= 2:
+            raise ValueError("tweedie_power must be a number from 1 to 2.")
+        options["var_power"] = float(tweedie_power)
     if link is not None:
-        objective = family_mapping[family](link_mapping[link])
-    else:
-        objective = family_mapping[family]()
-    return objective
+        options["link"] = link_mapping[link]
+    return family_mapping[family](**options)
+
+
+def _common_dispersion_bic(fits):
+    """BIC of Gamma and Tweedie fits, listed from the smallest penalty up.
+
+    Their log-likelihood depends on the dispersion. If each fit used its own
+    estimate, a better mean model could get a worse BIC. All fits therefore
+    share one Pearson dispersion. It comes from the least penalized fit whose
+    refit converged and which leaves at least half of the rows as residual
+    degrees of freedom: a nearly saturated fit gives an unstable estimate.
+    """
+    dispersion = next(
+        (
+            fit.result.scale
+            for fit in fits
+            if fit.result.refit_converged
+            and 2 * fit.n_params_ <= fit.model.nobs
+            and np.isfinite(fit.result.scale)
+            and fit.result.scale > 0
+        ),
+        np.nan,
+    )
+    return [
+        fit.deviance_ / dispersion + np.log(fit.model.nobs) * fit.n_params_
+        for fit in fits
+    ]
 
 
 class EnetGLM(RegressorMixin, BaseEstimator):
@@ -239,6 +281,10 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         Supplied columns, including constants, are always preserved. The fitted
         design governs prediction; named inputs are aligned to training names,
         while arrays must have the fitted input width and order.
+    tweedie_power : float, optional (default=1.5)
+        Variance power of the Tweedie family, from 1 to 2. Other families
+        ignore it. Between 1 and 2 the response can be zero or positive, as
+        for pure premiums; 1 gives Poisson variance and 2 gives Gamma variance.
 
     Attributes
     ----------
@@ -251,6 +297,12 @@ class EnetGLM(RegressorMixin, BaseEstimator):
     added_intercept_ : str or None
         Name of the generated column, or None when none was added. The name
         is Intercept, with a numbered suffix if an input already uses it.
+    n_params_ : int
+        Rank of the selected design, the intercept included.
+    aic_, bic_ : float
+        Information criteria of this fit, with its own dispersion estimate. For
+        Gamma and Tweedie, do not compare them between models:
+        ``grid_search_cv`` compares deviances on one common dispersion.
     """
 
     def __init__(
@@ -260,6 +312,7 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         alpha: float = 0.0,
         L1_wt: float = 1e-6,
         fit_intercept: bool = True,
+        tweedie_power: float = 1.5,
     ):
         """
         Initialize self.
@@ -280,6 +333,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
 
         fit_intercept :
             Add an intercept only if no nonzero constant was supplied.
+        tweedie_power :
+            Variance power of the Tweedie family.
         """
         self.family = family
         self.link = link
@@ -288,6 +343,7 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         self.model = None
         self.result = None
         self.fit_intercept = fit_intercept
+        self.tweedie_power = tweedie_power
 
     def fit(
         self,
@@ -348,7 +404,7 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         if not np.isfinite(penalty).all() or (penalty < 0).any():
             raise ValueError("alpha must be finite and nonnegative.")
 
-        objective = _map_family_link(family=self.family, link=self.link)
+        objective = _map_family_link(self.family, self.link, self.tweedie_power)
         penalized = sm.GLM(
             endog=y,
             exog=standardized,
@@ -376,6 +432,7 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         # The backend refit's IC bookkeeping counts an extra parameter and row.
         self.aic_ = -2 * self.result.llf + 2 * k_params
         self.bic_ = -2 * self.result.llf + np.log(model.nobs) * k_params
+        self.n_params_ = int(k_params)
         self.pvalues_ = self.result.pvalues
         self.tvalues_ = self.result.tvalues
         self.pearson_chi2_ = self.result.pearson_chi2
@@ -615,6 +672,7 @@ def grid_search_cv(
     score: str = "bic",
     fit_intercept: bool = True,
     n_jobs: int = -1,
+    tweedie_power: float = 1.5,
 ) -> EnetGLM:
     """
     Perform grid search cross-validation for an Elastic Net Generalized Linear Model (EnetGLM).
@@ -639,11 +697,15 @@ def grid_search_cv(
     score : str, default="bic"
         Options: "bic" minimizes training BIC; "deviance" minimizes the mean
         total validation deviance across five folds (maximizes negative scores).
+        For Gamma and Tweedie, BIC is the deviance divided by one dispersion,
+        estimated at the smallest penalty, plus log(n) per parameter.
     fit_intercept : bool, default=True
         Add an intercept when no nonzero training constant exists. Supplied
         columns are preserved.
     n_jobs:
         the number of processes
+    tweedie_power : float, default=1.5
+        Variance power of the Tweedie family, from 1 to 2.
 
     Returns
     -------
@@ -659,6 +721,8 @@ def grid_search_cv(
     estimator = EnetGLM(
         family=family, link=link, L1_wt=1.0, fit_intercept=fit_intercept
     )
+    if family == "tweedie":
+        estimator.set_params(tweedie_power=tweedie_power)
 
     # Check if X and y are pandas DataFrames/Series and convert them to numpy arrays if necessary
     # X = check_array(X, accept_sparse=True, ensure_all_finite=False)
@@ -671,9 +735,11 @@ def grid_search_cv(
     X = _glm_frame(X)
     X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
     grid = _alpha_grid(
-        X, y, sample_weight, family, link, fit_intercept, n_iterations
+        X, y, sample_weight, family, link, fit_intercept, n_iterations, tweedie_power
     )
+    common_dispersion = score == "bic" and family in ("gamma", "tweedie")
     param_score = []
+    fits = []
 
     for param in grid:
         estimator = clone(estimator)
@@ -683,6 +749,9 @@ def grid_search_cv(
 
         if score == "bic":
             estimator.fit(X=X, y=y, sample_weight=sample_weight)
+            if common_dispersion:
+                fits.append(estimator)
+                continue
             param_score.append(estimator.bic_)
         else:
             scores = weighted_cross_val_score(
@@ -692,6 +761,13 @@ def grid_search_cv(
         if not np.isfinite(param_score[-1]):
             raise ValueError(
                 f"{score} for alpha={param:g} is not finite; cannot compare penalty candidates."
+            )
+    if common_dispersion:
+        param_score = _common_dispersion_bic(fits)
+        if not np.isfinite(param_score).all():
+            raise ValueError(
+                "bic is not finite; cannot compare penalty candidates without a "
+                "finite positive dispersion."
             )
     best_index = np.argmin(param_score) if score == "bic" else np.argmax(param_score)
     best_alpha_value = grid[best_index]
@@ -731,6 +807,9 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         columns are preserved. A generated intercept is unpenalized and never
         selected: it is absent from ``selected_features_``, ``support_`` and
         transform output.
+    tweedie_power : float, default=1.5
+        Variance power of the Tweedie family, from 1 to 2. Other families
+        ignore it.
 
     Attributes
     ----------
@@ -769,6 +848,7 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         score: str = "bic",
         fit_intercept: bool = True,
         n_jobs: int = -1,
+        tweedie_power: float = 1.5,
     ):
         self.family = family
         self.link = link
@@ -776,6 +856,7 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         self.score = score
         self.fit_intercept = fit_intercept
         self.n_jobs = n_jobs
+        self.tweedie_power = tweedie_power
 
     def fit(
         self,
@@ -812,6 +893,7 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
             score=self.score,
             fit_intercept=self.fit_intercept,
             n_jobs=self.n_jobs,
+            tweedie_power=self.tweedie_power,
         )
         self.feature_names_in_ = self.best_estimator_.feature_names_in_.copy()
         self.n_features_in_ = self.best_estimator_.n_features_in_
