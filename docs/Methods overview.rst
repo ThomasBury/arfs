@@ -252,11 +252,95 @@ level. Output category vocabularies are frozen at fit.
 
 Fit these steps inside every training fold, forwarding observation weights to
 each. Encode groups and numeric bins as factors (``num_bins_as_category=True``)
-when they should have separate model effects. This does not implement group or
-fused Lasso: selecting encoded columns does not jointly select the original
-categorical variable. Supervised partitioning and selection invalidate ordinary
+when they should have separate model effects. Use ``groups`` to select each
+original variable as a whole (see below). There is no fused Lasso, which would
+merge levels during selection. Supervised partitioning and selection invalidate ordinary
 post-selection interpretations of reported p-values. Neither the partitions nor
 a passing example establish predictive improvement.
+
+Whole variables in a GLM
+------------------------
+
+By default, ``LassoFeatureSelection`` selects encoded columns. It can keep some
+levels of a categorical variable and drop others, and the choice depends on the
+reference level. Two methods select the original variable instead, with all its
+columns or none: ``StepwiseFeatureSelection``, and ``LassoFeatureSelection`` with
+``groups``. Selecting single columns remains useful when the question is which
+levels matter.
+
+Both take the same ``groups``. A mapping gives the columns of each variable.
+``"infer"`` reads one variable per Patsy term, and needs the selector directly
+after ``PatsyTransformer``:
+
+.. code-block:: python
+
+   from sklearn.pipeline import make_pipeline
+
+   from arfs.feature_selection import StepwiseFeatureSelection
+   from arfs.preprocessing import PatsyTransformer
+
+   selector = make_pipeline(
+       PatsyTransformer("C(make) + C(region) + bs(age, df=5) + power"),
+       StepwiseFeatureSelection(family="poisson", groups="infer"),
+   )
+   selector.fit(X, frequency, stepwisefeatureselection__sample_weight=exposure)
+   selector[-1].evidence_
+
+Declare categorical columns with all their levels (``pandas.Categorical``), so
+that a cross-validation fold without a rare level still has the same columns.
+``"infer"`` refuses interactions, which could otherwise be kept without their main
+effects. Use a mapping to choose their group.
+
+Each variable is replaced by an orthonormal basis of its columns. With an
+intercept, the selected variables therefore do not depend on the reference level
+or the contrast.
+
+**Stepwise search.** The criterion of a set of variables is its deviance divided
+by a dispersion, plus a cutoff for each variable. The cutoff is the chi-square
+quantile with upper-tail probability ``level / m``, for as many degrees of freedom
+as the variable has independent columns, among ``m`` candidate variables. BIC
+charges ``log(n)`` for every column instead, which makes a variable with many
+levels much harder to select than a numeric one.
+
+Classical stepwise selection can depend on where the search starts and on the
+order of the columns. Four rules limit this:
+
+* Variables are processed in the order of their labels, so shuffling the columns
+  does not change the selected variables. Arrays have no labels: their
+  columns are named by position.
+* The search runs from the empty model and from the full model, and keeps the end
+  point with the lower criterion. ``starts_`` shows both.
+* Besides adding or removing a variable, the search swaps two variables. If
+  nothing else helps, it tries to add two variables together, because some only
+  help as a pair.
+* ``models_`` lists the best models met, so close alternatives, such as two
+  correlated variables that can replace each other, stay visible.
+
+A better model can still be missed if it differs by more than one such move. To
+save time, a swap or a pair is refitted only if its score statistic is not far too
+small, and rows with extreme values can mislead that shortcut.
+
+``evidence_`` gives, for each variable, the scaled deviance drop and its cutoff.
+``level`` is a tuning parameter, not an error rate: the same data select and assess
+the variables. This also applies to p-values of a GLM refitted on these data.
+
+For counts, the dispersion is 1 by default. Real counts often vary more than a
+Poisson model allows, and noise can then be selected. ``dispersion="pearson"``
+estimates the dispersion from the model with every variable. This estimate is
+unreliable when most levels have few expected events. Pool rare levels before
+selection, by exposure and not by observed response.
+
+**Group lasso.** ``LassoFeatureSelection(groups=...)`` penalizes the size of all
+coefficients of a variable together, in proportion to the square root of its
+number of independent columns, then refits the kept variables without a penalty.
+``score`` chooses the penalty: ``"bic"``, ``"aic"``, ``"deviance"`` (cross-validated)
+or ``"level"``, which applies the stepwise criterion along the lasso path. The
+default 10 penalties are coarse for groups. Raise ``n_iterations`` for the training
+criteria, which are cheap. With a nonconvex loss, such as a Gaussian family with a
+log link, the solution may be local.
+
+Both methods can miss a variable in which only one of many levels has an effect.
+Neither has been compared in a registered ARFS benchmark yet.
 
 
 See :doc:`arfs.feature_selection` for constructor signatures and fitted

@@ -2,6 +2,7 @@ from .allrelevant import BoostAGroota, GrootCV, Leshy
 from .base import BaseThresholdSelector
 from .lasso import LassoFeatureSelection
 from .mrmr import MinRedundancyMaxRelevance
+from .stepwise import StepwiseFeatureSelection
 from .summary import make_fs_summary, print_fs_summary
 from .unsupervised import (
     CardinalityThreshold,
@@ -21,6 +22,7 @@ __all__ = [
     "Leshy",
     "MinRedundancyMaxRelevance",
     "MissingValueThreshold",
+    "StepwiseFeatureSelection",
     "UniqueValuesThreshold",
     "VariableImportance",
     "make_fs_summary",

@@ -18,6 +18,7 @@ With this submodule, users can easily leverage Lasso Regularized GLMs and conduc
 improving model performance and interpretability in various datasets.
 """
 
+import warnings
 from numbers import Real
 from typing import Optional, Union
 
@@ -32,6 +33,7 @@ from sklearn.base import (
     clone,
     is_classifier,
 )
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.model_selection import check_cv
 from sklearn.utils.validation import check_is_fitted
 
@@ -40,6 +42,13 @@ from ..utils import (
     same_labels,
     validate_sample_weight,
     validate_target,
+)
+from ._glm_groups import (
+    GroupedDesign,
+    check_level,
+    independent_columns,
+    infer_groups,
+    resolve_variables,
 )
 
 
@@ -102,7 +111,7 @@ def _standardize(design, sample_weight=None):
     return (values - center) / spread, intercept
 
 
-def _refit_support(model, support, converged):
+def _refit_support(model, support, converged, solution=None):
     """Unpenalized refit of ``support``, embedded as statsmodels' refit=True does.
 
     Mirrors ``statsmodels.base.elastic_net.fit_elasticnet`` (0.14 and 0.15):
@@ -110,6 +119,12 @@ def _refit_support(model, support, converged):
     covariance embedded, degrees of freedom from the refit size, and the
     ``mu`` and ``scale`` side effects of ``GLM.fit_regularized``. The iteration
     count is the refit's: the penalized step does not report its own.
+
+    ``solution`` is the linear predictor of a known solution. The fit then starts
+    there, in an orthogonal basis of the columns, which must be independent, and
+    the result is mapped back. Column scales and near copies do not disturb it, and
+    it does not end at means outside the range of the family, as a fit from the
+    default start can under an inverse link.
     """
     k_exog = model.exog.shape[1]
     columns = np.flatnonzero(support)
@@ -117,11 +132,24 @@ def _refit_support(model, support, converged):
     cov = np.zeros((k_exog, k_exog))
     init_args = {key: getattr(model, key, None) for key in model._init_keys}
     if len(columns):
-        reduced = model.__class__(
-            model.endog, model.exog[:, columns], **init_args
-        ).fit()
-        params[columns] = reduced.params
-        cov[np.ix_(columns, columns)] = reduced.normalized_cov_params
+        exog = model.exog[:, columns]
+        start = back = None
+        if solution is not None:
+            size = np.linalg.norm(exog, axis=0)
+            triangle = np.linalg.qr(exog / size, mode="r")
+            back = np.linalg.inv(triangle) / size[:, None]
+            exog = exog @ back
+            start = np.linalg.lstsq(exog, solution, rcond=None)[0]
+            if np.allclose(model.family.link.inverse(exog @ start), model.endog):
+                start = None  # A perfect fit has no dispersion to start from.
+        reduced = model.__class__(model.endog, exog, **init_args).fit(
+            start_params=start
+        )
+        params[columns] = reduced.params if back is None else back @ reduced.params
+        reduced_cov = reduced.normalized_cov_params
+        cov[np.ix_(columns, columns)] = (
+            reduced_cov if back is None else back @ reduced_cov @ back.T
+        )
     else:
         # As statsmodels does, fit one column without iterating to get the results class.
         reduced = model.__class__(model.endog, model.exog[:, 0], **init_args).fit(
@@ -178,9 +206,33 @@ def _alpha_grid(
             score = np.abs(model.score(null, scale=1.0))
         score[intercept] = 0.0
         alpha_max = score.max() / model.nobs
-        if np.isfinite(alpha_max) and alpha_max > 0:
-            return alpha_max * np.logspace(-3, 0, n_iterations)
+        return _penalty_grid(alpha_max, n_iterations)
+    return _penalty_grid(np.nan, n_iterations)
+
+
+def _penalty_grid(alpha_max, n_iterations):
+    if np.isfinite(alpha_max) and alpha_max > 0:
+        return alpha_max * np.logspace(-3, 0, n_iterations)
     return np.logspace(-3, 3, n_iterations)
+
+
+def _infers(groups):
+    return isinstance(groups, str) and groups == "infer"
+
+
+def _grouped_design(X, y, sample_weight, groups, family, link, fit_intercept, power):
+    """Design whose variables are the groups, for rows of positive weight."""
+    design, added_intercept = _with_intercept(X, fit_intercept)
+    _, intercept = _standardize(design, sample_weight)
+    return GroupedDesign.build(
+        design,
+        int(added_intercept is not None),
+        resolve_variables(X, X.columns, groups),
+        y,
+        sample_weight,
+        _map_family_link(family, link, power),
+        intercept,
+    )
 
 
 def _map_family_link(
@@ -225,16 +277,18 @@ def _pearson_dispersion(fit):
     return dispersion if np.isfinite(dispersion) and dispersion > 0 else np.nan
 
 
-def _common_dispersion_bic(deviances, n_params, dispersions, nobs):
-    """BIC of Gamma and Tweedie fits, listed from the smallest penalty up.
+def _common_dispersion_criterion(deviances, n_params, dispersions, price):
+    """AIC or BIC of Gamma and Tweedie fits, listed from the smallest penalty up.
+
+    ``price`` is the cost of one parameter.
 
     Their log-likelihood depends on the dispersion. If each fit used its own
-    estimate, a better mean model could get a worse BIC. All fits therefore
+    estimate, a better mean model could get a worse criterion. All fits therefore
     share the first usable Pearson dispersion, from the least penalized fit.
     """
     usable = [value for value in dispersions if not np.isnan(value)]
     dispersion = usable[0] if usable else np.nan
-    return np.asarray(deviances) / dispersion + np.log(nobs) * np.asarray(n_params)
+    return np.asarray(deviances) / dispersion + price * np.asarray(n_params)
 
 
 class EnetGLM(RegressorMixin, BaseEstimator):
@@ -284,6 +338,16 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         Variance power of the Tweedie family, from 1 to 2. Other families
         ignore it. Between 1 and 2 the response can be zero or positive, as
         for pure premiums; 1 gives Poisson variance and 2 gives Gamma variance.
+    groups : None, "infer" or mapping, optional (default=None)
+        None penalizes each column. A mapping from variable names to column
+        labels, or "infer" for the Patsy terms of ``X``, uses the group lasso:
+        all columns of a variable are kept or dropped together. It minimizes
+        -loglike / n + alpha * sum(sqrt(rank) * norm(coef)) at unit scale, in an
+        orthonormal basis of each variable, so the result does not depend on how
+        a categorical variable is coded. It needs ``L1_wt=1`` and a single
+        ``alpha``. Columns that the mapping does not list are variables of their
+        own. In the refit, a column of a kept variable that repeats earlier
+        columns gets a zero coefficient, like a reference level.
 
     Attributes
     ----------
@@ -302,6 +366,11 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         Information criteria of this fit, with its own dispersion estimate. For
         Gamma and Tweedie, do not compare them between models:
         ``grid_search_cv`` compares deviances on one common dispersion.
+    groups_ : dict
+        Column labels of each variable, without the intercept. Set only with
+        ``groups``.
+    selected_groups_ : ndarray
+        Selected variables, in input order. Set only with ``groups``.
     """
 
     def __init__(
@@ -312,6 +381,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         L1_wt: float = 1e-6,
         fit_intercept: bool = True,
         tweedie_power: float = 1.5,
+        *,
+        groups=None,
     ):
         """
         Initialize self.
@@ -334,6 +405,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             Add an intercept only if no nonzero constant was supplied.
         tweedie_power :
             Variance power of the Tweedie family.
+        groups :
+            Columns of each variable, for the group lasso.
         """
         self.family = family
         self.link = link
@@ -343,6 +416,7 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         self.result = None
         self.fit_intercept = fit_intercept
         self.tweedie_power = tweedie_power
+        self.groups = groups
 
     def fit(
         self,
@@ -383,12 +457,17 @@ class EnetGLM(RegressorMixin, BaseEstimator):
 
         if not 0 < self.L1_wt <= 1:
             raise ValueError("L1_wt must satisfy 0 < L1_wt <= 1 for an unpenalized refit.")
+        if self.groups is not None and (self.L1_wt != 1 or np.ndim(self.alpha)):
+            raise ValueError("groups needs L1_wt=1 and a single alpha.")
 
         y = validate_target(y, len(X)).to_numpy()
         sample_weight = validate_sample_weight(sample_weight, len(X))
         X = _glm_frame(X)
+        # Before any copy of X, which would lose the metadata of Patsy.
+        groups = infer_groups(X) if _infers(self.groups) else self.groups
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
         input_names = X.columns.to_numpy(copy=True)
+        inputs = X
         X, added_intercept = _with_intercept(X, self.fit_intercept)
         standardized, intercept = _standardize(X, sample_weight)
         if np.ndim(self.alpha):
@@ -404,23 +483,63 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             raise ValueError("alpha must be finite and nonnegative.")
 
         objective = _map_family_link(self.family, self.link, self.tweedie_power)
-        penalized = sm.GLM(
-            endog=y,
-            exog=standardized,
-            var_weights=sample_weight,
-            family=objective,
-        ).fit_regularized(
-            method="elastic_net", alpha=penalty, L1_wt=self.L1_wt, refit=False
-        )
+        if groups is None:
+            penalized = sm.GLM(
+                endog=y,
+                exog=standardized,
+                var_weights=sample_weight,
+                family=objective,
+            ).fit_regularized(
+                method="elastic_net", alpha=penalty, L1_wt=self.L1_wt, refit=False
+            )
+            # Unpenalized columns stay in the refit even if their estimate is zero.
+            support = (np.asarray(penalized.params) != 0) | (penalty == 0)
+            converged = penalized.converged
+        else:
+            design = _grouped_design(
+                inputs,
+                y,
+                sample_weight,
+                groups,
+                self.family,
+                self.link,
+                self.fit_intercept,
+                self.tweedie_power,
+            )
+            chosen, converged = design.group_lasso(float(self.alpha))
+            if not converged:
+                warnings.warn(
+                    f"The group lasso did not converge for alpha={self.alpha:g}.",
+                    ConvergenceWarning,
+                    stacklevel=2,
+                )
+            support = np.zeros(X.shape[1], dtype=bool)
+            if intercept is not None:
+                support[intercept] = True
+            offset = int(added_intercept is not None)
+            support[[offset + i for i in design.input_columns(chosen)]] = True
         model = sm.GLM(
             endog=y,
             exog=X,
             var_weights=sample_weight,
             family=objective,
         )
-        # Unpenalized columns stay in the refit even if their estimate is zero.
-        support = (np.asarray(penalized.params) != 0) | (penalty == 0)
-        result = _refit_support(model, support, penalized.converged)
+        refitted, solution = support.copy(), None
+        if groups is not None:
+            # As for a reference level: redundant columns make the refit unstable.
+            refitted[support] = independent_columns(standardized[:, support])
+            fit = design.refit(chosen)
+            if fit is None:
+                raise ValueError(f"The refit for alpha={self.alpha:g} did not converge.")
+            solution = design.predictor(chosen, fit)
+        result = _refit_support(
+            model, refitted, converged, solution
+        )
+        if groups is not None and not (
+            result.refit_converged
+            and np.isfinite(design.deviance(model.exog @ result.params))
+        ):
+            raise ValueError(f"The refit for alpha={self.alpha:g} did not converge.")
         self.model, self.result, self.objective = model, result, objective
         self.coef_ = self.result.params
         self.bse_ = self.result.bse
@@ -428,6 +547,13 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         self.pseudo_rsquared_ = self.result.pseudo_rsquared()
         selected = np.asarray(self.coef_) != 0
         k_params = np.linalg.matrix_rank(model.exog[:, selected]) if selected.any() else 0
+        if groups is not None:
+            # A kept column can have a zero estimate, and scales can differ widely.
+            k_params = refitted.sum()
+            self._support = support
+            self.groups_ = design.group_columns(input_names)
+            names = [design.names[i] for i in design.input_order(chosen)]
+            self.selected_groups_ = pd.Series(names, dtype=object).to_numpy()
         # The backend refit's IC bookkeeping counts an extra parameter and row.
         self.aic_ = -2 * self.result.llf + 2 * k_params
         self.bic_ = -2 * self.result.llf + np.log(model.nobs) * k_params
@@ -576,6 +702,9 @@ def weighted_cross_val_score(estimator, X, y, sample_weight=None, cv=5, n_jobs=-
     validate_target(y, len(X))
     sample_weight = validate_sample_weight(sample_weight, len(X))
     if isinstance(estimator, EnetGLM):
+        if _infers(estimator.groups):
+            # The folds of X lose the metadata of Patsy.
+            estimator = clone(estimator).set_params(groups=infer_groups(X))
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
     splitter = check_cv(
         cv,
@@ -672,6 +801,10 @@ def grid_search_cv(
     fit_intercept: bool = True,
     n_jobs: int = -1,
     tweedie_power: float = 1.5,
+    *,
+    groups=None,
+    level: float = 0.05,
+    dispersion=None,
 ) -> EnetGLM:
     """
     Perform grid search cross-validation for an Elastic Net Generalized Linear Model (EnetGLM).
@@ -694,10 +827,12 @@ def grid_search_cv(
     link : str, optional
         the GLM link function. It can be any of the: "identity", "log", "logit", "probit", "cloglog", "inverse_squared"
     score : str, default="bic"
-        Options: "bic" minimizes training BIC; "deviance" minimizes the mean
-        total validation deviance across five folds (maximizes negative scores).
-        For Gamma and Tweedie, BIC is the deviance divided by one dispersion,
-        estimated at the smallest penalty, plus log(n) per parameter.
+        Options: "bic" and "aic" minimize a training criterion; "deviance"
+        minimizes the mean total validation deviance across five folds
+        (maximizes negative scores). For Gamma and Tweedie, BIC and AIC are the
+        deviance divided by one dispersion, estimated at the smallest penalty,
+        plus log(n) or 2 per parameter. "level" needs ``groups``, and minimizes
+        the criterion of ``StepwiseFeatureSelection`` over the lasso path.
     fit_intercept : bool, default=True
         Add an intercept when no nonzero training constant exists. Supplied
         columns are preserved.
@@ -705,6 +840,13 @@ def grid_search_cv(
         the number of processes
     tweedie_power : float, default=1.5
         Variance power of the Tweedie family, from 1 to 2.
+    groups : None, "infer" or mapping, default=None
+        Columns of each variable, for the group lasso (see ``EnetGLM``). The
+        largest penalty is then the smallest that keeps every variable out.
+    level : float, default=0.05
+        Used by ``score="level"`` only (see ``StepwiseFeatureSelection``).
+    dispersion : None, "pearson" or float, default=None
+        Used by ``score="level"`` only (see ``StepwiseFeatureSelection``).
 
     Returns
     -------
@@ -722,21 +864,47 @@ def grid_search_cv(
     )
     if family == "tweedie":
         estimator.set_params(tweedie_power=tweedie_power)
+    if groups is not None:
+        estimator.set_params(groups=infer_groups(X) if _infers(groups) else groups)
 
     # Check if X and y are pandas DataFrames/Series and convert them to numpy arrays if necessary
     # X = check_array(X, accept_sparse=True, ensure_all_finite=False)
     y = validate_target(y, len(X)).to_numpy()
     sample_weight = validate_sample_weight(sample_weight, len(X))
 
-    if score not in ["bic", "deviance"]:
-        raise ValueError("Invalid score value. Options are: 'bic' or 'deviance'.")
+    if score not in ["bic", "aic", "deviance", "level"]:
+        raise ValueError(
+            "Invalid score value. Options are: 'bic', 'aic', 'deviance' or 'level'."
+        )
+    if score == "level":
+        if groups is None:
+            raise ValueError("score='level' needs groups.")
+        check_level(level)
 
     X = _glm_frame(X)
     X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
-    grid = _alpha_grid(
-        X, y, sample_weight, family, link, fit_intercept, n_iterations, tweedie_power
-    )
-    common_dispersion = score == "bic" and family in ("gamma", "tweedie")
+    if groups is None:
+        grid = _alpha_grid(
+            X, y, sample_weight, family, link, fit_intercept, n_iterations, tweedie_power
+        )
+    else:
+        design = _grouped_design(
+            X,
+            y,
+            sample_weight,
+            estimator.groups,
+            family,
+            link,
+            fit_intercept,
+            tweedie_power,
+        )
+        # Without an intercept, the model without variables sets no useful scale.
+        largest = design.alpha_max() if design.intercept else np.nan
+        grid = _penalty_grid(largest, n_iterations)
+    if score == "level":
+        scale = design.resolve_dispersion(dispersion)
+        prices = dict(zip(design.names, design.prices(level), strict=True))
+    common_dispersion = score in ("aic", "bic") and family in ("gamma", "tweedie")
     param_score = []
     fits = []
 
@@ -746,7 +914,12 @@ def grid_search_cv(
             alpha=param, L1_wt=1.0, fit_intercept=fit_intercept, family=family
         )
 
-        if score == "bic":
+        if score == "deviance":
+            scores = weighted_cross_val_score(
+                estimator, X, y, sample_weight=sample_weight, cv=5, n_jobs=n_jobs
+            )
+            param_score.append(np.mean(scores))
+        else:
             estimator.fit(X=X, y=y, sample_weight=sample_weight)
             if common_dispersion:
                 fits.append(
@@ -757,24 +930,27 @@ def grid_search_cv(
                     )
                 )
                 continue
-            param_score.append(estimator.bic_)
-        else:
-            scores = weighted_cross_val_score(
-                estimator, X, y, sample_weight=sample_weight, cv=5, n_jobs=n_jobs
-            )
-            param_score.append(np.mean(scores))
+            if score == "level":
+                cost = sum(prices[name] for name in estimator.selected_groups_)
+                param_score.append(estimator.deviance_ / scale + cost)
+            else:
+                param_score.append(getattr(estimator, f"{score}_"))
         if not np.isfinite(param_score[-1]):
             raise ValueError(
                 f"{score} for alpha={param:g} is not finite; cannot compare penalty candidates."
             )
     if common_dispersion:
-        param_score = _common_dispersion_bic(*zip(*fits, strict=True), len(y))
+        price = np.log(len(y)) if score == "bic" else 2.0
+        param_score = _common_dispersion_criterion(*zip(*fits, strict=True), price)
         if not np.isfinite(param_score).all():
             raise ValueError(
-                "bic is not finite; cannot compare penalty candidates without a "
-                "finite positive dispersion."
+                f"{score} is not finite; cannot compare penalty candidates without "
+                "a finite positive dispersion."
             )
-    best_index = np.argmin(param_score) if score == "bic" else np.argmax(param_score)
+    if score == "deviance":
+        best_index = np.argmax(param_score)
+    else:
+        best_index = np.argmin(param_score)
     best_alpha_value = grid[best_index]
     best_estimator = clone(estimator)
     best_estimator.set_params(
@@ -803,8 +979,12 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         Number of penalties searched, log-spaced from alpha_max / 1000 to
         alpha_max (see ``grid_search_cv``).
     score : str, default="bic"
-        Options: "bic" minimizes training BIC; "deviance" minimizes the mean
-        total validation deviance across five folds (maximizes negative scores).
+        Options: "bic" and "aic" minimize a training criterion; "deviance"
+        minimizes the mean total validation deviance across five folds
+        (maximizes negative scores). "level" needs ``groups``, and minimizes the
+        criterion of ``StepwiseFeatureSelection`` over the lasso path. With
+        groups, BIC charges log(n) for every column of a variable, which is a
+        high bar for a variable with many levels.
     n_jobs: int, default=-1
         the number of processes. -1 means all the processes
     fit_intercept : bool, default=True
@@ -815,6 +995,15 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
     tweedie_power : float, default=1.5
         Variance power of the Tweedie family, from 1 to 2. Other families
         ignore it.
+    groups : None, "infer" or mapping, default=None
+        None selects single columns. A mapping from variable names to column
+        labels selects whole variables with the group lasso (see ``EnetGLM``).
+        "infer" uses one variable per Patsy term, and needs ``X`` directly from
+        ``PatsyTransformer``.
+    level : float, default=0.05
+        Used by ``score="level"`` only. A smaller value selects fewer variables.
+    dispersion : None, "pearson" or float, default=None
+        Used by ``score="level"`` only (see ``StepwiseFeatureSelection``).
 
     Attributes
     ----------
@@ -832,7 +1021,13 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         Names of the fitted design, including a generated intercept if needed.
     design_support_ : ndarray
         Nonzero-coefficient support for the fitted design, including a
-        generated intercept.
+        generated intercept. With ``groups``, every column of a selected
+        variable.
+    groups_ : dict
+        Column labels of each variable, without the intercept. Set only with
+        ``groups``.
+    selected_groups_ : ndarray
+        Selected variables, in input order. Set only with ``groups``.
     feature_names_in_ : ndarray
         The input feature names.
     n_features_in_ : int
@@ -854,6 +1049,10 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         fit_intercept: bool = True,
         n_jobs: int = -1,
         tweedie_power: float = 1.5,
+        *,
+        groups=None,
+        level: float = 0.05,
+        dispersion=None,
     ):
         self.family = family
         self.link = link
@@ -862,6 +1061,9 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         self.fit_intercept = fit_intercept
         self.n_jobs = n_jobs
         self.tweedie_power = tweedie_power
+        self.groups = groups
+        self.level = level
+        self.dispersion = dispersion
 
     def fit(
         self,
@@ -899,11 +1101,18 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
             fit_intercept=self.fit_intercept,
             n_jobs=self.n_jobs,
             tweedie_power=self.tweedie_power,
+            groups=self.groups,
+            level=self.level,
+            dispersion=self.dispersion,
         )
         self.feature_names_in_ = self.best_estimator_.feature_names_in_.copy()
         self.n_features_in_ = self.best_estimator_.n_features_in_
         self.design_feature_names_ = self.best_estimator_.design_feature_names_.copy()
         self.design_support_ = np.asarray(self.best_estimator_.coef_) != 0
+        if self.groups is not None:
+            self.design_support_ = self.best_estimator_._support.copy()
+            self.groups_ = self.best_estimator_.groups_
+            self.selected_groups_ = self.best_estimator_.selected_groups_
         self.support_ = self.design_support_[
             pd.Index(self.design_feature_names_).get_indexer(self.feature_names_in_)
         ]

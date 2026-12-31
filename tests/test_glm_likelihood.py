@@ -359,12 +359,12 @@ def test_common_dispersion_skips_unusable_reference_fits():
     usable = lasso._pearson_dispersion(candidate(190.0, 5))
     assert np.isnan([saturated, unconverged, perfect]).all()
     assert usable == 2
-    criteria = lasso._common_dispersion_bic(
-        [40.0, 50.0, 60.0], [9, 5, 1], [saturated, usable, 9.0], 100
+    criteria = lasso._common_dispersion_criterion(
+        [40.0, 50.0, 60.0], [9, 5, 1], [saturated, usable, 9.0], np.log(100)
     )
     assert_allclose(criteria, [20, 25, 30] + np.log(100) * np.array([9, 5, 1]))
     assert np.isnan(
-        lasso._common_dispersion_bic([40.0], [9], [unconverged], 100)
+        lasso._common_dispersion_criterion([40.0], [9], [unconverged], 2)
     ).all()
 
 
