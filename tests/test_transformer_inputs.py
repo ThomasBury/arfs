@@ -220,6 +220,39 @@ def test_patsy_explicit_drop_preserves_retained_dataframe_indices_only(
     assert_frame_equal(X, before)
 
 
+@pytest.mark.parametrize("dtype", ["str", "string"])
+@pytest.mark.parametrize("formula", [None, "city + n", "C(city):n"])
+@pytest.mark.parametrize("missing", [False, True])
+def test_patsy_string_columns_match_object_columns(dtype, formula, missing):
+    # Patsy 1.0 raises TypeError on pandas StringDtype, the pandas 3 default.
+    X = pd.DataFrame({"city": ["b", "a", "c", "a"], "n": [1.0, 2.0, 3.0, 5.0]})
+    X["city"] = X["city"].astype(object)
+    if missing:
+        X.loc[1, "city"] = np.nan
+    strings = X.astype({"city": dtype})
+    if missing:  # pandas 2 turns NaN into the text "nan" for dtype "str".
+        strings.loc[1, "city"] = None
+    before = strings.copy(deep=True)
+    expected = PatsyTransformer(formula).fit_transform(X)
+
+    model = PatsyTransformer(formula)
+    assert_frame_equal(model.fit_transform(strings), expected)
+    assert_frame_equal(model.transform(strings), expected)
+    assert_frame_equal(model.transform(strings.iloc[2:]), expected.loc[2:])
+    assert_frame_equal(strings, before)
+    if missing:
+        with pytest.raises(PatsyError, match="missing values"):
+            PatsyTransformer(formula, NA_action="raise").fit(strings)
+
+
+def test_patsy_accepts_text_arrays():
+    X = np.array([["b"], ["a"], ["b"]])
+    model = PatsyTransformer().fit(X)
+    actual = model.transform(X[1:])
+    assert list(actual) == ["Intercept", "pred_0[T.b]"]
+    assert_array_equal(actual["pred_0[T.b]"], [0, 1])
+
+
 @pytest.mark.parametrize(
     "formula", ["x", "1 + x", "0 + x", ModelDesc.from_formula("x")]
 )
