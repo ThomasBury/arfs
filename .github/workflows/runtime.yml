@@ -11,9 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - python: "3.11"
-            dependencies: locked
-          - python: "3.11"
+          - python: "3.12"
             dependencies: minimum
           - python: "3.12"
             dependencies: locked
@@ -46,7 +44,7 @@ jobs:
           if [ "${{ matrix.dependencies }}" = locked ]; then
             uv export --locked --group test --no-emit-project --output-file "$RUNNER_TEMP/requirements.txt"
           elif [ "${{ matrix.dependencies }}" = minimum ]; then
-            cp .github/requirements/runtime-minimum-py311.txt "$RUNNER_TEMP/requirements.txt"
+            cp .github/requirements/runtime-minimum-py312.txt "$RUNNER_TEMP/requirements.txt"
           else
             cp .github/requirements/runtime-newer-py315.txt "$RUNNER_TEMP/requirements.txt"
           fi

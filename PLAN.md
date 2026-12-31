@@ -23,7 +23,7 @@ closeout review.
    picks the default mode. BoostAGroota is retired only if the benchmark supports it.
 7. The evidence table is the main output, and `get_support()` is kept for pipelines.
 8. Group selection is part of the milestones.
-9. Python 3.11 or later. The upper limit is removed once installed wheels pass on 3.13 and 3.14.
+9. Python 3.12 or later (3.11 was dropped on 2026-12-31). The upper limit is removed once installed wheels pass on 3.13 and 3.14.
 10. The README no longer points at 5.0.1.
 
 ## Conditions for sign-off (apply to every milestone)

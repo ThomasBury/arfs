@@ -8,7 +8,7 @@ description = "All Relevant Feature Selection and Maximal Relevant minimal redun
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Thomas Bury", email = "bury.thomas@gmail.com" }]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dynamic = ["version"]
 keywords = ["feature-selection", "all-relevant", "selection", "MRmr"]
 
@@ -65,13 +65,6 @@ version = { attr = "arfs.__version__" }
 [tool.setuptools.package-data]
 "arfs.dataset.data" = ["*.joblib", "*.zip"]
 "arfs.dataset.descr" = ["*.rst"]
-
-[tool.uv]
-# Numba 0.62 is the last series with Intel macOS wheels. Newer SHAP releases
-# omit Numba, so this constraint applies only to the Python 3.11 lock branch.
-constraint-dependencies = [
-  "numba==0.62.*; python_version == '3.11' and sys_platform == 'darwin' and platform_machine == 'x86_64'",
-]
 
 [tool.ruff]
 # Preserve the lint target across the runtime support change.

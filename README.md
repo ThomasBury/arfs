@@ -9,7 +9,7 @@
 
 ## Installation
 
-Add ARFS to a uv project that supports Python 3.11 or later.
+Add ARFS to a uv project that supports Python 3.12 or later.
 
 ```sh
 uv add arfs
