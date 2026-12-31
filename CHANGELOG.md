@@ -19,6 +19,13 @@
   - `arfs.utils`: `set_my_plt_style`, `is_xgboost`, `is_list_of_bool`,
     `is_list_of_int` and the `qualitative_colors` list.
 
+## Fixes
+
+- `PatsyTransformer` accepts text in pandas string columns (`str` and `string`)
+  and in arrays. It used to raise "Cannot interpret '<StringDtype...>' as a data
+  type". Pandas 3 uses `str` for text by default, so ordinary text columns
+  failed. Results match those for `object` columns.
+
 # 9.0.1
 
 - `CollinearityThreshold` accepts a `functools.partial` of a symmetric measure,

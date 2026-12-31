@@ -1101,8 +1101,8 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
 
     def _prepare_input_dataframe(self, data, fitting=True):
         if isinstance(data, (pd.DataFrame, Mapping)):
-            return pd.DataFrame(data).copy()
-        data = pd.DataFrame(data).copy()
+            return _strings_as_objects(pd.DataFrame(data).copy())
+        data = _strings_as_objects(pd.DataFrame(data).copy())
         if fitting:
             data.columns = [f"pred_{i}" for i in range(data.shape[1])]
         else:
@@ -1147,6 +1147,18 @@ class PatsyTransformer(BaseEstimator, TransformerMixin):
         else:
             _fitted_feature_names(self, input_features)
         return np.asarray(output, dtype=object)
+
+
+def _strings_as_objects(data):
+    """Convert pandas string columns, which Patsy cannot read, to object in place."""
+    for position, dtype in enumerate(data.dtypes):
+        if isinstance(dtype, pd.StringDtype):
+            column = data.iloc[:, position]
+            # Patsy recognizes NaN as missing, but not pd.NA.
+            data.isetitem(
+                position, column.astype(object).where(column.notna(), np.nan)
+            )
+    return data
 
 
 def _drop_intercept(formula, add_intercept):
