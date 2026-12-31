@@ -36,6 +36,14 @@ arfs.feature\_selection.mrmr module
    :undoc-members:
    :show-inheritance:
 
+arfs.feature\_selection.stepwise module
+---------------------------------------
+
+.. automodule:: arfs.feature_selection.stepwise
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 arfs.feature\_selection.summary module
 --------------------------------------
 

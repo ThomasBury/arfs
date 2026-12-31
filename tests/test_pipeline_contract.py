@@ -26,6 +26,7 @@ from arfs.feature_selection import (
     Leshy,
     MinRedundancyMaxRelevance,
     MissingValueThreshold,
+    StepwiseFeatureSelection,
     UniqueValuesThreshold,
     VariableImportance,
 )
@@ -203,6 +204,7 @@ CASES = {
         _switch,
         sensitive=True,
     ),
+    "StepwiseFeatureSelection": Case(StepwiseFeatureSelection, _switch, sensitive=True),
     "OrdinalEncoderPandas": Case(OrdinalEncoderPandas, _ordinal, weighted=False),
     "TreeDiscretizer": Case(
         lambda: TreeDiscretizer(n_bins=4, boost_params=dict(LGB_PARAMS)),

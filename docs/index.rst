@@ -45,6 +45,9 @@ Choose a method
   redundancy with selected predictors. See :doc:`notebooks/mrmr_feature_selection`.
 * **Select terms in an encoded GLM.** Lasso selects individual terms and
   refits the surviving terms without a penalty. See :doc:`notebooks/lasso_feature_selection`.
+* **Select whole variables in a GLM.** ``StepwiseFeatureSelection`` and
+  ``LassoFeatureSelection(groups=...)`` keep or drop all the columns of a
+  categorical variable or a spline together. See :doc:`Methods overview`.
 * **Change the feature representation.** Use ``TreeDiscretizer`` for numeric
   bins and ``TreeGrouper`` for categorical groups. See :doc:`notebooks/preprocessing`.
 

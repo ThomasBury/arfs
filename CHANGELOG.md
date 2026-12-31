@@ -25,6 +25,21 @@
 - With `family="gamma"` or `"tweedie"`, `score="bic"` can select different
   features. See Fixes.
 
+## Additions
+
+- `StepwiseFeatureSelection` selects whole variables for a GLM. A categorical
+  variable or a spline enters or leaves with all its columns. The search starts
+  from both the empty and the full model, can swap or pair variables, and does not
+  depend on the column order. `evidence_`, `models_` and `starts_` show why each
+  variable was kept and how close the alternatives were.
+- `LassoFeatureSelection`, `EnetGLM` and `grid_search_cv` accept `groups` for the
+  group lasso: a mapping from variables to columns, or `"infer"` for the terms of
+  `PatsyTransformer`. The selection does not depend on the reference level.
+  Without `groups`, results do not change.
+- `score="aic"` in `LassoFeatureSelection` and `grid_search_cv`, and
+  `score="level"` with `groups`, which uses the criterion of
+  `StepwiseFeatureSelection`.
+
 ## Fixes
 
 - For Gamma and Tweedie, `score="bic"` in `LassoFeatureSelection` and

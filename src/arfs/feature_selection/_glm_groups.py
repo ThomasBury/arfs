@@ -1,0 +1,546 @@
+"""Whole variables of a GLM design, shared by the group lasso and stepwise search.
+
+A variable is a group of design columns. Each group is replaced by an
+orthonormal basis of its columns, so two codings of a categorical variable that
+span the same columns give the same selection.
+"""
+
+from dataclasses import dataclass
+from numbers import Real
+from typing import Optional
+
+import numpy as np
+import statsmodels.api as sm
+from scipy.stats import chi2
+
+from ._shadow import resolve_groups
+
+# Relative size below which a direction of a group counts as redundant.
+_RANK_TOL = 1e-8
+# The same for a direction shared by several groups.
+_JOINT_TOL = 1e-9
+
+
+def infer_groups(X):
+    """Return one group of columns per Patsy term of ``X``."""
+    remedy = (
+        "Place the selector directly after PatsyTransformer, or pass a mapping "
+        "from variable names to columns."
+    )
+    info = getattr(X, "design_info", None)
+    if info is None:
+        raise ValueError(
+            f"groups='infer' needs the metadata of a Patsy design. {remedy}"
+        )
+    if list(info.column_names) != list(X.columns):
+        # An in-place column change leaves the metadata of the original design.
+        raise ValueError(
+            f"The Patsy metadata does not match the columns of X. {remedy}"
+        )
+    groups = {}
+    for term in info.terms:
+        if len(term.factors) > 1:
+            raise ValueError(
+                f"groups='infer' does not support the interaction {term.name()!r}: "
+                "it could be kept without its main effects. Pass a mapping to "
+                "choose its group."
+            )
+        if term.factors:
+            groups[term.name()] = list(X.columns[info.term_slices[term]])
+    return groups
+
+
+def resolve_variables(X, columns, groups):
+    """Return the variables of ``X`` as a mapping from name to column positions.
+
+    ``columns`` holds the exact labels of ``X``. ``groups=None`` makes every
+    column its own variable.
+    """
+    if isinstance(groups, str):
+        if groups != "infer":
+            raise ValueError("groups must be None, 'infer' or a mapping.")
+        groups = infer_groups(X)
+    return resolve_groups(columns, {} if groups is None else groups)
+
+
+def check_level(level):
+    """Raise unless ``level`` is a probability strictly between 0 and 1."""
+    if isinstance(level, bool) or not isinstance(level, Real) or not 0 < level < 1:
+        raise ValueError("level must be a number strictly between 0 and 1.")
+
+
+def _basis(values, weights, intercept):
+    """Orthonormal basis Q of the columns, with Q'WQ / sum(w) = I.
+
+    With an intercept the columns are centered first. Redundant directions are
+    dropped, so the number of columns of Q is the rank of the group.
+    """
+    n = len(values)
+    share = np.full(n, 1 / n) if weights is None else weights / weights.sum()
+    if intercept:
+        # A constant column can leave rounding noise after centering.
+        varying = np.ptp(values, axis=0) > 0
+        values = np.where(varying, values - share @ values, 0.0)
+    scale = np.sqrt(share @ values**2)
+    values = values[:, scale > 0] / scale[scale > 0]
+    if not values.shape[1]:
+        return np.empty((n, 0))
+    root = np.sqrt(share)[:, None]
+    _, size, axes = np.linalg.svd(root * values, full_matrices=False)
+    keep = size > _RANK_TOL * size[0]
+    return values @ (axes[keep].T / size[keep])
+
+
+def independent_columns(values):
+    """Mask of the columns that are not linear combinations of earlier ones."""
+    basis = np.zeros_like(values)
+    mask = np.zeros(values.shape[1], dtype=bool)
+    for index, column in enumerate(values.T):
+        size = np.linalg.norm(column)
+        if size == 0:
+            continue
+        rest = column / size
+        for _ in range(2):  # The second pass removes rounding errors.
+            rest = rest - basis[:, mask] @ (basis[:, mask].T @ rest)
+        left = np.linalg.norm(rest)
+        if left > _RANK_TOL:
+            basis[:, index] = rest / left
+            mask[index] = True
+    return mask
+
+
+def _label_key(label):
+    return type(label).__qualname__, repr(label)
+
+
+def _solve(matrix, vector, scale=None):
+    """Pseudo-inverse of a positive semidefinite matrix times a vector.
+
+    ``scale`` is the size against which a direction counts as zero.
+    """
+    values, axes = np.linalg.eigh(matrix)
+    keep = values > 1e-12 * (values[-1] if scale is None else scale)
+    axes = axes[:, keep]
+    return axes @ ((axes.T @ vector) / values[keep])
+
+
+def _scoring_step(exog, information, gradient):
+    """Fisher scoring step, without the directions that the data cannot estimate."""
+    values, axes = np.linalg.eigh(exog.T @ (information[:, None] * exog))
+    if values[0] <= 1e-8 * values[-1]:
+        # The cross-product squares the condition number and hides small directions.
+        triangle = np.linalg.qr(np.sqrt(information)[:, None] * exog, mode="r")
+        _, size, rows = np.linalg.svd(triangle)
+        values = np.zeros(exog.shape[1])
+        values[: len(size)] = size**2
+        axes = rows.T
+    keep = values > _JOINT_TOL**2 * values.max()
+    axes = axes[:, keep]
+    return axes @ ((axes.T @ gradient) / values[keep])
+
+
+@dataclass
+class Refit:
+    """An unpenalized fit: unit-scale deviance and basis coefficients."""
+
+    deviance: float
+    coef: np.ndarray
+
+
+@dataclass
+class GroupedDesign:
+    """A GLM response with the orthonormal bases of its candidate variables.
+
+    Variables are held in an order that depends on their column labels only.
+    Every computation, tie-breaking included, is therefore the same whatever the
+    column order of the input.
+    """
+
+    y: np.ndarray
+    weights: Optional[np.ndarray]
+    family: object
+    intercept: bool
+    names: list
+    members: list  # positions of the input columns of each variable
+    blocks: list  # slice of ``matrix`` that holds the basis of each variable
+    matrix: np.ndarray  # intercept, if any, then the bases
+
+    @classmethod
+    def build(cls, design, offset, variables, y, weights, family, intercept):
+        """Group the columns of ``design``.
+
+        ``offset`` is the number of generated columns before the input columns,
+        and ``intercept`` the position of the intercept in ``design`` or None.
+        """
+        labels = design.columns[offset:]
+        values = design.to_numpy(dtype=float)
+        if not np.isfinite(values).all():
+            raise ValueError("X must contain finite numbers only.")
+        entries = []
+        for name, members in variables.items():
+            if intercept is not None and intercept - offset in members:
+                if len(members) > 1:
+                    raise ValueError(
+                        f"Group {name!r} contains the intercept column. Leave it "
+                        "out of the groups."
+                    )
+                continue
+            ordered = sorted(members, key=lambda position: _label_key(labels[position]))
+            basis = _basis(
+                values[:, [offset + position for position in ordered]],
+                weights,
+                intercept is not None,
+            )
+            key = [_label_key(labels[position]) for position in ordered]
+            entries.append((key, name, tuple(members), basis))
+        entries.sort(key=lambda entry: entry[0])
+        first = 0 if intercept is None else 1
+        ends = first + np.cumsum([0] + [entry[3].shape[1] for entry in entries])
+        return cls(
+            y=y,
+            weights=weights,
+            family=family,
+            intercept=intercept is not None,
+            names=[entry[1] for entry in entries],
+            members=[entry[2] for entry in entries],
+            blocks=[slice(a, b) for a, b in zip(ends[:-1], ends[1:], strict=True)],
+            matrix=np.hstack(
+                [np.ones((len(y), first)), *(entry[3] for entry in entries)]
+            ),
+        )
+
+    @property
+    def ranks(self):
+        return np.array([block.stop - block.start for block in self.blocks], dtype=int)
+
+    @property
+    def candidates(self):
+        """Indices of the variables that vary, the only ones that can enter."""
+        return [index for index, rank in enumerate(self.ranks) if rank]
+
+    def columns(self, chosen, intercept=True):
+        """Positions in ``matrix`` of some variables, after the intercept."""
+        first = [np.arange(int(self.intercept and intercept))]
+        return np.concatenate(
+            first
+            + [np.arange(self.blocks[i].start, self.blocks[i].stop) for i in chosen]
+        ).astype(int)
+
+    def input_columns(self, chosen):
+        """Sorted input positions of the columns of some variables."""
+        return sorted(position for i in chosen for position in self.members[i])
+
+    def input_order(self, chosen):
+        """Sort variables by the position of their first column in the input."""
+        return sorted(chosen, key=lambda index: self.members[index][0])
+
+    def group_columns(self, labels):
+        """Map each variable name to its column labels, in input order."""
+        order = self.input_order(range(len(self.names)))
+        return {self.names[i]: tuple(labels[j] for j in self.members[i]) for i in order}
+
+    def _valid_mean(self, mean):
+        if not np.isfinite(mean).all():
+            return False
+        if isinstance(self.family, sm.families.Gaussian):
+            return True
+        if isinstance(self.family, sm.families.Binomial):
+            return bool((mean >= 0).all() and (mean <= 1).all())
+        return bool((mean > 0).all())
+
+    def deviance(self, eta):
+        """Unit-scale deviance, or infinity if the family rejects the means."""
+        with np.errstate(all="ignore"):
+            mean = self.family.link.inverse(eta)
+            if not self._valid_mean(mean):
+                return np.inf
+            weights = 1.0 if self.weights is None else self.weights
+            value = float(self.family.deviance(self.y, mean, var_weights=weights))
+        return value if np.isfinite(value) else np.inf
+
+    def working(self, eta):
+        """Score of the linear predictor and its expected information, per row."""
+        with np.errstate(all="ignore"):
+            mean = self.family.link.inverse(eta)
+            slope = self.family.link.deriv(mean)
+            variance = self.family.variance(mean)
+            weights = 1.0 if self.weights is None else self.weights
+            score = weights * (self.y - mean) / (variance * slope)
+            information = weights / (variance * slope**2)
+        score[~np.isfinite(score)] = 0.0
+        information[~np.isfinite(information)] = 0.0
+        return score, information
+
+    def refit(self, chosen, max_iter=100):
+        """Unpenalized fit of some variables, or None if it did not converge.
+
+        Fisher scoring that halves any step which raises the deviance or leaves
+        the range of the family. If a level has no events, its coefficient has no
+        finite estimate; the deviance then converges to its limit.
+        """
+        columns = self.columns(chosen)
+        exog = self.matrix[:, columns]
+        coef = np.zeros(len(columns))
+        if self.intercept:
+            coef[0] = self.null()
+        eta = exog @ coef
+        deviance = self.deviance(eta)
+        if np.isinf(deviance) and len(columns):
+            # Without an intercept, zero may be an invalid linear predictor.
+            start = self.family.link(self.family.starting_mu(self.y))
+            coef = np.linalg.lstsq(exog, start, rcond=None)[0]
+            eta = exog @ coef
+            deviance = self.deviance(eta)
+        if np.isinf(deviance):
+            return None
+        if not len(columns):
+            return Refit(deviance, coef)
+        tolerance = 1e-10 * deviance  # Scales with the weights, as the deviance.
+        for _ in range(max_iter):
+            score, information = self.working(eta)
+            gradient = exog.T @ score
+            step = _scoring_step(exog, information, gradient)
+            converged = gradient @ step <= tolerance  # The expected fall in deviance.
+            for _ in range(40):
+                moved = eta + exog @ step
+                value = self.deviance(moved)
+                if value <= deviance:
+                    coef, eta, deviance = coef + step, moved, value
+                    break
+                step = step / 2
+            else:
+                # Rounding can hide the last improvement, but not a larger one.
+                return Refit(deviance, coef) if converged else None
+            if converged:
+                return Refit(deviance, coef)
+        return None
+
+    def predictor(self, chosen, fit):
+        """Linear predictor of a refit of some variables."""
+        return self.matrix[:, self.columns(chosen)] @ fit.coef
+
+    def rank(self, chosen):
+        """Rank of the joint design of some variables, the intercept included."""
+        columns = self.columns(chosen)
+        if not len(columns):
+            return 0
+        return int(np.linalg.matrix_rank(self.matrix[:, columns], rtol=_JOINT_TOL))
+
+    def resolve_dispersion(self, dispersion):
+        """Return the one dispersion that every compared model shares.
+
+        None means 1 for the families whose variance has no free scale and the
+        Pearson estimate for the others; "pearson" always means the estimate. It
+        comes from the model with every candidate variable, which must converge
+        and leave at least half of the rows as residual degrees of freedom.
+        """
+        if isinstance(dispersion, Real) and not isinstance(dispersion, bool):
+            if not (np.isfinite(dispersion) and dispersion > 0):
+                raise ValueError("dispersion must be positive and finite.")
+            return float(dispersion)
+        if dispersion not in (None, "pearson"):
+            raise ValueError("dispersion must be None, 'pearson' or a positive number.")
+        known = (
+            sm.families.Poisson,
+            sm.families.Binomial,
+            sm.families.NegativeBinomial,
+        )
+        if dispersion is None and isinstance(self.family, known):
+            return 1.0
+        rank = self.rank(self.candidates)
+        fit = self.refit(self.candidates) if 2 * rank <= len(self.y) else None
+        if fit is not None:
+            mean = self.family.link.inverse(self.predictor(self.candidates, fit))
+            weights = 1.0 if self.weights is None else self.weights
+            pearson = np.sum(
+                weights * (self.y - mean) ** 2 / self.family.variance(mean)
+            )
+            value = pearson / (len(self.y) - rank)
+            empty = self.refit(())
+            perfect = empty is not None and fit.deviance <= 1e-12 * empty.deviance
+            if np.isfinite(value) and value > 0 and not perfect:
+                return float(value)
+        raise ValueError(
+            "The dispersion cannot be estimated. The model with every variable "
+            "must converge, not fit perfectly, and use at most half of the rows "
+            "as parameters. Pass a number as dispersion, or drop variables first."
+        )
+
+    def prices(self, level):
+        """Cost of each variable: the chi-square cutoff for its rank.
+
+        The cutoff has upper-tail probability ``level`` divided by the number of
+        candidates, so variables with few and many columns face the same bar.
+        """
+        ranks = self.ranks
+        prices = np.full(len(ranks), np.nan)
+        varying = ranks > 0
+        prices[varying] = chi2.isf(level / max(varying.sum(), 1), ranks[varying])
+        return prices
+
+    def curvature(self, eta):
+        """Score and expected information of every column at a linear predictor."""
+        score, information = self.working(eta)
+        weighted = self.matrix * information[:, None]
+        return self.matrix.T @ score, self.matrix.T @ weighted
+
+    def entry_statistics(self, fit, kept, additions):
+        """Rao score statistic of each set of variables added to a fitted model."""
+        score, information = self.curvature(self.predictor(kept, fit))
+        inside = self.columns(kept)
+        if len(inside):
+            values, axes = np.linalg.eigh(information[np.ix_(inside, inside)])
+            valid = values > 1e-12 * values[-1]
+            half = (axes[:, valid] / np.sqrt(values[valid])).T @ information[inside]
+            adjusted = information - half.T @ half
+        else:
+            adjusted = information
+        out = []
+        for added in additions:
+            columns = self.columns(added, intercept=False)
+            block = adjusted[np.ix_(columns, columns)]
+            scale = information[columns, columns].max() * 1e3
+            out.append(score[columns] @ _solve(block, score[columns], scale))
+        return np.array(out)
+
+    def exit_statistics(self, fit, kept):
+        """Wald statistic of each variable of a fitted model.
+
+        Too large for variables that share a direction: use it for ordering only.
+        """
+        exog, coef = self.matrix[:, self.columns(kept)], fit.coef
+        _, information = self.working(self.predictor(kept, fit))
+        covariance = np.linalg.pinv(
+            exog.T @ (information[:, None] * exog), rcond=1e-12, hermitian=True
+        )
+        out, first = [], int(self.intercept)
+        for index in kept:
+            block = slice(first, first + self.ranks[index])
+            out.append(coef[block] @ _solve(covariance[block, block], coef[block]))
+            first = block.stop
+        return np.array(out)
+
+    def null(self):
+        """Linear predictor of the model without variables."""
+        if not self.intercept:
+            return 0.0
+        # Any link: the maximum likelihood mean is the weighted mean of y.
+        return float(self.family.link(np.average(self.y, weights=self.weights)))
+
+    def alpha_max(self):
+        """Smallest group lasso penalty that keeps every variable out."""
+        score, _ = self.working(np.full(len(self.y), self.null()))
+        sizes = [
+            np.linalg.norm(self.matrix[:, self.blocks[i]].T @ score)
+            / np.sqrt(self.ranks[i])
+            for i in self.candidates
+        ]
+        return max(sizes, default=0.0) / len(self.y)
+
+    def group_lasso(self, alpha):
+        """Return the variables that the group lasso keeps, and if it converged."""
+        if alpha == 0:
+            return self.candidates, True
+        coef, converged = self.solve_group_lasso(alpha)
+        return [i for i in self.candidates if coef[self.blocks[i]].any()], converged
+
+    def solve_group_lasso(self, alpha, max_iter=10_000):
+        """Return the group lasso coefficients of ``matrix``.
+
+        Minimizes -loglike / n + alpha * sum(sqrt(rank) * norm(coef)) at unit
+        scale by accelerated proximal gradient steps with backtracking, started
+        from the model without variables. The second value tells whether the
+        optimality conditions hold within 1e-6 times ``alpha_max``. For a
+        nonconvex loss they do not imply a global minimum.
+        """
+        candidates = self.candidates
+        if not candidates:
+            return np.full(int(self.intercept), self.null()), True
+        n = len(self.y)
+        first = int(self.intercept)
+        stacked = self.matrix[:, first:]
+        blocks = [
+            slice(self.blocks[i].start - first, self.blocks[i].stop - first)
+            for i in candidates
+        ]
+        cuts = alpha * np.sqrt(self.ranks[candidates])
+        tolerance = 1e-6 * (self.alpha_max() or alpha)
+
+        def loss(constant, coef):
+            return self.deviance(constant + stacked @ coef) / (2 * n)
+
+        def gradient(constant, coef):
+            score, _ = self.working(constant + stacked @ coef)
+            return (-score.sum() / n if self.intercept else 0.0), -(
+                stacked.T @ score
+            ) / n
+
+        def shrink(coef, step):
+            out = np.zeros_like(coef)
+            for block, cut in zip(blocks, cuts, strict=True):
+                norm = np.linalg.norm(coef[block])
+                # Rounding must not select the group that defines alpha_max.
+                if norm > step * cut * (1 + 1e-10):
+                    out[block] = coef[block] * (1 - step * cut / norm)
+            return out
+
+        def violation(constant, coef):
+            slope, grad = gradient(constant, coef)
+            worst = abs(slope)
+            for block, cut in zip(blocks, cuts, strict=True):
+                norm = np.linalg.norm(coef[block])
+                if norm:
+                    gap = np.linalg.norm(grad[block] + cut * coef[block] / norm)
+                else:
+                    gap = np.linalg.norm(grad[block]) - cut
+                worst = max(worst, gap)
+            return worst
+
+        def full(constant, coef):
+            return np.concatenate([[constant], coef]) if self.intercept else coef
+
+        constant, coef = self.null(), np.zeros(stacked.shape[1])
+        start = loss(constant, coef)
+        if np.isinf(start):
+            raise ValueError(
+                "The model without variables has means outside the range of the "
+                "family. Fit an intercept or choose another link."
+            )
+        ahead_constant, ahead = constant, coef
+        _, information = self.working(np.full(n, constant))
+        # The curvature of the intercept; it follows the unit of the weights.
+        curvature, momentum = information.sum() / n or 1.0, 1.0
+        largest = 1e30 * curvature
+        converged = False
+        for _ in range(max_iter):
+            base = loss(ahead_constant, ahead)
+            if np.isinf(base):  # The extrapolated point left the valid range.
+                ahead_constant, ahead, momentum = constant, coef, 1.0
+                base = loss(constant, coef)
+            slope, grad = gradient(ahead_constant, ahead)
+            while True:
+                new_constant = ahead_constant - slope / curvature
+                new = shrink(ahead - grad / curvature, 1 / curvature)
+                shift, move = new_constant - ahead_constant, new - ahead
+                bound = (
+                    base
+                    + slope * shift
+                    + grad @ move
+                    + curvature / 2 * (shift**2 + move @ move)
+                )
+                if loss(new_constant, new) <= bound + 1e-13 * start:
+                    break
+                curvature *= 2
+                if curvature > largest:
+                    return full(constant, coef), False
+            step = curvature * max(abs(shift), np.abs(move).max())
+            restart = -shift * (new_constant - constant) - move @ (new - coef) > 0
+            following = 1.0 if restart else (1 + np.sqrt(1 + 4 * momentum**2)) / 2
+            pull = 0.0 if restart else (momentum - 1) / following
+            ahead_constant = new_constant + pull * (new_constant - constant)
+            ahead = new + pull * (new - coef)
+            constant, coef, momentum = new_constant, new, following
+            if step <= tolerance and violation(constant, coef) <= tolerance:
+                converged = True
+                break
+        return full(constant, coef), converged

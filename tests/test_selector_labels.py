@@ -17,6 +17,7 @@ from arfs.feature_selection import (
     Leshy,
     MinRedundancyMaxRelevance,
     MissingValueThreshold,
+    StepwiseFeatureSelection,
     UniqueValuesThreshold,
     VariableImportance,
 )
@@ -52,6 +53,7 @@ SELECTORS = {
         n_features_to_select=2, n_jobs=1, show_progress=False, random_state=0
     ),
     MissingValueThreshold: lambda: MissingValueThreshold(threshold=0.2),
+    StepwiseFeatureSelection: StepwiseFeatureSelection,
     UniqueValuesThreshold: lambda: UniqueValuesThreshold(threshold=1),
     VariableImportance: lambda: VariableImportance(
         threshold=0.9, lgb_kwargs={"num_threads": 1, "seed": 0, "num_iterations": 80}
