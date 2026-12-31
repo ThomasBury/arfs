@@ -634,6 +634,12 @@ def test_group_lasso_refit_is_unpenalized_and_counts_the_rank():
     assert_allclose(model.predict(X), expected.fittedvalues, rtol=1e-5)
     # The last level is redundant with the intercept, and acts as the reference.
     assert model.coef_[list(model.design_feature_names_).index("region_d")] == 0
+    pvalues = model.pvalues_[[0, *(list(X.columns).index(c) + 1 for c in columns)]]
+    kept = [i for i, c in enumerate(columns) if c not in ("region_d", "brand_t")]
+    direct = sm.GLM(
+        y, sm.add_constant(X[[columns[i] for i in kept]]), family=sm.families.Poisson()
+    ).fit()
+    assert_allclose(pvalues[[0, *(i + 1 for i in kept)]], direct.pvalues, rtol=1e-4)
     rank = 1 + sum(
         len(groups.get(n, "1")) - (n in groups) for n in model.selected_groups_
     )
@@ -642,6 +648,23 @@ def test_group_lasso_refit_is_unpenalized_and_counts_the_rank():
     for params in ({"L1_wt": 0.5}, {"alpha": np.full(X.shape[1] + 1, 0.1)}):
         with pytest.raises(ValueError, match="groups needs"):
             EnetGLM(**{"L1_wt": 1.0, "groups": groups, **params}).fit(X, y)
+
+
+def test_group_lasso_refit_follows_the_unit_of_a_column():
+    raw, rng = raw_data(15)
+    X, groups = encode(raw)
+    y = respond("poisson", raw, rng)
+    models = [
+        EnetGLM("poisson", alpha=0.02, L1_wt=1.0, groups=groups).fit(
+            X.assign(x=X.x * unit), y
+        )
+        for unit in (1, 1e-16, 1e12)
+    ]
+    assert "x" in models[0].selected_groups_
+    for model, unit in zip(models[1:], (1e-16, 1e12), strict=True):
+        assert_allclose(model.deviance_, models[0].deviance_, rtol=1e-8)
+        prediction = model.predict(X.assign(x=X.x * unit))
+        assert_allclose(prediction, models[0].predict(X), rtol=1e-5)
 
 
 @pytest.mark.parametrize("family", ["gaussian", "poisson", "gamma"])

@@ -111,7 +111,7 @@ def _standardize(design, sample_weight=None):
     return (values - center) / spread, intercept
 
 
-def _refit_support(model, support, converged):
+def _refit_support(model, support, converged, orthogonal=False):
     """Unpenalized refit of ``support``, embedded as statsmodels' refit=True does.
 
     Mirrors ``statsmodels.base.elastic_net.fit_elasticnet`` (0.14 and 0.15):
@@ -119,6 +119,10 @@ def _refit_support(model, support, converged):
     covariance embedded, degrees of freedom from the refit size, and the
     ``mu`` and ``scale`` side effects of ``GLM.fit_regularized``. The iteration
     count is the refit's: the penalized step does not report its own.
+
+    ``orthogonal`` fits an orthogonal basis of the columns, which must be
+    independent, and maps the result back. Column scales and near copies then do
+    not disturb the fit.
     """
     k_exog = model.exog.shape[1]
     columns = np.flatnonzero(support)
@@ -126,11 +130,18 @@ def _refit_support(model, support, converged):
     cov = np.zeros((k_exog, k_exog))
     init_args = {key: getattr(model, key, None) for key in model._init_keys}
     if len(columns):
-        reduced = model.__class__(
-            model.endog, model.exog[:, columns], **init_args
-        ).fit()
-        params[columns] = reduced.params
-        cov[np.ix_(columns, columns)] = reduced.normalized_cov_params
+        exog = model.exog[:, columns]
+        if orthogonal:
+            size = np.linalg.norm(exog, axis=0)
+            triangle = np.linalg.qr(exog / size, mode="r")
+            back = np.linalg.inv(triangle) / size[:, None]
+            exog = exog @ back
+        reduced = model.__class__(model.endog, exog, **init_args).fit()
+        params[columns] = back @ reduced.params if orthogonal else reduced.params
+        reduced_cov = reduced.normalized_cov_params
+        cov[np.ix_(columns, columns)] = (
+            back @ reduced_cov @ back.T if orthogonal else reduced_cov
+        )
     else:
         # As statsmodels does, fit one column without iterating to get the results class.
         reduced = model.__class__(model.endog, model.exog[:, 0], **init_args).fit(
@@ -509,7 +520,9 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         if groups is not None:
             # As for a reference level: redundant columns make the refit unstable.
             refitted[support] = independent_columns(standardized[:, support])
-        result = _refit_support(model, refitted, converged)
+        result = _refit_support(
+            model, refitted, converged, orthogonal=groups is not None
+        )
         if groups is not None and not result.refit_converged:
             raise ValueError(f"The refit for alpha={self.alpha:g} did not converge.")
         self.model, self.result, self.objective = model, result, objective
