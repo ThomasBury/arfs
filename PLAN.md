@@ -907,8 +907,12 @@ chose the same columns in three small checks (one of them selected nothing).
   the existing variance weights. n counts positive-weight rows. The intercept is
   not penalized and belongs to no group.
 - **Basis.** With an intercept, use the weighted-centered columns of the group.
-  Without one, use the uncentered columns. Drop directions that are numerically
-  zero, so redundant one-hot columns do not raise the penalty.
+  Without one, use the uncentered columns. Scale the basis Q_g so that
+  Q_g' W Q_g / sum(w) is the identity, where W holds the observation weights. Each
+  basis column then has unit weighted mean square, as in the existing column
+  standardization, so a single-column group gets the existing lasso penalty. Drop
+  directions that are numerically zero, so redundant one-hot columns do not raise
+  the penalty.
 - **Decision rule.** A group is selected when b_g is nonzero at the chosen
   penalty. All its columns then enter the existing unpenalized refit.
 - **Null hypothesis and error rate.** None. This is penalized model selection, not
@@ -931,8 +935,10 @@ chose the same columns in three small checks (one of them selected nothing).
 3. With only single-column groups and well-conditioned data, coefficients match
    converged statsmodels lasso fits within 1e-5.
 4. alpha_max is the largest value of ||score of b_g|| / sqrt(r_g) divided by n, at
-   the intercept-only model. At alpha_max no group is selected. At 0.99 of it, at
-   least one is. Without an intercept, keep the existing fixed penalty grid.
+   the intercept-only model. At alpha_max no group is selected. If alpha_max is
+   positive, at least one group is selected at 0.99 of it. If it is zero or not
+   finite, or the model has no intercept, keep the existing fallback to the fixed
+   penalty grid. With a zero alpha_max, every penalty selects no group.
 5. Treatment coding with two different references, sum coding, Helmert coding and
    full one-hot columns select the same groups for every family, with and without
    weights. Refit predictions agree within 1e-6 relative.
@@ -946,7 +952,12 @@ chose the same columns in three small checks (one of them selected nothing).
 
 1. `PatsyTransformer` followed directly by `LassoFeatureSelection(groups="infer")`
    works in a `Pipeline`, `cross_val_score` and `GridSearchCV`. Groups are
-   resolved again at each fit, so a fold without a rare level still fits.
+   resolved again at each fit, so training on a fold without a rare level works.
+   Scoring rows with that level requires a pandas categorical column that declares
+   every level: Patsy then keeps an all-zero training column for it. For text
+   columns, Patsy raises an error on a level absent from training, and M06 keeps
+   that behavior. Test both cases, and document the categorical column as the
+   recommended input.
 2. Read `X.design_info` before any copy. Require its column names to equal the
    input's columns, in order: an in-place column drop leaves stale metadata. If it
    is absent or does not match, raise a `ValueError` that names both remedies:
@@ -990,7 +1001,8 @@ chose the same columns in three small checks (one of them selected nothing).
   an error. Which of two collinear groups is kept is not guaranteed.
 - A mapping names encoded columns. If a training fold lacks a level and the
   encoder drops its column, the mapping raises an error. The documentation
-  recommends `"infer"`, or an encoder with fixed categories.
+  recommends declaring every level in a pandas categorical column (see B1), or an
+  encoder with fixed categories.
 - An intermediate penalty step that leaves the family's valid range of means is
   shortened. It never yields a nonfinite result.
 
