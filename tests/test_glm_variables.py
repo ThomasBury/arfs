@@ -351,6 +351,16 @@ def test_refit_keeps_a_direction_that_near_copies_share():
     assert design.refit(tuple(design.candidates)).deviance < 1e-8
 
 
+@pytest.mark.parametrize("gap", [5e-9, 1e-7, 1e-3])
+def test_group_lasso_refits_every_direction_that_it_counts(gap):
+    a = np.tile([-1.0, -1, 1, 1], 10)
+    b = np.tile([-1.0, 1, -1, 1], 10)
+    X = pd.DataFrame({"a": a, "near": a + gap * b})
+    model = EnetGLM(alpha=0, L1_wt=1.0, groups={}).fit(X, b)
+    assert model.n_params_ == 3
+    assert_allclose(model.predict(X), b, atol=1e-3)
+
+
 def test_a_level_without_events_is_compared_by_its_limiting_deviance():
     rng = np.random.default_rng(0)
     level = np.repeat(list("abc"), 200)

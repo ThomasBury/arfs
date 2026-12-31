@@ -15,10 +15,8 @@ from scipy.stats import chi2
 
 from ._shadow import resolve_groups
 
-# Relative size below which a direction of a group counts as redundant.
-_RANK_TOL = 1e-8
-# The same for a direction shared by several groups.
-_JOINT_TOL = 1e-9
+# Relative size below which a direction of the design counts as redundant.
+_RANK_TOL = 1e-9
 
 
 def infer_groups(X):
@@ -134,7 +132,7 @@ def _scoring_step(exog, information, gradient):
         values = np.zeros(exog.shape[1])
         values[: len(size)] = size**2
         axes = rows.T
-    keep = values > _JOINT_TOL**2 * values.max()
+    keep = values > _RANK_TOL**2 * values.max()
     axes = axes[:, keep]
     return axes @ ((axes.T @ gradient) / values[keep])
 
@@ -324,7 +322,7 @@ class GroupedDesign:
         columns = self.columns(chosen)
         if not len(columns):
             return 0
-        return int(np.linalg.matrix_rank(self.matrix[:, columns], rtol=_JOINT_TOL))
+        return int(np.linalg.matrix_rank(self.matrix[:, columns], rtol=_RANK_TOL))
 
     def resolve_dispersion(self, dispersion):
         """Return the one dispersion that every compared model shares.
