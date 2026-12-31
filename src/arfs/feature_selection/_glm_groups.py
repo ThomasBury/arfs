@@ -68,6 +68,12 @@ def encode(X, levels):
     ``levels`` comes from the training data; other levels are an error.
     """
     if not levels:
+        booleans = [i for i, d in enumerate(X.dtypes) if pd.api.types.is_bool_dtype(d)]
+        if booleans:
+            # Older pandas versions mix booleans and numbers into an object array.
+            X = X.copy()
+            for i in booleans:
+                X.isetitem(i, X.iloc[:, i].astype(float))
         return X, np.arange(X.shape[1])
     blocks, labels, origin = [], [], []
     taken = set(X.columns)
@@ -82,7 +88,7 @@ def encode(X, levels):
             raise ValueError(
                 f"Column {label!r} has missing values. Give them a level of their own."
             )
-        codes = levels[i].get_indexer(pd.Index(column.astype(object)))
+        codes = levels[i].get_indexer(pd.Index(column, dtype=object))
         if (codes < 0).any():
             unknown = column[codes < 0].iloc[0]
             raise ValueError(

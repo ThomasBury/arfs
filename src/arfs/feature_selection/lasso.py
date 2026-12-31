@@ -728,8 +728,7 @@ def weighted_cross_val_score(estimator, X, y, sample_weight=None, cv=5, n_jobs=-
             # The folds of X lose the metadata of Patsy.
             estimator = clone(estimator).set_params(groups=infer_groups(X))
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
-        if isinstance(X, pd.DataFrame):
-            X = text_as_categories(X)
+        X = text_as_categories(_glm_frame(X))
     splitter = check_cv(
         cv,
         y,

@@ -903,6 +903,41 @@ def test_predictions_need_known_levels_but_selection_does_not():
         assert (selector.transform(later)["region"] == "new").all()
 
 
+@pytest.mark.parametrize("groups", [None, {"code": ["code_2", "code_3"]}])
+@pytest.mark.parametrize("dtype", [bool, "boolean"])
+def test_boolean_columns_are_numbers(dtype, groups):
+    # The default output of pandas.get_dummies, next to integers.
+    rng = np.random.default_rng(0)
+    code = pd.Series(rng.integers(1, 4, 400))
+    table = pd.get_dummies(code, prefix="code", drop_first=True).astype(dtype)
+    table["count"] = rng.integers(0, 5, 400)
+    y = 1.5 * (code == 3) + rng.normal(size=400)
+    fits = [
+        LassoFeatureSelection(n_jobs=1, groups=groups).fit(X, y)
+        for X in (table, table.astype(float))
+    ]
+    assert "code_3" in fits[0].selected_features_
+    assert list(fits[0].selected_features_) == list(fits[1].selected_features_)
+    predictions = [
+        fit.best_estimator_.predict(X)
+        for fit, X in zip(fits, (table, table.astype(float)), strict=True)
+    ]
+    assert_allclose(*predictions)
+
+
+def test_cross_validation_helper_keeps_the_levels_of_an_array():
+    raw, rng = raw_data(22, 300)
+    table = original_table(raw)
+    y = respond("gaussian", raw, rng)
+    table.loc[:2, "region"] = "rare"  # Only in the first, unshuffled fold.
+    model = EnetGLM(alpha=0.01, L1_wt=1.0)
+    scores = weighted_cross_val_score(
+        model, table.to_numpy(dtype=object), y, cv=3, n_jobs=1
+    )
+    expected = weighted_cross_val_score(model, table, y, cv=3, n_jobs=1)
+    assert_allclose(scores, expected)
+
+
 def test_encoded_names_cannot_collide_with_input_columns():
     rng = np.random.default_rng(0)
     table = pd.DataFrame({"a": rng.choice(["b", "c"], 300)})

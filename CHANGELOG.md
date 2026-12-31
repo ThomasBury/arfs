@@ -51,6 +51,9 @@
 
 ## Fixes
 
+- `EnetGLM`, `LassoFeatureSelection` and `grid_search_cv` accept boolean columns
+  next to numeric ones, as `pandas.get_dummies` returns them. They used to raise
+  "Pandas data cast to numpy dtype of object".
 - For Gamma and Tweedie, `score="bic"` in `LassoFeatureSelection` and
   `grid_search_cv` compares all penalties on one common dispersion. Each
   candidate used to be scored with its own estimate, so a feature that lowered
