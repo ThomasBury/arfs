@@ -824,25 +824,6 @@ class TreeGrouper(BaseEstimator, TransformerMixin):
         return _fitted_feature_names(self, input_features)
 
 
-def highlight_discarded(s):
-    """
-    highlight X in red and V in green.
-
-    Parameters
-    ----------
-    s : np.arrays
-
-    Returns
-    -------
-    list
-
-    """
-    is_X = s == 0
-    return [
-        "background-color: #d65f5f" if v else "background-color: #33a654" for v in is_X
-    ]
-
-
 class IntervalToMidpoint(BaseEstimator, TransformerMixin):
     """
     IntervalToMidpoint is a transformer that converts numerical intervals in a pandas DataFrame to their midpoints.

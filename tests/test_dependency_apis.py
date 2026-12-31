@@ -18,11 +18,9 @@ from sklearn.feature_selection import VarianceThreshold
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
-from sklearn.tree import DecisionTreeRegressor
 
 from arfs import association
 from arfs import feature_selection as fs
-from arfs.benchmark import sklearn_pimp_bench
 from arfs.preprocessing import OrdinalEncoderPandas, PatsyTransformer
 
 
@@ -257,20 +255,6 @@ def test_summary_rendering_preserves_long_labels_in_narrow_console(terminal):
         matches = [line for line in lines if feature in line]
         assert len(matches) == 1, buffer.getvalue()
         assert matches[0].count(state) == len(summary.columns)
-
-
-def test_benchmark_real_permutation_plot():
-    rng = np.random.default_rng(614)
-    X = pd.DataFrame(rng.normal(size=(200, 3)), columns=["genuine", "other", "random"])
-    y = 3 * X.genuine - X.other + rng.normal(size=200)
-    fig = sklearn_pimp_bench(DecisionTreeRegressor(max_depth=2, random_state=8), X, y)
-    try:
-        fig.canvas.draw()
-        assert sorted(t.get_text() for t in fig.axes[0].get_yticklabels()) == sorted(
-            X.columns
-        )
-    finally:
-        plt.close(fig)
 
 
 def test_association_clustering_and_plot_preserve_data_and_owner():

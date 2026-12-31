@@ -12,19 +12,6 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import make_pipeline
 from sklearn.utils import Bunch
 
-qualitative_colors = [
-    "#7F3C8D",
-    "#11A579",
-    "#3969AC",
-    "#F2B701",
-    "#E73F74",
-    "#80BA5A",
-    "#E68310",
-    "#008695",
-    "#CF1C90",
-    "#F97B72",
-]
-
 #####################
 #                   #
 #     Utilities     #
@@ -87,42 +74,6 @@ def reset_plot():
     import matplotlib as mpl
 
     mpl.rcParams.update(mpl.rcParamsDefault)
-
-
-def set_my_plt_style(height=3, width=5, linewidth=2):
-    """This set the style of matplotlib to fivethirtyeight with some modifications (colours, axes)
-
-    Parameters
-    ----------
-    linewidth: int, default=2
-        line width
-    height: int, default=3
-        fig height in inches (yeah they're still struggling with the metric system)
-    width: int, default=5
-        fig width in inches (yeah they're still struggling with the metric system)
-
-    """
-    import matplotlib as mpl
-    from matplotlib import pyplot as plt
-
-    plt.style.use("fivethirtyeight")
-    my_colors_list = qualitative_colors
-    myorder = [2, 3, 4, 1, 0, 6, 5, 8, 9, 7]
-    my_colors_list = [my_colors_list[i] for i in myorder]
-    bckgnd_color = "#f5f5f5"
-    params = {
-        "figure.figsize": (width, height),
-        "axes.prop_cycle": plt.cycler(color=my_colors_list),
-        "axes.facecolor": bckgnd_color,
-        "patch.edgecolor": bckgnd_color,
-        "figure.facecolor": bckgnd_color,
-        "axes.edgecolor": bckgnd_color,
-        "savefig.edgecolor": bckgnd_color,
-        "savefig.facecolor": bckgnd_color,
-        "grid.color": "#9e9e9e",
-        "lines.linewidth": linewidth,
-    }  # plt.cycler(color=my_colors_list)
-    mpl.rcParams.update(params)
 
 
 def _is_categorical_dtype(dtype):
@@ -380,23 +331,6 @@ def is_catboost(estimator):
     return is_cat
 
 
-def is_xgboost(estimator):
-    """check if estimator is xgboost
-
-    Parameters
-    ----------
-    model : object
-        the estimator to check
-
-    Returns
-    -------
-    condition : boolean
-        if xgboost based or not
-    """
-    is_xgb = "xgb" in estimator.__class__.__name__.lower()
-    return is_xgb
-
-
 def LightForestRegressor(n_feat, n_estimators=10):
     """lightGBM implementation of the Random Forest regressor with the
     ideal number of features, according to Elements of statistical learning
@@ -474,44 +408,6 @@ def is_list_of_str(str_list):
     return (
         isinstance(str_list, list)
         and all(isinstance(s, str) for s in str_list)
-    )
-
-
-def is_list_of_bool(bool_list):
-    """Check if ``bool_list`` is not a list of Booleans
-
-    Parameters
-    ----------
-    bool_list : list of bool
-        the list we want to check for
-
-    Returns
-    -------
-    bool
-        True if list of Booleans, else False
-    """
-    return (
-        isinstance(bool_list, list)
-        and all(isinstance(s, bool) for s in bool_list)
-    )
-
-
-def is_list_of_int(int_list):
-    """Check if ``int_list`` is not a list of integers
-
-    Parameters
-    ----------
-    int_list : list of int
-        the list we want to check for
-
-    Returns
-    -------
-    bool
-        True if list of integers, else False
-    """
-    return (
-        isinstance(int_list, list)
-        and all(isinstance(s, int) for s in int_list)
     )
 
 

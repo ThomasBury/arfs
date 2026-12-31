@@ -20,14 +20,6 @@ arfs.association module
    :undoc-members:
    :show-inheritance:
 
-arfs.benchmark module
----------------------
-
-.. automodule:: arfs.benchmark
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 arfs.gbm module
 ---------------
 

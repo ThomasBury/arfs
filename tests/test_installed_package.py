@@ -17,7 +17,6 @@ import pytest
     [
         "arfs",
         "arfs.association",
-        "arfs.benchmark",
         "arfs.feature_selection",
         "arfs.feature_selection.allrelevant",
         "arfs.feature_selection.base",

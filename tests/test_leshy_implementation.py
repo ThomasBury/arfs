@@ -420,3 +420,19 @@ def test_default_tree_count_works_without_an_n_estimators_override():
     for estimator in estimators:
         selector = a.Leshy(estimator, importance="pimp", max_iter=2, random_state=0)
         assert selector.fit(X, y).n_iter_ == 2
+
+
+@pytest.mark.parametrize("to_lightgbm", [False, True])
+def test_leshy_set_params_refreshes_backend_on_real_fit(to_lightgbm):
+    X, y, _ = data()
+    forest = RandomForestRegressor(n_estimators=3, max_depth=3, n_jobs=1)
+    light = lgb.LGBMRegressor(n_estimators=3, num_leaves=4, n_jobs=1, verbosity=-1)
+    old, new = (forest, light) if to_lightgbm else (light, forest)
+    selector = a.Leshy(
+        old, n_estimators=3, max_iter=2, random_state=11, importance="native"
+    )
+    selector.set_params(estimator=new).fit(X, y)
+    assert selector.is_lgb == to_lightgbm
+    assert selector.is_cat is False
+    assert new.random_state is None
+    assert isinstance(selector.estimator_.random_state, int)
