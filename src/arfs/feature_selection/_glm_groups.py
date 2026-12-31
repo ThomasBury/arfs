@@ -10,6 +10,7 @@ from numbers import Real
 from typing import Optional
 
 import numpy as np
+import pandas as pd
 import statsmodels.api as sm
 from scipy.stats import chi2
 
@@ -19,11 +20,106 @@ from ._shadow import resolve_groups
 _RANK_TOL = 1e-9
 
 
+def _is_text(column):
+    if column.dtype == object:
+        return any(isinstance(value, str) for value in column)
+    return pd.api.types.is_string_dtype(column.dtype)
+
+
+def text_as_categories(X):
+    """Give text columns a categorical type that lists all their levels.
+
+    Row subsets, such as cross-validation folds, then keep the complete list.
+    """
+    text = [i for i in range(X.shape[1]) if _is_text(X.iloc[:, i])]
+    if not text:
+        return X  # The same object: a copy would lose the metadata of Patsy.
+    out = X.copy()
+    for i in text:
+        out.isetitem(i, out.iloc[:, i].astype("category"))
+    return out
+
+
+def category_levels(X):
+    """Map the position of each categorical column of ``X`` to its levels."""
+    dtypes = enumerate(X.dtypes)
+    return {
+        i: dtype.categories
+        for i, dtype in dtypes
+        if isinstance(dtype, pd.CategoricalDtype)
+    }
+
+
+def check_level_counts(X):
+    """Raise if a categorical column looks like an identifier."""
+    for i in category_levels(X):
+        count = X.iloc[:, i].nunique()
+        if 2 * count > len(X):
+            raise ValueError(
+                f"Column {X.columns[i]!r} has {count} levels for {len(X)} rows. Drop "
+                "it, or group its rare levels first."
+            )
+
+
+def encode(X, levels):
+    """Replace the categorical columns of ``X`` by one 0/1 column per level.
+
+    Returns the numeric frame, and the input position of each of its columns.
+    ``levels`` comes from the training data; other levels are an error.
+    """
+    if not levels:
+        return X, np.arange(X.shape[1])
+    blocks, labels, origin = [], [], []
+    taken = set(X.columns)
+    for i, label in enumerate(X.columns):
+        column = X.iloc[:, i]
+        if i not in levels:
+            blocks.append(column.to_numpy(dtype=float)[:, None])
+            labels.append(label)
+            origin.append(i)
+            continue
+        if column.isna().any():
+            raise ValueError(
+                f"Column {label!r} has missing values. Give them a level of their own."
+            )
+        codes = levels[i].get_indexer(pd.Index(column.astype(object)))
+        if (codes < 0).any():
+            unknown = column[codes < 0].iloc[0]
+            raise ValueError(
+                f"Column {label!r} has the level {unknown!r}, absent from the fitted "
+                "data. Declare every level in a pandas categorical column."
+            )
+        blocks.append((codes[:, None] == np.arange(len(levels[i]))).astype(float))
+        for level in levels[i]:
+            name = f"{label}[{level}]"
+            while name in taken:
+                name += "_"
+            taken.add(name)
+            labels.append(name)
+            origin.append(i)
+    columns = pd.Index(labels, dtype=object, tupleize_cols=False)
+    return pd.DataFrame(np.hstack(blocks), X.index, columns), np.array(origin)
+
+
+def encode_training(X):
+    """Encode ``X`` with its own levels. Returns also these levels.
+
+    A variable with a single level in the data carries no information. Its column
+    becomes zero, so that it is not mistaken for a supplied intercept.
+    """
+    levels = category_levels(X)
+    encoded, origin = encode(X, levels)
+    single = [i for i in levels if X.iloc[:, i].nunique() == 1]
+    if single:
+        encoded.loc[:, np.isin(origin, single)] = 0.0
+    return encoded, origin, levels
+
+
 def infer_groups(X):
     """Return one group of columns per Patsy term of ``X``."""
     remedy = (
-        "Place the selector directly after PatsyTransformer, or pass a mapping "
-        "from variable names to columns."
+        "Place the selector directly after PatsyTransformer, pass a mapping from "
+        "variable names to columns, or pass the original table with groups=None."
     )
     info = getattr(X, "design_info", None)
     if info is None:
@@ -160,15 +256,17 @@ class GroupedDesign:
     intercept: bool
     names: list
     members: list  # positions of the input columns of each variable
+    encoded: list  # positions of their columns in the numeric design
     blocks: list  # slice of ``matrix`` that holds the basis of each variable
     matrix: np.ndarray  # intercept, if any, then the bases
 
     @classmethod
-    def build(cls, design, offset, variables, y, weights, family, intercept):
+    def build(cls, design, offset, origin, variables, y, weights, family, intercept):
         """Group the columns of ``design``.
 
-        ``offset`` is the number of generated columns before the input columns,
-        and ``intercept`` the position of the intercept in ``design`` or None.
+        ``offset`` is the number of generated columns before the encoded columns,
+        ``origin`` the input position of each encoded column, and ``intercept`` the
+        position of the intercept in ``design`` or None.
         """
         labels = design.columns[offset:]
         values = design.to_numpy(dtype=float)
@@ -176,24 +274,25 @@ class GroupedDesign:
             raise ValueError("X must contain finite numbers only.")
         entries = []
         for name, members in variables.items():
-            if intercept is not None and intercept - offset in members:
-                if len(members) > 1:
+            encoded = np.flatnonzero(np.isin(origin, members))
+            if intercept is not None and intercept - offset in encoded:
+                if len(encoded) > 1:
                     raise ValueError(
                         f"Group {name!r} contains the intercept column. Leave it "
                         "out of the groups."
                     )
                 continue
-            ordered = sorted(members, key=lambda position: _label_key(labels[position]))
+            ordered = sorted(encoded, key=lambda position: _label_key(labels[position]))
             basis = _basis(
                 values[:, [offset + position for position in ordered]],
                 weights,
                 intercept is not None,
             )
             key = [_label_key(labels[position]) for position in ordered]
-            entries.append((key, name, tuple(members), basis))
+            entries.append((key, name, tuple(members), encoded, basis))
         entries.sort(key=lambda entry: entry[0])
         first = 0 if intercept is None else 1
-        ends = first + np.cumsum([0] + [entry[3].shape[1] for entry in entries])
+        ends = first + np.cumsum([0] + [entry[4].shape[1] for entry in entries])
         return cls(
             y=y,
             weights=weights,
@@ -201,9 +300,10 @@ class GroupedDesign:
             intercept=intercept is not None,
             names=[entry[1] for entry in entries],
             members=[entry[2] for entry in entries],
+            encoded=[entry[3] for entry in entries],
             blocks=[slice(a, b) for a, b in zip(ends[:-1], ends[1:], strict=True)],
             matrix=np.hstack(
-                [np.ones((len(y), first)), *(entry[3] for entry in entries)]
+                [np.ones((len(y), first)), *(entry[4] for entry in entries)]
             ),
         )
 
@@ -227,6 +327,10 @@ class GroupedDesign:
     def input_columns(self, chosen):
         """Sorted input positions of the columns of some variables."""
         return sorted(position for i in chosen for position in self.members[i])
+
+    def encoded_columns(self, chosen):
+        """Sorted positions of the columns of some variables in the design."""
+        return sorted(position for i in chosen for position in self.encoded[i])
 
     def input_order(self, chosen):
         """Sort variables by the position of their first column in the input."""

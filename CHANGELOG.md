@@ -25,6 +25,11 @@
 - With `family="gamma"` or `"tweedie"`, `score="bic"` can select different
   features. See Fixes.
 
+- `LassoFeatureSelection`, `EnetGLM` and `grid_search_cv` treat columns of the
+  pandas `category` type and text columns as categories. They used to read numeric
+  categories, and text that contains numbers, as numbers. Convert such a column to
+  a numeric type to keep that behavior.
+
 ## Additions
 
 - `StepwiseFeatureSelection` selects whole variables for a GLM. A categorical
@@ -35,7 +40,11 @@
 - `LassoFeatureSelection`, `EnetGLM` and `grid_search_cv` accept `groups` for the
   group lasso: a mapping from variables to columns, or `"infer"` for the terms of
   `PatsyTransformer`. The selection does not depend on the reference level.
-  Without `groups`, results do not change.
+  Without `groups`, results for numeric columns do not change.
+- `StepwiseFeatureSelection`, `LassoFeatureSelection`, `EnetGLM` and
+  `grid_search_cv` accept tables with text or categorical columns. Each of these
+  columns is one variable, encoded internally, and the selectors return the
+  original column.
 - `score="aic"` in `LassoFeatureSelection` and `grid_search_cv`, and
   `score="level"` with `groups`, which uses the criterion of
   `StepwiseFeatureSelection`.

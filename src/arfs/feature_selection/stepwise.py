@@ -20,7 +20,14 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.utils.validation import check_is_fitted
 
 from ..utils import validate_sample_weight, validate_target
-from ._glm_groups import GroupedDesign, check_level, resolve_variables
+from ._glm_groups import (
+    GroupedDesign,
+    check_level,
+    check_level_counts,
+    encode_training,
+    resolve_variables,
+    text_as_categories,
+)
 from ._shadow import select_columns
 from .base import _SelectorMixin
 from .lasso import (
@@ -134,6 +141,10 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
     raises the scaled deviance by more than its cutoff, so a variable with many
     levels and a numeric one face the same bar.
 
+    ``X`` can be the original table. Text and categorical columns are then encoded
+    internally, each is one variable, and the original columns are returned. A
+    table that is already encoded needs ``groups``.
+
     The result does not depend on the order of the columns. Variables are
     processed in the order of their labels. The search runs from the empty model
     and from the full model, and keeps the better end point. Each run adds,
@@ -157,7 +168,9 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
         "identity", "log", "logit", "probit", "cloglog" or "inverse_squared".
         None uses the default link of the family.
     groups : None, "infer" or mapping, default=None
-        The columns of each variable. None makes every column a variable.
+        The columns of each variable. None makes every column a variable, which
+        suits a table with text or categorical columns. Numeric codes, such as a
+        region number, need the pandas ``category`` type to count as levels.
         "infer" uses one variable per Patsy term, and needs ``X`` directly from
         ``PatsyTransformer``. A mapping gives the column labels of each variable;
         columns it does not list are variables of their own.
@@ -213,9 +226,15 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
     >>> from arfs.feature_selection import StepwiseFeatureSelection
     >>> rng = np.random.default_rng(0)
     >>> region = pd.Series(rng.choice(list("abcd"), 500), name="region")
-    >>> X = pd.get_dummies(region, prefix="region", drop_first=True, dtype=float)
-    >>> X["noise"] = rng.normal(size=500)
+    >>> X = pd.DataFrame({"region": region, "noise": rng.normal(size=500)})
     >>> y = 1.0 * (region == "c") + rng.normal(size=500)
+    >>> selector = StepwiseFeatureSelection().fit(X, y)
+    >>> [str(name) for name in selector.get_feature_names_out()]
+    ['region']
+
+    If the table is already encoded, name the columns of each variable.
+
+    >>> X = pd.get_dummies(X, drop_first=True, dtype=float)
     >>> groups = {"region": ["region_b", "region_c", "region_d"]}
     >>> selector = StepwiseFeatureSelection(groups=groups).fit(X, y)
     >>> [str(name) for name in selector.selected_groups_]
@@ -248,7 +267,8 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
         Parameters
         ----------
         X : pandas.DataFrame or array-like of shape (n_samples, n_features)
-            Numeric design columns, without missing values.
+            Numeric, boolean, text or categorical columns, without missing
+            values.
         y : array-like of shape (n_samples,)
             Response.
         sample_weight : array-like of shape (n_samples,), optional
@@ -269,11 +289,14 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
         # Before any copy of X, which would lose the metadata of Patsy.
         variables = resolve_variables(X, labels, self.groups)
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
-        exog, added = _with_intercept(X, self.fit_intercept)
+        X = text_as_categories(X)
+        check_level_counts(X)
+        encoded, origin, _ = encode_training(X)
+        exog, added = _with_intercept(encoded, self.fit_intercept)
         _, intercept = _standardize(exog, sample_weight)
         offset = int(added is not None)
         design = GroupedDesign.build(
-            exog, offset, variables, y, sample_weight, family, intercept
+            exog, offset, origin, variables, y, sample_weight, family, intercept
         )
         dispersion = design.resolve_dispersion(self.dispersion)
         search = _Search(design, design.prices(self.level), dispersion)
@@ -327,7 +350,7 @@ class StepwiseFeatureSelection(_SelectorMixin, BaseEstimator):
         self.support_ = np.zeros(len(labels), dtype=bool)
         self.support_[design.input_columns(best)] = True
         if intercept is not None and added is None:
-            self.support_[intercept] = True
+            self.support_[origin[intercept]] = True
         self.feature_names_in_ = labels.to_numpy(copy=True)
         self.n_features_in_ = len(labels)
         self.selected_features_ = self.feature_names_in_[self.support_]
