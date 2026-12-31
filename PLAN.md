@@ -935,10 +935,16 @@ chose the same columns in three small checks (one of them selected nothing).
 3. With only single-column groups and well-conditioned data, coefficients match
    converged statsmodels lasso fits within 1e-5.
 4. alpha_max is the largest value of ||score of b_g|| / sqrt(r_g) divided by n, at
-   the intercept-only model. At alpha_max no group is selected. If alpha_max is
-   positive, at least one group is selected at 0.99 of it. If it is zero or not
+   the intercept-only model. With an intercept, the solver starts from that model
+   at the largest penalty, then starts each smaller penalty from the previous
+   solution. If alpha_max is finite and positive, no group is selected at
+   alpha_max and at least one is at 0.99 of it. If alpha_max is zero or not
    finite, or the model has no intercept, keep the existing fallback to the fixed
-   penalty grid. With a zero alpha_max, every penalty selects no group.
+   penalty grid. With a zero alpha_max, the intercept-only model meets the
+   optimality conditions at every penalty, so the solver selects no group.
+   Some family and link pairs, such as Gaussian with a log link, are not convex.
+   There the solution meets the optimality conditions but may not be the global
+   minimum. The documentation says so, and no test claims a global minimum.
 5. Treatment coding with two different references, sum coding, Helmert coding and
    full one-hot columns select the same groups for every family, with and without
    weights. Refit predictions agree within 1e-6 relative.
@@ -954,9 +960,11 @@ chose the same columns in three small checks (one of them selected nothing).
    works in a `Pipeline`, `cross_val_score` and `GridSearchCV`. Groups are
    resolved again at each fit, so training on a fold without a rare level works.
    Scoring rows with that level requires a pandas categorical column that declares
-   every level: Patsy then keeps an all-zero training column for it. For text
-   columns, Patsy raises an error on a level absent from training, and M06 keeps
-   that behavior. Test both cases, and document the categorical column as the
+   every level. Patsy then keeps the full design: under treatment coding, an absent
+   non-reference level gives an all-zero training column, and an absent reference
+   level makes the other levels' columns sum to the intercept. For text columns,
+   Patsy raises an error on a level absent from training, and M06 keeps that
+   behavior. Test all three cases, and document the categorical column as the
    recommended input.
 2. Read `X.design_info` before any copy. Require its column names to equal the
    input's columns, in order: an in-place column drop leaves stale metadata. If it
