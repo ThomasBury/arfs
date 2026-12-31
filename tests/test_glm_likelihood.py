@@ -1,5 +1,7 @@
 """R15: finite criteria and the unpenalized post-selection refit contract."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -8,6 +10,11 @@ from numpy.testing import assert_allclose
 from sklearn.base import BaseEstimator
 
 from arfs.feature_selection import lasso
+from arfs.feature_selection.lasso import (
+    EnetGLM,
+    LassoFeatureSelection,
+    grid_search_cv,
+)
 
 
 def data():
@@ -263,3 +270,122 @@ def test_generic_cv_keeps_its_zero_mass_fold_guard():
     w[:30] = 0
     with pytest.raises(ValueError, match="positive"):
         lasso.weighted_cross_val_score(DummyRegressor(), X, y, w, n_jobs=1)
+
+
+def _tweedie(rng, mu, power=1.5, dispersion=1.5):
+    """Compound Poisson-Gamma draws, the Tweedie distribution for 1 < power < 2."""
+    rate = mu ** (2 - power) / (dispersion * (2 - power))
+    shape = (2 - power) / (power - 1)
+    scale = dispersion * (power - 1) * mu ** (power - 1)
+    counts = rng.poisson(rate)
+    return np.where(counts > 0, rng.gamma(np.maximum(counts, 1) * shape, scale), 0.0)
+
+
+@pytest.mark.parametrize("power", [1.0, 1.2, 1.5, 1.8])
+def test_tweedie_bic_keeps_signal_and_drops_noise_at_any_power(power):
+    # Each candidate's own dispersion made BIC reward or punish the wrong model.
+    signal, noise = [], []
+    for seed in range(4):
+        rng = np.random.default_rng(seed)
+        X = pd.DataFrame(rng.normal(size=(300, 3)), columns=["signal", "n1", "n2"])
+        y = _tweedie(rng, np.exp(0.6 * X.signal))
+        selected = LassoFeatureSelection(
+            family="tweedie", tweedie_power=power, n_jobs=1
+        ).fit(X, y).selected_features_
+        signal.append("signal" in selected)
+        noise.append(len(set(selected) - {"signal"}))
+    assert all(signal)
+    assert sum(noise) <= 1
+
+
+def test_gamma_bic_ignores_noise_when_the_response_is_not_gamma():
+    noise = 0
+    for seed in range(10):
+        rng = np.random.default_rng(seed)
+        X = pd.DataFrame(
+            rng.normal(size=(800, 4)), columns=["signal", "n1", "n2", "n3"]
+        )
+        y = np.exp(0.3 * X.signal + rng.normal(size=800))
+        selected = LassoFeatureSelection(family="gamma", link="log", n_jobs=1).fit(
+            X, y
+        ).selected_features_
+        assert "signal" in selected
+        noise += len(set(selected) - {"signal"})
+    assert noise <= 2
+
+
+@pytest.mark.parametrize("family", ["gamma", "tweedie"])
+def test_bic_search_uses_one_dispersion_for_all_penalties(family):
+    # Recompute every criterion from plain statsmodels fits of each support.
+    rng = np.random.default_rng(3)
+    X = pd.DataFrame(rng.normal(size=(400, 4)), columns=list("abcd"))
+    y = _tweedie(rng, np.exp(0.3 * X.a + 0.15 * X.b)) + 0.1 * (family == "gamma")
+    weights = rng.uniform(0.5, 3, 400)
+    log = sm.families.links.Log()
+    glm_family = (
+        sm.families.Gamma(log)
+        if family == "gamma"
+        else sm.families.Tweedie(log, var_power=1.5)
+    )
+    grid = lasso._alpha_grid(X, y, weights, family, "log", True, 10, 1.5)
+    refits = []
+    for alpha in grid:
+        penalized = EnetGLM(family=family, link="log", alpha=alpha, L1_wt=1.0)
+        coef = np.asarray(penalized.fit(X, y, weights).coef_)
+        design = sm.add_constant(X).loc[:, (coef != 0)]
+        refits.append(sm.GLM(y, design, family=glm_family, var_weights=weights).fit())
+    dispersion = refits[0].pearson_chi2 / refits[0].df_resid
+    criteria = [
+        fit.deviance / dispersion + np.log(400) * len(fit.params) for fit in refits
+    ]
+    best = grid_search_cv(
+        X, y, sample_weight=weights, family=family, link="log", n_jobs=1
+    )
+    assert best.alpha == grid[np.argmin(criteria)]
+
+
+def test_common_dispersion_skips_unusable_reference_fits():
+    def candidate(pearson_chi2, n_params, converged=True):
+        return SimpleNamespace(
+            result=SimpleNamespace(refit_converged=converged),
+            model=SimpleNamespace(nobs=100.0),
+            n_params_=n_params,
+            pearson_chi2_=pearson_chi2,
+        )
+
+    saturated = lasso._pearson_dispersion(candidate(1e-6, 51))
+    unconverged = lasso._pearson_dispersion(candidate(700.0, 9, converged=False))
+    perfect = lasso._pearson_dispersion(candidate(0.0, 9))
+    usable = lasso._pearson_dispersion(candidate(190.0, 5))
+    assert np.isnan([saturated, unconverged, perfect]).all()
+    assert usable == 2
+    criteria = lasso._common_dispersion_bic(
+        [40.0, 50.0, 60.0], [9, 5, 1], [saturated, usable, 9.0], 100
+    )
+    assert_allclose(criteria, [20, 25, 30] + np.log(100) * np.array([9, 5, 1]))
+    assert np.isnan(
+        lasso._common_dispersion_bic([40.0], [9], [unconverged], 100)
+    ).all()
+
+
+def test_dispersion_without_selected_columns_describes_the_empty_model():
+    # A log link and no column: every mean is 1.
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(100, 2)), columns=list("ab"))
+    y = rng.gamma(2, 1, 100)
+    model = EnetGLM("gamma", "log", alpha=1e3, L1_wt=1.0, fit_intercept=False)
+    model.fit(X, y)
+    assert not model.coef_.any()
+    assert_allclose(lasso._pearson_dispersion(model), np.mean((y - 1) ** 2))
+
+
+def test_tweedie_power_reaches_the_family_and_is_validated():
+    X = np.arange(20.0)[:, None]
+    y = np.arange(20.0)
+    assert EnetGLM(family="tweedie").fit(X, y).objective.var_power == 1.5
+    assert EnetGLM(family="tweedie", tweedie_power=1.7).fit(X, y).objective.var_power == 1.7
+    selector = LassoFeatureSelection(family="tweedie", tweedie_power=1.3, n_jobs=1)
+    assert selector.fit(X, y).best_estimator_.tweedie_power == 1.3
+    for power in (0.9, 2.1, np.nan, "1.5"):
+        with pytest.raises(ValueError, match="tweedie_power"):
+            EnetGLM(family="tweedie", tweedie_power=power).fit(X, y)
