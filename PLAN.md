@@ -1,6 +1,6 @@
 # ARFS plan: reproducible pipelines and a shared shadow engine
 
-Status: **M01 and M02 merged and released in 8.1.1. M03 and M04 merged and released in 9.0.0. M05 needs a specification.**
+Status: **M01 and M02 merged and released in 8.1.1. M03 and M04 merged and released in 9.0.0. M05 needs a specification. M06 is a draft awaiting approval.**
 Source: maintainer decisions of 2026-12-11, after a Claude redesign proposal and one
 Codex (gpt-6.2-sol, high) review round. Base commit: `8daac1e` (ARFS 7.0.0).
 M03 and M04 were drafted on 2026-12-19 from the M02 decision benchmark and
@@ -819,6 +819,215 @@ acceptance criteria, a risk tier and maintainer approval.
 
 ---
 
+## M06: Variable-level selection for GLMs
+
+**Draft for maintainer approval. Do not implement before the decisions below are
+approved.** Risk: **medium**. It adds a numerical solver and public parameters.
+Existing column-level selection does not change. Depends on: the
+`PatsyTransformer` string-column fix. It does not depend on M05. PR units: M06-A
+(solver and explicit groups), M06-B (inference from Patsy), M06-C (benchmark,
+default criterion and documentation).
+
+### Problem
+
+LassoFeatureSelection penalizes each encoded column on its own. It can keep some
+levels of a categorical variable and drop others, and the result depends on the
+coding, for example on the reference level. The user should be able to select
+the original variable: all its columns or none.
+
+### Prototype evidence
+
+An uncommitted prototype on simulated data motivates this draft. It is not a
+registered benchmark, and no documentation or CHANGELOG claim may rest on it. It
+used four categorical variables, a five-column spline and four numeric columns.
+The "column" rows used a fast lasso stand-in for the current selector, which
+chose the same columns in three small checks (one of them selected nothing).
+
+1. Share of 8 datasets of 1,000 rows, per family, in which three equivalent
+   codings (first level as reference, last level as reference, sum coding) gave
+   the same variables:
+
+   | Method, tuned by BIC | Gaussian | Poisson | Binomial |
+   | --- | --- | --- | --- |
+   | Column lasso | 62% | 12% | 50% |
+   | Group lasso, standardized columns | 62% | 88% | 38% |
+   | Group lasso, orthonormalized groups | 100% | 100% | 100% |
+
+2. BIC was too strict for groups on Poisson data with 4,000 rows: it kept 46% of
+   the true variables, against 100% for AIC and for five-fold deviance (6
+   datasets).
+3. With 1,000 rows, group selection often missed a variable in which only one of
+   eight levels had an effect. Column-level selection found it more often.
+4. The current selector took 14 to 26 seconds in the five completed trials on 600
+   rows and 33 or 37 columns, with several unconverged penalties each. The prototype solver took 0.2 to 1.2
+   seconds.
+
+### Decisions for approval
+
+1. **One class, two levels.** Add `groups` to LassoFeatureSelection. The default
+   `None` keeps column-level selection. Do not add a second selector class.
+2. **Orthonormalize each group.** Penalize each group in a weighted orthonormal
+   basis of its columns, scaled by the square root of its rank. Standardizing
+   columns alone does not make the selection independent of the coding.
+3. **Write a small solver in ARFS.** statsmodels 0.15 has no group penalty. skglm
+   has group losses for Gaussian, binomial and Poisson only, without observation
+   weights, while ARFS supports six families with weights. Use skglm only as an
+   optional reference outside the runtime dependencies.
+4. **Infer groups only from Patsy metadata.** Raise an error when it is missing or
+   does not match the columns. Never guess from column names: one-hot encoding
+   `a` and `a_x` can give two columns called `a_x`.
+5. **Leave tests out.** Do not add likelihood ratio or Wald tests. Their p-values
+   are not valid after selection on the same data.
+6. **Let the benchmark set the grouped criterion.** Add `score="aic"`. Change the
+   default `score` to `None`, which means `"bic"` for column-level selection, as
+   today, and the winner of C3 for groups. An explicit value always applies.
+
+### Public interface
+
+- `LassoFeatureSelection(..., groups=None)`, keyword-only. Accepts:
+  - `None`: column-level selection.
+  - a mapping from group names to column labels, with the rules Leshy and GrootCV
+    already use (`resolve_groups`): unlisted columns are single-column groups.
+  - `"infer"`: one group per Patsy term of the input.
+- `EnetGLM(..., groups=None)` and `grid_search_cv(..., groups=None)`,
+  keyword-only: `None` or a mapping.
+- New fitted attributes, set only when `groups` is given: `groups_`, a dictionary
+  from group name to a tuple of column names, and `selected_groups_`, an array of
+  group names in input order. Both hold plain labels, no Patsy objects.
+- `score` also accepts `"aic"`, in both modes. `grid_search_cv` uses the same
+  `score` values and default as LassoFeatureSelection.
+- `selected_features_`, `support_`, `transform`, `get_feature_names_out` and
+  `make_fs_summary` stay column-based and contain every column of a selected
+  group.
+
+### Statistical specification (S1)
+
+- **Objective.** For group g with orthonormal basis coefficients b_g and rank r_g,
+  minimize -loglike/n + alpha * sum_g sqrt(r_g) * ||b_g||_2, with unit scale and
+  the existing variance weights. n counts positive-weight rows. The intercept is
+  not penalized and belongs to no group.
+- **Basis.** With an intercept, use the weighted-centered columns of the group.
+  Without one, use the uncentered columns. Drop directions that are numerically
+  zero, so redundant one-hot columns do not raise the penalty.
+- **Decision rule.** A group is selected when b_g is nonzero at the chosen
+  penalty. All its columns then enter the existing unpenalized refit.
+- **Null hypothesis and error rate.** None. This is penalized model selection, not
+  a test. The docstring states that it controls no false-selection rate, and that
+  refit p-values are not valid after selection.
+- **What does not depend on the coding.** With an intercept, two codings of a
+  group that span the same centered columns give the same selected groups and
+  the same fitted means. This does not cover different spline degrees of freedom,
+  merged levels, models without an intercept whose codings span different
+  spaces, or interactions whose main effects differ.
+
+### A. Solver and explicit groups (PR unit M06-A)
+
+1. The solver supports every family and link that EnetGLM accepts, and observation
+   weights. It stops when the largest violation of the optimality conditions is
+   at most 1e-6 times alpha_max. If it reaches its iteration limit first, it
+   raises a `ConvergenceWarning` and records `converged=False`.
+2. For each family's default link, test code that shares nothing with the solver
+   recomputes the optimality conditions, with and without weights.
+3. With only single-column groups and well-conditioned data, coefficients match
+   converged statsmodels lasso fits within 1e-5.
+4. alpha_max is the largest value of ||score of b_g|| / sqrt(r_g) divided by n, at
+   the intercept-only model. At alpha_max no group is selected. At 0.99 of it, at
+   least one is. Without an intercept, keep the existing fixed penalty grid.
+5. Treatment coding with two different references, sum coding, Helmert coding and
+   full one-hot columns select the same groups for every family, with and without
+   weights. Refit predictions agree within 1e-6 relative.
+6. Each group is kept or dropped whole, including a group that contains an
+   all-zero column or a column whose refit coefficient is zero. A group of rank
+   zero is never selected.
+7. AIC and BIC count the rank of the refit design, the intercept included, as
+   today.
+
+### B. Inference from Patsy (PR unit M06-B)
+
+1. `PatsyTransformer` followed directly by `LassoFeatureSelection(groups="infer")`
+   works in a `Pipeline`, `cross_val_score` and `GridSearchCV`. Groups are
+   resolved again at each fit, so a fold without a rare level still fits.
+2. Read `X.design_info` before any copy. Require its column names to equal the
+   input's columns, in order: an in-place column drop leaves stale metadata. If it
+   is absent or does not match, raise a `ValueError` that names both remedies:
+   place the selector directly after `PatsyTransformer`, or pass a mapping.
+3. A group is one Patsy term, named after it: `C(region)`, `bs(age, df=5)`. Terms
+   that reuse a variable, such as `x + I(x**2)`, stay separate. The documentation
+   shows how to join them with a mapping. The intercept term is left out.
+4. A term with more than one factor raises a `ValueError` that asks for a mapping.
+   Group lasso can keep an interaction without its main effects, so automatic
+   grouping would hide that choice.
+
+### C. Benchmark, criterion and documentation (PR unit M06-C)
+
+1. Register the protocol in `benchmarks/DECISIONS.md` before any decision fit.
+   Pilot on seed 0 only, and use seeds 400–419 for the decision.
+2. Cover Gaussian, binomial, Poisson with exposure weights, and Gamma, at 1,000
+   and 5,000 rows. Include a categorical variable with many small effects, one
+   with a single active level, rare levels, a spline, two associated categorical
+   variables, and noise variables with 6, 12 and 50 levels. Compare column-level
+   selection and grouped selection under BIC, AIC and five-fold deviance. Report
+   variable recall, false variables, held-out deviance, agreement across
+   codings, unconverged fits, runtime and peak memory.
+3. Choose the grouped criterion as follows. Average held-out deviance, divided by
+   that of the intercept-only model, equally over scenarios within each seed.
+   Take the criterion with the lowest mean, plus any whose paired 95% bootstrap
+   interval against it includes zero. Among those, choose the fewest false
+   variables. Break a tie in the order BIC, AIC, deviance.
+4. Update the Lasso section of the methods overview, the Lasso tutorial, the
+   method chooser and the README. Explain when to select levels instead, and that
+   group selection can miss a variable in which only one level matters.
+
+### Boundary and error cases
+
+- `groups` with `L1_wt` other than 1, or with a vector `alpha`, raises a
+  `ValueError` in EnetGLM. `alpha=0` fits every group of positive rank.
+- Unknown, repeated or empty group members raise the existing `resolve_groups`
+  errors. Any string other than `"infer"` raises a `ValueError`.
+- A constant column used as the intercept cannot belong to a group of several
+  columns. Raise a `ValueError`.
+- A group with more columns than rows, or two collinear groups, must fit without
+  an error. Which of two collinear groups is kept is not guaranteed.
+- A mapping names encoded columns. If a training fold lacks a level and the
+  encoder drops its column, the mapping raises an error. The documentation
+  recommends `"infer"`, or an encoder with fixed categories.
+- An intermediate penalty step that leaves the family's valid range of means is
+  shortened. It never yields a nonfinite result.
+
+### Invariants
+
+- With `groups=None`, the selected columns, coefficients and criteria are identical
+  to the base commit on fixtures frozen before the implementation.
+- Leshy, GrootCV and every other selector are unchanged.
+- No new runtime dependency.
+- Existing GLM tests pass without edits.
+
+### Not included
+
+- Hierarchy between interactions and main effects, sparse group lasso, fused
+  levels, and group elastic net.
+- Moving column-level selection to the new solver. The prototype suggests it would
+  be much faster, but it can change existing selections. See Later candidates.
+
+### Verification
+
+```sh
+uv lock --check
+uvx --from ruff==0.17.0 ruff check .
+m06_check=$(mktemp -d)
+uv build --out-dir "$m06_check/dist"
+uv export --locked --group benchmark --group test --no-emit-project -o "$m06_check/requirements.txt"
+uv venv --python 3.12 "$m06_check/runtime"
+uv pip install --python "$m06_check/runtime/bin/python" -r "$m06_check/requirements.txt" "$m06_check"/dist/*.whl
+"$m06_check/runtime/bin/python" -I -m pytest tests -q --tb=short -p no:cacheprovider
+uv run --locked --group docs python -m sphinx -W --keep-going -b html docs "$m06_check/html"
+```
+
+M06-C adds the registered benchmark command and its committed report. Each PR unit
+gets an independent review at high effort.
+
+---
+
 ## Later candidates
 
 These are not milestones until the maintainer approves a specification.
@@ -827,6 +1036,9 @@ These are not milestones until the maintainer approves a specification.
   settles the shadow references it would rely on.
 - Removal of BoostAGroota. Decide it after a new benchmark, because several bugs
   were fixed since the last one (maintainer decision of 2026-12-31).
+- Using the M06 solver for column-level GLM selection too. The current backend was
+  slow and did not always converge in the M06 prototype, but switching can
+  change existing selections.
 - Retiring `tests/selection_screen.py`, which duplicates the registered
   harness and is kept only to reproduce the historical R33 review evidence.
 
