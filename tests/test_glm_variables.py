@@ -713,7 +713,7 @@ def test_unconverged_group_lasso_warns(monkeypatch):
     monkeypatch.setattr(
         GroupedDesign,
         "solve_group_lasso",
-        lambda self, alpha: solve(self, alpha, max_iter=1),
+        lambda self, alpha, l1_wt: solve(self, alpha, max_iter=1),
     )
     with pytest.warns(ConvergenceWarning, match="group lasso did not converge"):
         model = EnetGLM(alpha=0.01, L1_wt=1.0, groups=groups).fit(X, y)

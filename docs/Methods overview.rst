@@ -219,6 +219,12 @@ inputs; ``design_feature_names_`` and ``design_support_`` describe the selector'
 coefficient design. Named inference inputs align to the fitted names; missing,
 extra and duplicate columns are rejected. Arrays require fitted input width
 and order. Family/link parameters are resolved at each fit.
+
+The default link of Gamma is the inverse, which does not keep means positive. ARFS
+fits only models whose means are positive on the training rows, but predictions on
+new rows can still be negative; ``score`` is then minus infinity. ``link="log"``
+avoids this, and is the usual choice for claim amounts.
+
 Zero-weight rows are omitted after response/weight validation, before fitting,
 scoring and forming GLM validation folds. Positive weights are not normalized.
 ``alpha`` is penalty strength; ``L1_wt`` is the L1 fraction of the selection
@@ -235,7 +241,10 @@ parameters. ``tweedie_power`` sets the Tweedie variance power (1.5 by default). 
 summary information criteria are unchanged and can differ from these corrected
 attributes. A nonfinite candidate score aborts the search. The error names its
 penalty, or for Gamma and Tweedie BIC the missing common dispersion;
-invalid candidates are not silently discarded. Variance-weighted fixed-scale
+invalid candidates are not silently discarded. There is one exception: if a fold
+gets impossible predictions, such as negative Gamma means under the inverse link,
+that penalty has the worst deviance score and the search goes on. It stops if this
+happens for every penalty. Variance-weighted fixed-scale
 likelihoods are quasi-likelihoods; finite BIC does not establish calibrated
 selection or post-selection significance.
 The loss function can belong to the exponential family, as seen in the statsmodels GLM documentation.
