@@ -241,7 +241,10 @@ parameters. ``tweedie_power`` sets the Tweedie variance power (1.5 by default). 
 summary information criteria are unchanged and can differ from these corrected
 attributes. A nonfinite candidate score aborts the search. The error names its
 penalty, or for Gamma and Tweedie BIC the missing common dispersion;
-invalid candidates are not silently discarded. Variance-weighted fixed-scale
+invalid candidates are not silently discarded. There is one exception: if a fold
+gets impossible predictions, such as negative Gamma means under the inverse link,
+that penalty has the worst deviance score and the search goes on. It stops if this
+happens for every penalty. Variance-weighted fixed-scale
 likelihoods are quasi-likelihoods; finite BIC does not establish calibrated
 selection or post-selection significance.
 The loss function can belong to the exponential family, as seen in the statsmodels GLM documentation.

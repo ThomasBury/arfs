@@ -167,6 +167,34 @@ def test_gamma_without_intercept_starts_from_a_valid_fit():
         assert model.coef_[0] > 0
 
 
+@pytest.mark.parametrize("link", list(LINKS))
+@pytest.mark.parametrize("unit", [1e-6, 1.0, 1e6])
+def test_a_large_penalty_does_not_loosen_the_others(link, unit):
+    # Without an intercept, the solver starts from the unpenalized fit.
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.uniform(0.5, 2, size=(300, 4)), columns=list("abcd"))
+    eta = (X.a + 0.5 * X.b).to_numpy()
+    y = (eta if link else 1 / eta) * rng.gamma(4, 0.25, 300)
+    weights = np.full(300, unit)
+    fits = []
+    for extra, columns in ((1e6, list("abcd")), (None, list("abc"))):
+        design = _grouped_design(X[columns], y, weights, {}, "gamma", link, False, 1.5)
+        alpha = unit * np.array([0.05, 0.05, 0.05] + ([extra] if extra else []))
+        coef, converged = design.solve_group_lasso(alpha)
+        assert converged
+        fits.append(np.abs(coef[:3]))
+        assert not coef[3:].any()
+    assert_allclose(*fits, atol=1e-4)
+
+
+def test_zero_penalty_keeps_every_column_whatever_the_unit_of_the_weights():
+    X, y = gamma_data(2)
+    X["zero"] = 0.0
+    for unit in (1e-12, 1.0, 1e6):
+        model = EnetGLM("gamma", alpha=0, L1_wt=1.0).fit(X, y, np.full(len(y), unit))
+        assert (model.coef_ != 0).tolist() == [True] * 5 + [False]
+
+
 def test_gamma_vector_penalties():
     X, y = gamma_data(1)
     model = EnetGLM("gamma", alpha=[0, 9, 9, 0, 9], L1_wt=1.0).fit(X, y)

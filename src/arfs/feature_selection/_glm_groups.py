@@ -593,7 +593,7 @@ class GroupedDesign:
         alpha * (l1_wt * sqrt(rank) * norm(coef) + (1 - l1_wt) * norm(coef)**2 / 2).
 
         The second value tells whether the optimality conditions hold within 1e-6
-        times ``alpha_max``. For a nonconvex loss they do not imply a global
+        times ``alpha_max``, or the mean size of the score terms without it. For a nonconvex loss they do not imply a global
         minimum.
         """
         candidates = self.candidates
@@ -657,7 +657,12 @@ class GroupedDesign:
                     "the family. Fit an intercept or choose another link."
                 )
             constant, coef = (fit.coef[0] if first else 0.0), fit.coef[first:]
-            start, tolerance = loss(constant, coef), 1e-6 * alpha.max()
+            start = loss(constant, coef)
+            # alpha_max does not exist here. Use the size of the score terms.
+            eta = constant + stacked @ coef
+            mean = self.family.link.inverse(eta)
+            slope = np.abs(self.family.link.deriv(mean))
+            tolerance = 1e-6 * np.mean(self.working(eta)[1] * slope * mean)
         ahead_constant, ahead = constant, coef
         _, information = self.working(constant + stacked @ coef)
         # The curvature of the intercept; it follows the unit of the weights.

@@ -333,7 +333,9 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         weighted root mean square. The intercept (the generated column, or the
         first nonzero constant column) is not penalized. Zero uses a tiny
         positive penalty (1e-9) on the other columns, which keeps all-zero
-        columns at zero. A vector gives one penalty per design column, the
+        columns at zero. With groups, for Gamma without a log link,
+        and for ``link="inverse_squared"``, zero means no penalty: every column
+        that is not all zero is kept. A vector gives one penalty per design column, the
         intercept included, and is used as given.
     L1_wt : float, optional (default=1e-6)
         L1 fraction of the selection penalty, with 0 < L1_wt <= 1.
