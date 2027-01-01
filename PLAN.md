@@ -935,6 +935,11 @@ chose the same columns in three small checks (one of them selected nothing).
 2. Missing or stale metadata, and terms with more than one factor, raise a
    `ValueError` that names the remedy.
 
+3. A table with text or categorical columns needs no groups: each of these columns is
+   one variable, encoded internally with one column per level. Tests check that the
+   result equals that of a mapping on hand-made dummies. Groups are never guessed
+   from an encoded table.
+
 ### D. Benchmark and tutorial (open)
 
 1. Register the protocol in `benchmarks/DECISIONS.md` before any decision fit. Pilot
@@ -955,7 +960,7 @@ chose the same columns in three small checks (one of them selected nothing).
 ### Invariants
 
 - With `groups=None`, selected columns, coefficients and criteria are identical to
-  the base commit.
+  the base commit for numeric columns.
 - Every other selector is unchanged. No new runtime dependency.
 
 ### Not included

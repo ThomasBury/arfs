@@ -46,8 +46,9 @@ Choose a method
 * **Select terms in an encoded GLM.** Lasso selects individual terms and
   refits the surviving terms without a penalty. See :doc:`notebooks/lasso_feature_selection`.
 * **Select whole variables in a GLM.** ``StepwiseFeatureSelection`` and
-  ``LassoFeatureSelection(groups=...)`` keep or drop all the columns of a
-  categorical variable or a spline together. See :doc:`Methods overview`.
+  ``LassoFeatureSelection`` can take the original table, and keep or drop each
+  categorical variable as a whole. With ``groups``, they do the same for encoded
+  columns and splines. See :doc:`Methods overview`.
 * **Change the feature representation.** Use ``TreeDiscretizer`` for numeric
   bins and ``TreeGrouper`` for categorical groups. See :doc:`notebooks/preprocessing`.
 

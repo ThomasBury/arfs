@@ -755,6 +755,271 @@ def test_the_full_start_accepts_redundant_columns():
     assert len(selector.selected_groups_) == 3
 
 
+# ---------------------------------------------------- tables that are not encoded
+def original_table(raw):
+    return pd.DataFrame({k: raw[k] for k in ("x", "z", "noise", "region", "brand")})
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+@pytest.mark.parametrize("family", list(FAMILIES))
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_an_original_table_gives_the_same_variables_as_its_dummies(
+    method, family, weighted
+):
+    raw, rng = raw_data(16, 800)
+    y = respond(family, raw, rng)
+    weights = rng.uniform(0.5, 2, len(y)) if weighted else None
+    encoded, groups = encode(raw)
+    table = original_table(raw)
+    expected = SELECTORS[method](family, groups).fit(encoded, y, weights)
+    selector = SELECTORS[method](family, None).fit(table, y, weights)
+    assert len(selector.selected_groups_)
+    assert list(selector.selected_groups_) == list(expected.selected_groups_)
+    assert selector.groups_ == {name: (name,) for name in table}
+    assert list(selector.get_feature_names_out()) == list(selector.selected_groups_)
+    pd.testing.assert_frame_equal(
+        selector.transform(table), table[list(selector.selected_groups_)]
+    )
+    if method == "stepwise":
+        assert_allclose(selector.criterion_, expected.criterion_, rtol=1e-8)
+        assert selector.evidence_["rank"].tolist() == [1, 1, 1, 3, 4]
+    else:
+        assert_allclose(
+            selector.best_estimator_.predict(table),
+            expected.best_estimator_.predict(encoded),
+            rtol=1e-5,
+        )
+
+
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_an_original_table_does_not_depend_on_order_or_text_type(method):
+    raw, rng = raw_data(17)
+    table = original_table(raw)
+    y = respond("gaussian", raw, rng)
+    expected = set(SELECTORS[method]("gaussian", None).fit(table, y).selected_groups_)
+    assert "region" in expected
+    for dtype in (object, "string", "category"):
+        order = rng.permutation(5)
+        other = table.astype({"region": dtype, "brand": dtype}).iloc[:, order]
+        selector = SELECTORS[method]("gaussian", None).fit(other, y)
+        assert set(selector.selected_groups_) == expected
+        assert (
+            selector.transform(other).dtypes == other.dtypes[selector.support_]
+        ).all()
+    array = table.to_numpy(dtype=object)
+    selector = SELECTORS[method]("gaussian", None).fit(array, y)
+    assert {table.columns[i] for i in np.flatnonzero(selector.support_)} == expected
+
+
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_a_mapping_can_join_original_columns(method):
+    raw, rng = raw_data(18)
+    table = original_table(raw)
+    y = respond("gaussian", raw, rng)
+    selector = SELECTORS[method]("gaussian", {"joint": ["region", "noise"]})
+    selector.fit(table, y)
+    assert "joint" in selector.selected_groups_
+    assert {"region", "noise"} <= set(selector.selected_features_)
+    assert selector.groups_["joint"] == ("noise", "region")
+
+
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_numeric_codes_are_levels_only_with_the_category_type(method):
+    rng = np.random.default_rng(0)
+    code = rng.integers(1, 5, 600)
+    table = pd.DataFrame({"code": code, "flag": rng.random(600) < 0.5})
+    y = 1.5 * np.isin(code, [1, 4]) + rng.normal(size=600)  # No linear trend.
+    assert not len(SELECTORS[method]("gaussian", {}).fit(table, y).selected_groups_)
+    table["code"] = table["code"].astype("category")
+    selector = SELECTORS[method]("gaussian", None).fit(table, y)
+    assert list(selector.selected_groups_) == ["code"]
+
+
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_binned_numbers_are_one_variable(method):
+    rng = np.random.default_rng(0)
+    age = rng.uniform(18, 80, 600)
+    table = pd.DataFrame(
+        {"age": pd.cut(age, [0, 30, 50, 100]), "z": rng.normal(size=600)}
+    )
+    y = 1.0 * (age < 30) + rng.normal(size=600)
+    selector = SELECTORS[method]("gaussian", None).fit(table, y)
+    assert list(selector.selected_groups_) == ["age"]
+
+
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_overlapping_intervals_are_levels(method):
+    rng = np.random.default_rng(0)
+    code = rng.integers(0, 3, 600)
+    bands = pd.IntervalIndex.from_tuples([(0, 2), (1, 3), (5, 6)])
+    table = pd.DataFrame({"band": pd.Categorical.from_codes(code, bands)})
+    y = 1.5 * (code == 1) + rng.normal(size=600)
+    selector = SELECTORS[method]("gaussian", None).fit(table, y)
+    assert list(selector.selected_groups_) == ["band"]
+
+
+def test_a_number_inside_an_interval_is_not_a_level():
+    age = np.random.default_rng(0).uniform(0, 2, 200)
+    table = pd.DataFrame({"age": pd.cut(age, [0, 1, 2])})
+    model = EnetGLM(alpha=0, L1_wt=1.0).fit(table, age)
+    expected = pd.Series(age).groupby(age > 1).transform("mean")
+    assert_allclose(model.predict(table), expected)
+    with pytest.raises(ValueError, match="'age' has the level 0.5"):
+        model.predict(pd.DataFrame({"age": [0.5, 1.5]}))
+
+
+@pytest.mark.parametrize("intercept", [True, False])
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_a_single_level_is_not_an_intercept(method, intercept):
+    raw, rng = raw_data(19)
+    table = original_table(raw).assign(country="BE", empty=pd.Categorical(["u"] * 500))
+    y = respond("gaussian", raw, rng) + 5.0 * intercept
+    selector = SELECTORS[method]("gaussian", None).set_params(fit_intercept=intercept)
+    selector.fit(table, y)
+    assert "region" in selector.selected_groups_
+    assert not {"country", "empty"} & set(selector.selected_features_)
+
+
+@pytest.mark.parametrize("method", list(SELECTORS))
+def test_identifiers_and_missing_levels_are_rejected(method):
+    raw, rng = raw_data(n=200)
+    table = original_table(raw)
+    y = respond("gaussian", raw, rng)
+    with pytest.raises(ValueError, match="'policy' has 200 levels for 200 rows"):
+        SELECTORS[method]("gaussian", None).fit(
+            table.assign(policy=[f"p{i}" for i in range(200)]), y
+        )
+    table.loc[3, "region"] = None
+    with pytest.raises(ValueError, match="'region' has missing values"):
+        SELECTORS[method]("gaussian", None).fit(table, y)
+
+
+@pytest.mark.parametrize("score", ["bic", "level", "deviance"])
+def test_a_rare_text_level_may_be_absent_from_a_fold(score):
+    raw, rng = raw_data(20, 400)
+    table = original_table(raw)
+    y = respond("poisson", raw, rng)
+    table.loc[:2, "region"] = "rare"  # Only in the first, unshuffled fold.
+    selector = LassoFeatureSelection("poisson", score=score, n_jobs=1).fit(table, y)
+    assert "region" in selector.selected_groups_
+
+
+def test_predictions_need_known_levels_but_selection_does_not():
+    raw, rng = raw_data(21)
+    table = original_table(raw)
+    y = respond("poisson", raw, rng)
+    model = EnetGLM("poisson", alpha=0, L1_wt=1.0).fit(table, y)
+    encoded, _ = encode(raw)
+    expected = reference_fit(encoded, y, list(encoded), sm.families.Poisson())
+    assert_allclose(model.predict(table), expected.fittedvalues, rtol=1e-6)
+    # A few rows contain few levels, in another column order.
+    few = table.iloc[:2, ::-1]
+    assert_allclose(model.predict(few), expected.fittedvalues[:2], rtol=1e-6)
+    assert_allclose(model.score(table, y), -expected.deviance)
+    later = table.assign(region="new")
+    with pytest.raises(ValueError, match="'region' has the level 'new'"):
+        model.predict(later)
+    for make in SELECTORS.values():
+        selector = make("poisson", None).fit(table, y)
+        assert (selector.transform(later)["region"] == "new").all()
+
+
+@pytest.mark.parametrize("groups", [None, {"code": ["code_2", "code_3"]}])
+@pytest.mark.parametrize("dtype", [bool, "boolean"])
+def test_boolean_columns_are_numbers(dtype, groups):
+    # The default output of pandas.get_dummies, next to integers.
+    rng = np.random.default_rng(0)
+    code = pd.Series(rng.integers(1, 4, 400))
+    table = pd.get_dummies(code, prefix="code", drop_first=True).astype(dtype)
+    table["count"] = rng.integers(0, 5, 400)
+    y = 1.5 * (code == 3) + rng.normal(size=400)
+    fits = [
+        LassoFeatureSelection(n_jobs=1, groups=groups).fit(X, y)
+        for X in (table, table.astype(float))
+    ]
+    assert "code_3" in fits[0].selected_features_
+    assert list(fits[0].selected_features_) == list(fits[1].selected_features_)
+    predictions = [
+        fit.best_estimator_.predict(X)
+        for fit, X in zip(fits, (table, table.astype(float)), strict=True)
+    ]
+    assert_allclose(*predictions)
+
+
+def test_cross_validation_helper_keeps_the_levels_of_an_array():
+    raw, rng = raw_data(22, 300)
+    table = original_table(raw)
+    y = respond("gaussian", raw, rng)
+    table.loc[:2, "region"] = "rare"  # Only in the first, unshuffled fold.
+    model = EnetGLM(alpha=0.01, L1_wt=1.0)
+    scores = weighted_cross_val_score(
+        model, table.to_numpy(dtype=object), y, cv=3, n_jobs=1
+    )
+    expected = weighted_cross_val_score(model, table, y, cv=3, n_jobs=1)
+    assert_allclose(scores, expected)
+
+
+def test_ties_between_similar_labels_do_not_depend_on_order():
+    # 1 and "1" give the same encoded names.
+    rng = np.random.default_rng(0)
+    level = rng.choice(list("abc"), 300)
+    y = 1.0 * (level == "a") + rng.normal(size=300)
+    table = pd.DataFrame({1: level, "1": level})
+    first = StepwiseFeatureSelection().fit(table, y).selected_groups_
+    second = StepwiseFeatureSelection().fit(table.iloc[:, ::-1], y).selected_groups_
+    assert len(first) == 1
+    assert type(first[0]) is type(second[0])
+
+
+def test_direct_fits_reject_identifiers_but_folds_do_not():
+    raw, rng = raw_data(23, 200)
+    table = original_table(raw)
+    y = respond("gaussian", raw, rng)
+    model = EnetGLM(alpha=0.05, L1_wt=1.0)
+    for dtype in (object, "category"):
+        policy = pd.Series([f"p{i}" for i in range(200)], dtype=dtype)
+        with pytest.raises(ValueError, match="'policy' has 200 levels"):
+            model.fit(table.assign(policy=policy), y)
+        with pytest.raises(ValueError, match="'policy' has 200 levels"):
+            weighted_cross_val_score(model, table.assign(policy=policy), y, n_jobs=1)
+        # Accepted for 200 rows, although a fold has too few rows for it.
+        table["garage"] = pd.Series([f"g{i % 95}" for i in range(200)], dtype=dtype)
+        assert len(weighted_cross_val_score(model, table, y, n_jobs=1)) == 5
+
+
+@pytest.mark.parametrize("intercept", [True, False])
+def test_prediction_of_a_declared_level_without_training_rows(intercept):
+    rng = np.random.default_rng(0)
+    level = pd.Series(rng.choice(["a", "b"], 200))
+    y = 3.0 + (level == "a") + rng.normal(size=200)
+    table = pd.DataFrame({"level": pd.Categorical(level, categories=["a", "b", "c"])})
+    model = EnetGLM(alpha=0, L1_wt=1.0, fit_intercept=intercept).fit(table, y)
+    absent = pd.DataFrame({"level": pd.Categorical(["c"], categories=["a", "b", "c"])})
+    expected = y[level == "b"].mean() if intercept else 0.0
+    assert_allclose(model.predict(absent), expected, atol=1e-8)
+
+
+def test_encoded_names_cannot_collide_with_input_columns():
+    rng = np.random.default_rng(0)
+    table = pd.DataFrame({"a": rng.choice(["b", "c"], 300)})
+    table["a[b]"] = rng.normal(size=300)
+    y = 2.0 * table["a[b]"] + rng.normal(size=300)
+    model = EnetGLM(alpha=0.5, L1_wt=1.0).fit(table, y)
+    assert list(model.selected_groups_) == ["a[b]"]
+    assert len(set(model.design_feature_names_)) == 4
+    selector = LassoFeatureSelection(n_jobs=1).fit(table, y)
+    assert "a[b]" in selector.selected_groups_
+    assert list(selector.transform(table)) == list(selector.selected_groups_)
+
+
+def test_categorical_columns_need_the_group_lasso():
+    raw, rng = raw_data(n=100)
+    with pytest.raises(ValueError, match="so do text and categorical columns"):
+        EnetGLM(alpha=0.1, L1_wt=0.5).fit(
+            original_table(raw), respond("gaussian", raw, rng)
+        )
+
+
 # --------------------------------------------------------------------------- Patsy
 def patsy_data(n=400):
     raw, rng = raw_data(13, n)

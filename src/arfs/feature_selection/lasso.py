@@ -45,10 +45,15 @@ from ..utils import (
 )
 from ._glm_groups import (
     GroupedDesign,
+    category_levels,
     check_level,
+    check_level_counts,
+    encode,
+    encode_training,
     independent_columns,
     infer_groups,
     resolve_variables,
+    text_as_categories,
 )
 
 
@@ -222,11 +227,14 @@ def _infers(groups):
 
 def _grouped_design(X, y, sample_weight, groups, family, link, fit_intercept, power):
     """Design whose variables are the groups, for rows of positive weight."""
-    design, added_intercept = _with_intercept(X, fit_intercept)
+    encoded, origin, _ = encode_training(X)
+    design, added_intercept = _with_intercept(encoded, fit_intercept)
     _, intercept = _standardize(design, sample_weight)
     return GroupedDesign.build(
         design,
         int(added_intercept is not None),
+        X.columns,
+        origin,
         resolve_variables(X, X.columns, groups),
         y,
         sample_weight,
@@ -339,7 +347,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         ignore it. Between 1 and 2 the response can be zero or positive, as
         for pure premiums; 1 gives Poisson variance and 2 gives Gamma variance.
     groups : None, "infer" or mapping, optional (default=None)
-        None penalizes each column. A mapping from variable names to column
+        None penalizes each column, unless ``X`` has text or categorical columns:
+        each of them is then one variable, encoded internally. A mapping from variable names to column
         labels, or "infer" for the Patsy terms of ``X``, uses the group lasso:
         all columns of a variable are kept or dropped together. It minimizes
         -loglike / n + alpha * sum(sqrt(rank) * norm(coef)) at unit scale, in an
@@ -418,6 +427,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         self.tweedie_power = tweedie_power
         self.groups = groups
 
+    _check_level_counts = True
+
     def fit(
         self,
         X: pd.DataFrame,
@@ -457,8 +468,6 @@ class EnetGLM(RegressorMixin, BaseEstimator):
 
         if not 0 < self.L1_wt <= 1:
             raise ValueError("L1_wt must satisfy 0 < L1_wt <= 1 for an unpenalized refit.")
-        if self.groups is not None and (self.L1_wt != 1 or np.ndim(self.alpha)):
-            raise ValueError("groups needs L1_wt=1 and a single alpha.")
 
         y = validate_target(y, len(X)).to_numpy()
         sample_weight = validate_sample_weight(sample_weight, len(X))
@@ -467,7 +476,17 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         groups = infer_groups(X) if _infers(self.groups) else self.groups
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
         input_names = X.columns.to_numpy(copy=True)
-        inputs = X
+        inputs = text_as_categories(X)
+        if self._check_level_counts:
+            check_level_counts(inputs)
+        X, origin, levels = encode_training(inputs)
+        if groups is None and levels:
+            groups = {}  # A categorical column is one variable.
+        if groups is not None and (self.L1_wt != 1 or np.ndim(self.alpha)):
+            raise ValueError(
+                "groups needs L1_wt=1 and a single alpha, and so do text and "
+                "categorical columns."
+            )
         X, added_intercept = _with_intercept(X, self.fit_intercept)
         standardized, intercept = _standardize(X, sample_weight)
         if np.ndim(self.alpha):
@@ -517,7 +536,7 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             if intercept is not None:
                 support[intercept] = True
             offset = int(added_intercept is not None)
-            support[[offset + i for i in design.input_columns(chosen)]] = True
+            support[[offset + i for i in design.encoded_columns(chosen)]] = True
         model = sm.GLM(
             endog=y,
             exog=X,
@@ -551,6 +570,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             # A kept column can have a zero estimate, and scales can differ widely.
             k_params = refitted.sum()
             self._support = support
+            self._input_support = np.zeros(len(input_names), dtype=bool)
+            self._input_support[origin[support[offset:]]] = True
             self.groups_ = design.group_columns(input_names)
             names = [design.names[i] for i in design.input_order(chosen)]
             self.selected_groups_ = pd.Series(names, dtype=object).to_numpy()
@@ -565,9 +586,11 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         self.n_features_in_ = len(input_names)
         self.design_feature_names_ = X.columns.to_numpy(copy=True)
         self.added_intercept_ = added_intercept
+        self._levels = levels
         return self
 
-    def _prepare_design(self, X):
+    def _align(self, X):
+        """Return the input columns of ``X`` in fitted order."""
         check_is_fitted(self, "design_feature_names_")
         named = isinstance(X, pd.DataFrame)
         X = _glm_frame(X)
@@ -579,6 +602,10 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             X = X.loc[:, self.feature_names_in_]
         else:
             X.columns = self.feature_names_in_
+        return X
+
+    def _prepare_design(self, X):
+        X, _ = encode(self._align(X), self._levels)
         if self.added_intercept_ is not None:
             X = X.copy()
             X.insert(0, self.added_intercept_, 1.0)
@@ -706,6 +733,8 @@ def weighted_cross_val_score(estimator, X, y, sample_weight=None, cv=5, n_jobs=-
             # The folds of X lose the metadata of Patsy.
             estimator = clone(estimator).set_params(groups=infer_groups(X))
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
+        X = text_as_categories(_glm_frame(X))
+        check_level_counts(X)
     splitter = check_cv(
         cv,
         y,
@@ -773,6 +802,9 @@ def _fit_and_score(
         X_train, X_test = X[train_index, :], X[test_index, :]
     y_train, y_test = y[train_index], y[test_index]
     estimator = clone(estimator)
+    if isinstance(estimator, EnetGLM):
+        # The complete table was checked, and a fold has fewer rows per level.
+        estimator._check_level_counts = False
 
     if sample_weight is not None:
         sample_weight_train = validate_sample_weight(
@@ -876,13 +908,18 @@ def grid_search_cv(
         raise ValueError(
             "Invalid score value. Options are: 'bic', 'aic', 'deviance' or 'level'."
         )
-    if score == "level":
-        if groups is None:
-            raise ValueError("score='level' needs groups.")
-        check_level(level)
-
     X = _glm_frame(X)
     X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
+    X = text_as_categories(X)
+    check_level_counts(X)
+    if groups is None and category_levels(X):
+        groups = {}  # A categorical column is one variable.
+        estimator.set_params(groups=groups)
+    if score == "level":
+        if groups is None:
+            raise ValueError("score='level' needs groups or categorical columns.")
+        check_level(level)
+
     if groups is None:
         grid = _alpha_grid(
             X, y, sample_weight, family, link, fit_intercept, n_iterations, tweedie_power
@@ -996,7 +1033,9 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         Variance power of the Tweedie family, from 1 to 2. Other families
         ignore it.
     groups : None, "infer" or mapping, default=None
-        None selects single columns. A mapping from variable names to column
+        None selects single columns. If ``X`` has text or categorical columns,
+        each of them is one variable, encoded internally and returned as it is,
+        and the group lasso is used. A mapping from variable names to column
         labels selects whole variables with the group lasso (see ``EnetGLM``).
         "infer" uses one variable per Patsy term, and needs ``X`` directly from
         ``PatsyTransformer``.
@@ -1109,10 +1148,13 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         self.n_features_in_ = self.best_estimator_.n_features_in_
         self.design_feature_names_ = self.best_estimator_.design_feature_names_.copy()
         self.design_support_ = np.asarray(self.best_estimator_.coef_) != 0
-        if self.groups is not None:
+        if self.best_estimator_.groups is not None:
             self.design_support_ = self.best_estimator_._support.copy()
             self.groups_ = self.best_estimator_.groups_
             self.selected_groups_ = self.best_estimator_.selected_groups_
+            self.support_ = self.best_estimator_._input_support.copy()
+            self.selected_features_ = self.feature_names_in_[self.support_]
+            return self
         self.support_ = self.design_support_[
             pd.Index(self.design_feature_names_).get_indexer(self.feature_names_in_)
         ]
@@ -1125,11 +1167,11 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
 
     def transform(self, X: Union[pd.DataFrame, np.ndarray]) -> pd.DataFrame:
         """
-        Apply the fitted design and retain its selected columns.
+        Retain the selected input columns, in fitted order.
 
         Named inputs are aligned to the complete fitted input schema; missing,
         extra or duplicate columns are rejected. Arrays use fitted input order.
-        A generated intercept is recreated even for a single row.
+        Categorical columns are returned as they are, without encoding.
 
         Parameters
         ----------
@@ -1144,7 +1186,8 @@ class LassoFeatureSelection(TransformerMixin, BaseEstimator):
         """
 
         check_is_fitted(self, "selected_features_")
-        return self.best_estimator_._prepare_design(X)[self.selected_features_]
+        X = self.best_estimator_._align(X)
+        return X.loc[:, self.support_]
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:
         """

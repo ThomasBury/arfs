@@ -261,16 +261,38 @@ a passing example establish predictive improvement.
 Whole variables in a GLM
 ------------------------
 
-By default, ``LassoFeatureSelection`` selects encoded columns. It can keep some
+In an encoded design, ``LassoFeatureSelection`` selects single columns by default. It can keep some
 levels of a categorical variable and drop others, and the choice depends on the
 reference level. Two methods select the original variable instead, with all its
 columns or none: ``StepwiseFeatureSelection``, and ``LassoFeatureSelection`` with
-``groups``. Selecting single columns remains useful when the question is which
+``groups`` or with categorical columns. Selecting single columns remains useful when the question is which
 levels matter.
 
-Both take the same ``groups``. A mapping gives the columns of each variable.
-``"infer"`` reads one variable per Patsy term, and needs the selector directly
-after ``PatsyTransformer``:
+The simplest input is the original table. Each text or categorical column is then
+one variable. It is encoded internally, and the original column is returned:
+
+.. code-block:: python
+
+   from arfs.feature_selection import StepwiseFeatureSelection
+
+   selector = StepwiseFeatureSelection(family="poisson")
+   selector.fit(
+       df[["make", "region", "age"]], frequency, sample_weight=exposure
+   )
+   selected = selector.transform(df)
+
+Numeric codes, such as a region number, need the pandas ``category`` type to count
+as levels. Missing values need a level of their own. A column with more than one
+level per two rows is refused, because it looks like an identifier. Selection
+ignores levels that first appear in later data, but predictions of
+``best_estimator_`` do not accept them. With an intercept, that model predicts a
+declared level without training rows like the reference level, which is the last
+one. Without an intercept, such a level adds nothing to the linear predictor.
+
+A table that is already encoded needs ``groups``, because column names and values do
+not show reliably which columns belong together. A mapping gives the columns of
+each variable. ``"infer"`` reads one variable per Patsy term, for splines for
+example, and needs the selector directly after ``PatsyTransformer``:
 
 .. code-block:: python
 
