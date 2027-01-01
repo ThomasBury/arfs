@@ -219,6 +219,12 @@ inputs; ``design_feature_names_`` and ``design_support_`` describe the selector'
 coefficient design. Named inference inputs align to the fitted names; missing,
 extra and duplicate columns are rejected. Arrays require fitted input width
 and order. Family/link parameters are resolved at each fit.
+
+The default link of Gamma is the inverse, which does not keep means positive. ARFS
+fits only models whose means are positive on the training rows, but predictions on
+new rows can still be negative; ``score`` is then minus infinity. ``link="log"``
+avoids this, and is the usual choice for claim amounts.
+
 Zero-weight rows are omitted after response/weight validation, before fitting,
 scoring and forming GLM validation folds. Positive weights are not normalized.
 ``alpha`` is penalty strength; ``L1_wt`` is the L1 fraction of the selection

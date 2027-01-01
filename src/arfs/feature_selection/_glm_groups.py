@@ -211,6 +211,31 @@ def independent_columns(values):
     return mask
 
 
+def leaves_range(family):
+    """Whether statsmodels can end at means that the family rejects.
+
+    It does for Gamma without a log link, and for inverse links: it starts at an
+    infinite mean, and no step is checked. The deviance is infinite at the edge of
+    the valid range, so the best fit is inside. This does not hold for the other
+    links that can leave the range, such as the identity link of Poisson.
+    """
+    links = sm.families.links
+    if isinstance(family, sm.families.Gamma):
+        return not isinstance(family.link, links.Log)
+    return isinstance(family.link, (links.InversePower, links.InverseSquared))
+
+
+def valid_mean(family, mean):
+    """Whether the family accepts all these means."""
+    if not np.isfinite(mean).all():
+        return False
+    if isinstance(family, sm.families.Gaussian):
+        return True
+    if isinstance(family, sm.families.Binomial):
+        return bool((mean >= 0).all() and (mean <= 1).all())
+    return bool((mean > 0).all())
+
+
 def _label_key(label):
     return type(label).__qualname__, repr(label)
 
@@ -352,20 +377,11 @@ class GroupedDesign:
         order = self.input_order(range(len(self.names)))
         return {self.names[i]: tuple(labels[j] for j in self.members[i]) for i in order}
 
-    def _valid_mean(self, mean):
-        if not np.isfinite(mean).all():
-            return False
-        if isinstance(self.family, sm.families.Gaussian):
-            return True
-        if isinstance(self.family, sm.families.Binomial):
-            return bool((mean >= 0).all() and (mean <= 1).all())
-        return bool((mean > 0).all())
-
     def deviance(self, eta):
         """Unit-scale deviance, or infinity if the family rejects the means."""
         with np.errstate(all="ignore"):
             mean = self.family.link.inverse(eta)
-            if not self._valid_mean(mean):
+            if not valid_mean(self.family, mean):
                 return np.inf
             weights = 1.0 if self.weights is None else self.weights
             value = float(self.family.deviance(self.y, mean, var_weights=weights))
@@ -550,21 +566,33 @@ class GroupedDesign:
         ]
         return max(sizes, default=0.0) / len(self.y)
 
-    def group_lasso(self, alpha):
-        """Return the variables that the group lasso keeps, and if it converged."""
-        if alpha == 0:
-            return self.candidates, True
-        coef, converged = self.solve_group_lasso(alpha)
-        return [i for i in self.candidates if coef[self.blocks[i]].any()], converged
+    def group_lasso(self, alpha, l1_wt=1.0):
+        """Return the variables that the group lasso keeps, and if it converged.
 
-    def solve_group_lasso(self, alpha, max_iter=10_000):
+        A variable without penalty is always kept.
+        """
+        alpha = np.broadcast_to(alpha, len(self.names))
+        if not alpha.any():
+            return self.candidates, True
+        coef, converged = self.solve_group_lasso(alpha, l1_wt)
+        kept = [
+            i for i in self.candidates if alpha[i] == 0 or coef[self.blocks[i]].any()
+        ]
+        return kept, converged
+
+    def solve_group_lasso(self, alpha, l1_wt=1.0, max_iter=10_000):
         """Return the group lasso coefficients of ``matrix``.
 
         Minimizes -loglike / n + alpha * sum(sqrt(rank) * norm(coef)) at unit
         scale by accelerated proximal gradient steps with backtracking, started
-        from the model without variables. The second value tells whether the
-        optimality conditions hold within 1e-6 times ``alpha_max``. For a
-        nonconvex loss they do not imply a global minimum.
+        from the model without variables, or from the unpenalized fit if the
+        family rejects that model. ``alpha`` can hold one value per variable.
+        With ``l1_wt`` below 1, the penalty of a variable is the elastic net mix
+        alpha * (l1_wt * sqrt(rank) * norm(coef) + (1 - l1_wt) * norm(coef)**2 / 2).
+
+        The second value tells whether the optimality conditions hold within 1e-6
+        times ``alpha_max``. For a nonconvex loss they do not imply a global
+        minimum.
         """
         candidates = self.candidates
         if not candidates:
@@ -576,8 +604,9 @@ class GroupedDesign:
             slice(self.blocks[i].start - first, self.blocks[i].stop - first)
             for i in candidates
         ]
-        cuts = alpha * np.sqrt(self.ranks[candidates])
-        tolerance = 1e-6 * (self.alpha_max() or alpha)
+        alpha = np.broadcast_to(alpha, len(self.names))[candidates]
+        cuts = alpha * l1_wt * np.sqrt(self.ranks[candidates])
+        ridges = alpha * (1 - l1_wt)
 
         def loss(constant, coef):
             return self.deviance(constant + stacked @ coef) / (2 * n)
@@ -590,20 +619,22 @@ class GroupedDesign:
 
         def shrink(coef, step):
             out = np.zeros_like(coef)
-            for block, cut in zip(blocks, cuts, strict=True):
+            for block, cut, ridge in zip(blocks, cuts, ridges, strict=True):
                 norm = np.linalg.norm(coef[block])
                 # Rounding must not select the group that defines alpha_max.
                 if norm > step * cut * (1 + 1e-10):
-                    out[block] = coef[block] * (1 - step * cut / norm)
+                    shrunk = coef[block] * (1 - step * cut / norm)
+                    out[block] = shrunk / (1 + step * ridge)
             return out
 
         def violation(constant, coef):
             slope, grad = gradient(constant, coef)
             worst = abs(slope)
-            for block, cut in zip(blocks, cuts, strict=True):
+            for block, cut, ridge in zip(blocks, cuts, ridges, strict=True):
                 norm = np.linalg.norm(coef[block])
                 if norm:
-                    gap = np.linalg.norm(grad[block] + cut * coef[block] / norm)
+                    pull = (cut / norm + ridge) * coef[block]
+                    gap = np.linalg.norm(grad[block] + pull)
                 else:
                     gap = np.linalg.norm(grad[block]) - cut
                 worst = max(worst, gap)
@@ -614,13 +645,19 @@ class GroupedDesign:
 
         constant, coef = self.null(), np.zeros(stacked.shape[1])
         start = loss(constant, coef)
-        if np.isinf(start):
-            raise ValueError(
-                "The model without variables has means outside the range of the "
-                "family. Fit an intercept or choose another link."
-            )
+        if np.isfinite(start):
+            tolerance = 1e-6 * (self.alpha_max() or alpha.max())
+        else:
+            fit = self.refit(tuple(candidates))
+            if fit is None:
+                raise ValueError(
+                    "No valid starting point was found: the means leave the range of "
+                    "the family. Fit an intercept or choose another link."
+                )
+            constant, coef = (fit.coef[0] if first else 0.0), fit.coef[first:]
+            start, tolerance = loss(constant, coef), 1e-6 * alpha.max()
         ahead_constant, ahead = constant, coef
-        _, information = self.working(np.full(n, constant))
+        _, information = self.working(constant + stacked @ coef)
         # The curvature of the intercept; it follows the unit of the weights.
         curvature, momentum = information.sum() / n or 1.0, 1.0
         largest = 1e30 * curvature

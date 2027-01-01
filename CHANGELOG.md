@@ -52,6 +52,14 @@
 
 ## Fixes
 
+- With `family="gamma"` and the default or the identity link, the lasso selected
+  columns from a fit with impossible means, and the final model often predicted
+  negative values while it reported convergence. `LassoFeatureSelection`,
+  `EnetGLM` and `grid_search_cv` now keep every fitted mean positive. The same
+  applies to `link="inverse_squared"`. Selections with these links can change;
+  results with `link="log"` do not. `EnetGLM.score` returns minus infinity if a
+  prediction on new data is impossible. A vector `alpha` must leave the intercept
+  without penalty for these links.
 - `EnetGLM`, `LassoFeatureSelection` and `grid_search_cv` accept boolean columns
   next to numeric ones, as `pandas.get_dummies` returns them. They used to raise
   "Pandas data cast to numpy dtype of object".

@@ -52,8 +52,10 @@ from ._glm_groups import (
     encode_training,
     independent_columns,
     infer_groups,
+    leaves_range,
     resolve_variables,
     text_as_categories,
+    valid_mean,
 )
 
 
@@ -125,20 +127,20 @@ def _refit_support(model, support, converged, solution=None):
     ``mu`` and ``scale`` side effects of ``GLM.fit_regularized``. The iteration
     count is the refit's: the penalized step does not report its own.
 
-    ``solution`` is the linear predictor of a known solution. The fit then starts
-    there, in an orthogonal basis of the columns, which must be independent, and
-    the result is mapped back. Column scales and near copies do not disturb it, and
-    it does not end at means outside the range of the family, as a fit from the
-    default start can under an inverse link.
+    ``solution`` is the linear predictor of a converged solution. A single
+    iteration then starts there, for the statistics, in an orthogonal basis of the
+    columns, which must be independent, and the result is mapped back. Column
+    scales and near copies do not disturb it. More iterations could drift away,
+    because nothing keeps them within the range of the family.
     """
     k_exog = model.exog.shape[1]
     columns = np.flatnonzero(support)
     params = np.zeros(k_exog)
     cov = np.zeros((k_exog, k_exog))
     init_args = {key: getattr(model, key, None) for key in model._init_keys}
+    start = back = None
     if len(columns):
         exog = model.exog[:, columns]
-        start = back = None
         if solution is not None:
             size = np.linalg.norm(exog, axis=0)
             triangle = np.linalg.qr(exog / size, mode="r")
@@ -148,7 +150,7 @@ def _refit_support(model, support, converged, solution=None):
             if np.allclose(model.family.link.inverse(exog @ start), model.endog):
                 start = None  # A perfect fit has no dispersion to start from.
         reduced = model.__class__(model.endog, exog, **init_args).fit(
-            start_params=start
+            start_params=start, maxiter=100 if start is None else 1
         )
         params[columns] = reduced.params if back is None else back @ reduced.params
         reduced_cov = reduced.normalized_cov_params
@@ -172,7 +174,9 @@ def _refit_support(model, support, converged, solution=None):
         model.df_model, model.df_resid = df_model, df_resid
     result.regularized = True
     result.converged = converged
-    result.refit_converged = bool(len(columns) == 0 or reduced.converged)
+    result.refit_converged = bool(
+        len(columns) == 0 or start is not None or reduced.converged
+    )
     result.method = "elastic_net"
     result.fit_history = {"iteration": reduced.fit_history["iteration"]}
     model.mu = model.predict(params)
@@ -502,7 +506,8 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             raise ValueError("alpha must be finite and nonnegative.")
 
         objective = _map_family_link(self.family, self.link, self.tweedie_power)
-        if groups is None:
+        own_solver = groups is not None or leaves_range(objective)
+        if not own_solver:
             penalized = sm.GLM(
                 endog=y,
                 exog=standardized,
@@ -519,23 +524,31 @@ class EnetGLM(RegressorMixin, BaseEstimator):
                 inputs,
                 y,
                 sample_weight,
-                groups,
+                {} if groups is None else groups,
                 self.family,
                 self.link,
                 self.fit_intercept,
                 self.tweedie_power,
             )
-            chosen, converged = design.group_lasso(float(self.alpha))
+            offset = int(added_intercept is not None)
+            strength = self.alpha
+            if np.ndim(strength):  # One column per variable.
+                if intercept is not None and penalty[intercept]:
+                    raise ValueError(
+                        "With this link, the penalty of the intercept must be zero."
+                    )
+                strength = penalty[[offset + columns[0] for columns in design.encoded]]
+            chosen, converged = design.group_lasso(strength, self.L1_wt)
             if not converged:
+                method = "lasso" if groups is None else "group lasso"
                 warnings.warn(
-                    f"The group lasso did not converge for alpha={self.alpha:g}.",
+                    f"The {method} did not converge for alpha={self.alpha}.",
                     ConvergenceWarning,
                     stacklevel=2,
                 )
             support = np.zeros(X.shape[1], dtype=bool)
             if intercept is not None:
                 support[intercept] = True
-            offset = int(added_intercept is not None)
             support[[offset + i for i in design.encoded_columns(chosen)]] = True
         model = sm.GLM(
             endog=y,
@@ -544,21 +557,21 @@ class EnetGLM(RegressorMixin, BaseEstimator):
             family=objective,
         )
         refitted, solution = support.copy(), None
-        if groups is not None:
+        if own_solver:
             # As for a reference level: redundant columns make the refit unstable.
             refitted[support] = independent_columns(standardized[:, support])
             fit = design.refit(chosen)
             if fit is None:
-                raise ValueError(f"The refit for alpha={self.alpha:g} did not converge.")
+                raise ValueError(f"The refit for alpha={self.alpha} did not converge.")
             solution = design.predictor(chosen, fit)
         result = _refit_support(
             model, refitted, converged, solution
         )
-        if groups is not None and not (
+        if own_solver and not (
             result.refit_converged
             and np.isfinite(design.deviance(model.exog @ result.params))
         ):
-            raise ValueError(f"The refit for alpha={self.alpha:g} did not converge.")
+            raise ValueError(f"The refit for alpha={self.alpha} did not converge.")
         self.model, self.result, self.objective = model, result, objective
         self.coef_ = self.result.params
         self.bse_ = self.result.bse
@@ -667,12 +680,16 @@ class EnetGLM(RegressorMixin, BaseEstimator):
         Returns
         -------
         score : float
-            Negative total deviance, using variance weights and unit scale.
+            Negative total deviance, using variance weights and unit scale. Minus
+            infinity if a prediction is outside the range of the family, such as
+            a negative mean under the inverse link of Gamma.
         """
         y = validate_target(y, len(X)).to_numpy()
         sample_weight = validate_sample_weight(sample_weight, len(X))
         X, y, sample_weight = _positive_weight_rows(X, y, sample_weight)
         mu = self.predict(X)
+        if leaves_range(self.objective) and not valid_mean(self.objective, mu):
+            return -np.inf  # The deviance formula is meaningless there.
 
         var_weights = sample_weight if sample_weight is not None else 1.0
         return -self.objective.deviance(endog=y, mu=mu, var_weights=var_weights)
@@ -942,6 +959,7 @@ def grid_search_cv(
         scale = design.resolve_dispersion(dispersion)
         prices = dict(zip(design.names, design.prices(level), strict=True))
     common_dispersion = score in ("aic", "bic") and family in ("gamma", "tweedie")
+    can_leave = leaves_range(_map_family_link(family, link, tweedie_power))
     param_score = []
     fits = []
 
@@ -956,6 +974,8 @@ def grid_search_cv(
                 estimator, X, y, sample_weight=sample_weight, cv=5, n_jobs=n_jobs
             )
             param_score.append(np.mean(scores))
+            if can_leave and np.isneginf(param_score[-1]):
+                continue  # Impossible predictions in a fold: this penalty loses.
         else:
             estimator.fit(X=X, y=y, sample_weight=sample_weight)
             if common_dispersion:
@@ -985,6 +1005,11 @@ def grid_search_cv(
                 "a finite positive dispersion."
             )
     if score == "deviance":
+        if np.isneginf(param_score).all():
+            raise ValueError(
+                "Every penalty gives held-out predictions outside the range of the "
+                "family. Choose another link, such as link='log'."
+            )
         best_index = np.argmax(param_score)
     else:
         best_index = np.argmin(param_score)
