@@ -54,6 +54,19 @@ def test_gamma_refits_are_valid_and_optimal(link):
         assert_allclose(model.deviance_, best, rtol=1e-6)
 
 
+@pytest.mark.parametrize("seed", [15, 18, 37])
+def test_the_refit_does_not_step_back_and_forth_across_the_optimum(seed):
+    # Full steps overshoot here, and each lowers the deviance only slightly.
+    rng = np.random.default_rng(seed)
+    X = pd.DataFrame(rng.normal(size=(200, 4)), columns=list("abcd"))
+    mean = np.exp(0.5 * X.a.to_numpy() - 0.3 * X.b.to_numpy())
+    y = mean * rng.gamma(1, 1, 200) + 1e-3
+    design = _grouped_design(X, y, None, {}, "gamma", "identity", True, 1.5)
+    assert design.refit(tuple(design.candidates)) is not None
+    model = EnetGLM("gamma", "identity", alpha=0.01, L1_wt=1.0).fit(X, y)
+    assert (model.predict(X) > 0).all()
+
+
 @pytest.mark.parametrize("link", list(LINKS))
 @pytest.mark.parametrize("l1_wt", [1.0, 0.4])
 def test_gamma_selection_solves_the_penalized_problem(link, l1_wt):

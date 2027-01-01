@@ -403,8 +403,8 @@ class GroupedDesign:
     def refit(self, chosen, max_iter=100):
         """Unpenalized fit of some variables, or None if it did not converge.
 
-        Fisher scoring that halves any step which raises the deviance or leaves
-        the range of the family. If a level has no events, its coefficient has no
+        Fisher scoring that halves any step which lowers the deviance too little or
+        leaves the range of the family. If a level has no events, its coefficient has no
         finite estimate; the deviance then converges to its limit.
         """
         columns = self.columns(chosen)
@@ -429,11 +429,13 @@ class GroupedDesign:
             score, information = self.working(eta)
             gradient = exog.T @ score
             step = _scoring_step(exog, information, gradient)
-            converged = gradient @ step <= tolerance  # The expected fall in deviance.
-            for _ in range(40):
+            expected = gradient @ step  # The fall in deviance of a full step.
+            converged = expected <= tolerance
+            for halvings in range(40):
                 moved = eta + exog @ step
                 value = self.deviance(moved)
-                if value <= deviance:
+                # Any smaller fall would allow endless steps across the optimum.
+                if value <= deviance - 0.5 * expected / 2**halvings:
                     coef, eta, deviance = coef + step, moved, value
                     break
                 step = step / 2
