@@ -4,6 +4,7 @@
 
 ## Upgrading
 
+- ARFS now requires Python 3.12 or later. The last version for Python 3.11 is 9.0.1.
 - The `arfs.benchmark` module has been removed, with `sklearn_pimp_bench`,
   `compare_varimp` and `highlight_tick`. For permutation importance, call
   `sklearn.inspection.permutation_importance` on a fitted model and held-out

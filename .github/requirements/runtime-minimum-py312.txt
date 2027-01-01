@@ -1,4 +1,4 @@
-# Linux / Python 3.11. Exact declared direct runtime minima.
+# Linux / Python 3.12. Exact declared direct runtime minima.
 # Transitive and test pins come from the previous minimum snapshot and Rich.
 cloudpickle==3.1.1
 contourpy==1.3.0
